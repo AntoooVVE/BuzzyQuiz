@@ -338,7 +338,7 @@ figcaption { font-size: 2vh; margin-top: 2.2vh; }
 /* Carte « En direct » : sa hauteur suit le nombre de joueurs */
 #stage.side-card { --sw: calc(100vw - 11vh - min(47vh, 28vw)); inset: 4vh calc(7vh + min(47vh, 28vw)) 5vh 4vh; }
 #crowd { --row: min(8vh, calc((100vh - 35vh) / var(--n))); position: fixed; top: 4vh; right: 4vh; width: min(47vh, 28vw); z-index: 2; padding: 2vh 2vh 1.6vh; border-radius: 3vh; background: #071233d9; box-shadow: inset 0 0 0 .25vh #ffffff2b, 0 1.5vh 5vh #0006; animation: cardin .6s backwards cubic-bezier(.16, 1.1, .3, 1); }
-#crowd[hidden] { display: none; } #crowd.results { --row: min(9.6vh, calc((100vh - 48vh) / max(1, var(--n)))); animation-name: flip; }
+#crowd[hidden] { display: none; } #crowd.results { --row: min(9.6vh, calc((100vh - 32vh) / max(1, var(--n)))); animation-name: flip; }
 #crowd h2 { display: flex; justify-content: space-between; padding: 0 .8vh; margin-bottom: 1.2vh; font: 850 3.4vh/1.1 var(--titre); } #crowd h2 b { color: var(--or); font-weight: inherit; font-variant-numeric: tabular-nums; }
 #crowd ul { position: relative; height: calc(var(--row) * var(--n)); transition: height .5s; }
 #crowd li { position: absolute; inset: 0 0 auto; top: calc(var(--row) * var(--i)); height: calc(var(--row) - .6vh); display: flex; align-items: center; gap: 1.2vh; padding: 0 1.4vh 0 .4vh; border-radius: 9vh; background: #ffffff12; font-size: min(3.1vh, calc(var(--row) * .5)); transition: top .7s cubic-bezier(.3, 1.2, .4, 1), background .4s, opacity .4s; }
@@ -353,14 +353,13 @@ figcaption { font-size: 2vh; margin-top: 2.2vh; }
 #crowd li.ok small { display: block; font-size: .72em; font-weight: 650; line-height: 1.1; color: #c5f5de; } #crowd.results.dense { --row: min(8vh, calc((100vh - 32vh) / var(--n))); } #crowd.dense li.ok { font-size: min(2.6vh, calc(var(--row) * .5)); } #crowd.dense li.ok small { display: inline; margin-left: .7em; }
 #crowd li.ok strong { font: 900 1.15em/1 var(--titre); color: #a4ffd2; } #crowd li.ok p > * { animation: gain .6s calc(var(--i) * 80ms + .6s) backwards var(--ressort); }
 #crowd li.ok > span { animation: jump .5s calc(var(--i) * 80ms + .6s) 2 alternate ease-out; }
-/* Le gagnant de l'épreuve, couronné */
-.hero { display: grid; justify-items: center; gap: 1.2vh; margin-bottom: 1.2vh; padding: 3.4vh 1.6vh 2vh; border-radius: 2.4vh; text-align: center; color: #241500; background: linear-gradient(160deg, #ffe08a, var(--or) 55%, #ff9f1c); box-shadow: 0 0 5vh #ffc53d80; animation: crowned .7s .3s backwards cubic-bezier(.2, 1.4, .4, 1); }
-.hero > span { position: relative; width: 13vh; height: 13vh; display: grid; place-items: center; font-size: 8.4vh; border-radius: 50%; background: hsl(var(--h) 80% 50%); box-shadow: 0 0 0 .7vh #fff; animation: jump .5s .9s 4 alternate ease-out; }
-#crowd .hero i { position: absolute; top: -4.4vh; font-size: 6.4vh; line-height: 1; animation: crown .7s .8s backwards cubic-bezier(.3, 1.6, .5, 1); }
-.hero > div { display: grid; justify-items: center; gap: .8vh; min-width: 0; max-width: 100%; } .hero small { font-size: 2.6vh; font-weight: 750; } .hero small b { font-weight: 900; }
-.hero h3 { max-width: 100%; font: 900 min(5.6vh, calc(min(43vh, 25vw) * 1.25 / var(--len)))/1.05 var(--titre); white-space: nowrap; }
-.hero strong { font: 900 5vh/1 var(--titre); animation: gain .6s .7s backwards var(--ressort); } #crowd .hero em { padding: .6vh 1.8vh; border-radius: 9vh; background: #c4300a; color: #fff; font-size: 2.6vh; font-weight: 800; }
-.dense .hero { grid-template-columns: auto 1fr; align-items: center; padding: 1.4vh 1.6vh; } .dense .hero > span { width: 9vh; height: 9vh; font-size: 5.8vh; } #crowd.dense .hero i { top: -3vh; font-size: 4.2vh; } .dense .hero > div { gap: .3vh; } .dense .hero h3 { font-size: min(3.8vh, calc(min(34vh, 18vw) * 1.25 / var(--len))); } .dense .hero strong { font-size: 3.6vh; } #crowd.dense .hero em { display: none; }
+/* Le gagnant de l'épreuve : une ligne dorée, un peu plus haute que les autres */
+.hero { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 1.4vh; margin-bottom: 1vh; padding: 1.3vh 1.8vh 1.3vh 1.2vh; border-radius: 2.4vh; color: #241500; background: linear-gradient(160deg, #ffe08a, var(--or) 60%, #ffab2e); animation: crowned .6s .3s backwards cubic-bezier(.2, 1.4, .4, 1); }
+.hero > span { position: relative; width: 7.6vh; height: 7.6vh; display: grid; place-items: center; font-size: 4.9vh; border-radius: 50%; background: hsl(var(--h) 80% 50%); box-shadow: 0 0 0 .4vh #fff; }
+#crowd .hero i { position: absolute; top: -2.3vh; font-size: 3.3vh; line-height: 1; animation: crown .7s .8s backwards cubic-bezier(.3, 1.6, .5, 1); }
+.hero > div { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: .4vh; } .hero small { font-size: min(2.1vh, 1.2vw); font-weight: 700; white-space: nowrap; }
+.hero h3 { max-width: 100%; font: 800 min(3.6vh, calc(min(18.5vh, 10.4vw) * 1.75 / var(--len)))/1.15 var(--texte, 'Figtree'); letter-spacing: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hero strong { font: 900 min(3.3vh, 1.9vw)/1 var(--titre); white-space: nowrap; animation: gain .6s .7s backwards var(--ressort); } #crowd .hero em { margin-left: .8vh; color: #a32406; }
 @keyframes crowned { from { transform: scale(.5); opacity: 0; } } @keyframes crown { from { transform: translateY(-14vh) rotate(-40deg); opacity: 0; } }
 .nobody { display: grid; justify-items: center; gap: 1vh; padding: 1.5vh 1vh 2.5vh; text-align: center; font-size: 2.8vh; } .nobody span { font-size: 9vh; line-height: 1.1; animation: nope .6s .6s; } .nobody b { font: 900 3.8vh/1.1 var(--titre); color: var(--or); }
 @keyframes flip { from { transform: perspective(120vh) rotateY(-95deg); } }

@@ -673,11 +673,10 @@ function results(s) {
   if (!first) {
     crowd.replaceChildren(h('h2', {}, 'Résultats'), h('p', { class: 'nobody' }, h('span', {}, '🙈'), h('b', {}, 'Aucun gagnant'), q.kind === 'tap' ? 'Personne n\'a couru.' : q.kind === 'number' ? 'Personne n\'a répondu.' : 'Personne n\'a trouvé la bonne réponse.'));
   } else {
-    const title = { number: 'Le plus proche', tap: 'Le plus rapide', buzzer: 'A trouvé' }[q.kind] ?? 'Le plus rapide';
     const streak = s.reveal.winner?.pid === first.pid && s.reveal.winner.streak;
     crowd.replaceChildren(h('h2', {}, 'Résultats'),
       h('div', { class: 'hero', style: { '--h': hue(first.pid) } }, h('span', {}, first.avatar, h('i', {}, '👑')),
-        h('div', {}, h('small', {}, note(first) !== null ? `${title} : ` : title, note(first) !== null && h('b', {}, note(first))), h('h3', { style: { '--len': Math.max(8, first.name.length) } }, first.name), h('strong', {}, points(first.delta)), streak && h('em', {}, `🔥 ${streak} d'affilée`))),
+        h('div', {}, h('h3', { style: { '--len': first.name.length } }, first.name), h('small', {}, ranked ? `${rang(first.rank)}${note(first) !== null ? `, ${note(first)}` : ''}` : note(first), streak && h('em', {}, `🔥 ${streak} de suite`))), h('strong', {}, points(first.delta))),
       h('ul', {}, others.map((p, i) => h('li', { class: 'ok', style: { '--h': hue(p.pid), '--i': i } }, h('span', {}, p.avatar),
         h('b', {}, p.name, note(p) !== null && h('small', {}, ranked ? `${rang(p.rank)}, ${note(p)}` : note(p))), h('p', {}, h('strong', {}, points(p.delta)))))));
   }
