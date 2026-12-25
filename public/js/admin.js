@@ -63,9 +63,9 @@ function render() {
   saveBackup(s);
   $('nav [data-tab=players]').textContent = `Joueurs (${s.players.length})`;
   $('nav [data-tab=media]').textContent = s.media.failed ? `Vérifier les médias (${s.media.failed} à revoir)` : 'Vérifier les médias';
-  block('game', s.phase === 'lobby' ? [s.settings, s.media, s.screens, s.players.length, s.bootId] : [still.phase, s.question, s.round, s.buzz, s.players.map((p) => [p.name, p.answered, p.answer, p.wager, p.delta]), s.settings.auto, s.screens], () => (s.phase === 'lobby' ? lobby(s) : live(s)));
+  block('game', s.phase === 'lobby' ? [s.settings, s.media, s.screens, s.players.length, s.bootId] : [still.phase, s.question, s.round, s.buzz, s.actor, s.players.map((p) => [p.name, p.answered, p.answer, p.wager, p.delta]), s.settings.auto, s.screens], () => (s.phase === 'lobby' ? lobby(s) : live(s)));
   block('players', [s.players, s.settings, s.teamBoard], () => players(s));
-  block('controls', [s.step, s.phase, s.paused, s.buzz, s.settings.auto, s.players.length > 0], () => controls(s));
+  block('controls', [s.step, s.phase, s.paused, s.actor, s.buzz, s.settings.auto, s.players.length > 0], () => controls(s));
   refreshMedia(s.media);
 }
 
@@ -93,6 +93,7 @@ function controls(s) {
     h('div', { class: 'row' },
       pick(s.paused ? 'Reprendre' : 'Pause', () => act('pause', { on: !s.paused })),
       ['intro', 'wager', 'ready', 'question'].includes(s.phase) && pick(s.phase === 'intro' ? 'Passer la manche' : 'Passer la question', () => actStep('skip')),
+      s.actor && ['ready', 'question'].includes(s.phase) && pick('Quelqu\'un d\'autre', () => actStep('pass')),
       pick('Arrêter', askNewGame)),
   ];
 }
@@ -100,6 +101,7 @@ function controls(s) {
 const autoBox = (s) => h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: s.settings.auto, onchange: (e) => act('auto', { on: e.target.checked }) }), h('span', {}, 'Enchaîner automatiquement après la réponse, le classement et les présentations'));
 const noScreen = (s) => (s.screens ? null : h('p', { class: 'warn' }, 'Le grand écran n\'est pas connecté. Ouvrez /ecran sur le PC du vidéoprojecteur et cliquez sur « Démarrer ».'));
 
+const nbx = (n) => String(n).replace('.', ',');
 function live(s) {
   const q = s.question;
   if (!q) return h('p', {}, 'La partie est terminée. Le podium est affiché sur le grand écran.');
@@ -107,11 +109,12 @@ function live(s) {
     noScreen(s),
     h('p', { class: 'where' }, `${s.round.themeIcon} ${s.round.theme}, manche ${s.round.n} sur ${s.round.total}, question ${s.round.q} sur ${s.round.count}`, q.gold && h('b', {}, ' Question en or, points doublés')),
     h('h2', {}, q.text, q.emojis && ` ${q.emojis}`),
-    h('p', { class: 'answer' }, h('small', {}, 'Bonne réponse'), q.answer, q.detail && `, ${q.detail}`),
+    s.actor && h('p', {}, `Sur scène : ${s.actor.avatar} ${s.actor.name}`),
+    q.answer && h('p', { class: 'answer' }, h('small', {}, q.kind === 'sing' ? 'Chanson' : 'Bonne réponse'), q.answer, q.detail && `, ${q.detail}`),
     q.info && h('p', { class: 'info' }, q.info),
-    q.speed && h('p', {}, { 1: 'Vitesse normale', 0.5: 'Au ralenti (0,5×)', 2: 'En accéléré (2×)' }[q.speed]),
+    q.speed && h('p', {}, `Vitesse : ${nbx(q.speed)}×`),
     q.options && h('ul', { class: 'opts' }, q.options.map((o, i) => h('li', { class: i === q.correct ? 'yes' : '' }, o))),
-    q.kind !== 'buzzer' && ['question', 'reveal'].includes(s.phase) && h('details', { open: s.phase === 'reveal' }, h('summary', {}, `Réponses reçues : ${s.players.filter((p) => p.answered).length} sur ${s.players.length}`),
+    !['buzzer', 'tap'].includes(q.kind) && ['question', 'reveal'].includes(s.phase) && h('details', { open: s.phase === 'reveal' }, h('summary', {}, `Réponses reçues : ${s.players.filter((p) => p.answered).length} sur ${s.players.length}`),
       h('ul', { class: 'given' }, s.players.filter((p) => p.answered).map((p) => h('li', {}, `${p.avatar} ${p.name} : ${p.answer}`, s.phase === 'reveal' && h('b', {}, points(p.delta)))))),
     autoBox(s),
   ];

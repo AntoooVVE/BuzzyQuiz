@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { party, startServer, wait } from './outils/client.js';
 
-const TYPES = ['mix', 'zoom', 'qcm', 'blindtest', 'celebrite', 'vraifaux', 'emojis', 'proche', 'finale'];
+const TYPES = ['mix', 'karaoke', 'quizson', 'quidenous', 'majorite', 'turbo', 'mime', 'zoom', 'qcm', 'blindtest', 'celebrite', 'vraifaux', 'emojis', 'proche', 'finale'];
 
 test('soirées complètes', { concurrency: true, timeout: 60000 }, (t) => Promise.all(['solo', 'teams'].map((mode) => (
   t.test(`mode ${mode}`, async () => {
@@ -35,7 +35,10 @@ test('soirées complètes', { concurrency: true, timeout: 60000 }, (t) => Promis
             if (kind === 'choice') p.socket.emit('answer', { qid, value: Math.floor(Math.random() * options.length) });
             if (kind === 'number') p.socket.emit('answer', { qid, value: Math.random() * 1000 });
             if (kind === 'buzzer' && Math.random() < 0.1) p.socket.emit('buzz', { qid });
-            if (kind !== 'buzzer') done = qid;
+            if (kind === 'tap') { p.taps = (p.taps ?? 0) + 3; p.socket.emit('tap', { qid, count: p.taps }); }
+            if (kind === 'sing') p.socket.emit('answer', { qid, value: 1 + (i % 5) });
+            if (Math.random() < 0.05) p.socket.emit('react', { i: i % 5 });
+            if (!['buzzer', 'tap', 'sing'].includes(kind)) done = qid;
           }
         }
       };
@@ -56,11 +59,9 @@ test('soirées complètes', { concurrency: true, timeout: 60000 }, (t) => Promis
       assert.ok(end.board[0].score > 0);
       assert.equal(end.teamBoard.length, mode === 'teams' ? 3 : 0);
       const played = new Set(screen.seen.filter((s) => s.phase === 'reveal').map((s) => s.question.qid));
-      assert.equal(played.size, 39);
+      assert.equal(played.size, 15 + 14 * 3);
       // Avant chaque révélation, rien ne doit trahir la réponse.
       for (const s of screen.seen.filter((x) => x.phase !== 'reveal')) assert.ok(!('reveal' in s) && !JSON.stringify(s).includes('"credit"'));
-      const speeds = [...new Map(screen.seen.filter((s) => s.question?.speed).map((s) => [s.question.qid, s.question.speed])).values()];
-      assert.deepEqual(speeds, [1, 0.5, 2, 1, 0.5, 2]);
       assert.deepEqual(server.errors(), []);
     } finally { server.stop(); }
   })

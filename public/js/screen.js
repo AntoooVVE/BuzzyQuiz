@@ -2,13 +2,13 @@
 import { $, colorOf, connect, h, keepAwake, nb, points, rang, shape, timeLeft } from './common.js';
 import { crystal } from './crystal.js';
 import { fadeOut, instant, local, preload, spectrum, syncMusic } from './music.js';
-import { lobbyMusic, play, unlock } from './sounds.js';
+import { beat, bed, play, setBedRate, unlock } from './sounds.js';
 import { createConfetti, createWorld } from './world.js';
 
 const stage = $('#stage');
 const crowd = $('#crowd');
 const overlay = $('#overlay');
-const world = createWorld(() => spectrum().energy);
+const world = createWorld(() => Math.max(spectrum().energy, beat()));
 const confetti = createConfetti();
 let state = null; let shown = null; let fx = null; let started = false; let joinInfo = null; let lastSecond = null;
 let timers = []; let swapTimer = null; let clip = null;
@@ -24,6 +24,8 @@ const socket = connect({
   onLink: (ok) => { $('#link').hidden = ok; },
 });
 socket.on('snowball', throwSnow);
+socket.on('react', reaction);
+socket.on('race', (taps) => { if (state?.question?.kind === 'tap' && state.phase === 'question') drive(taps); });
 
 fetch('/api/rejoindre').then((r) => r.json()).then((j) => { joinInfo = j; if (state?.phase === 'lobby') { shown = null; if (started) render(state); } });
 // Évite la mise en veille de l'hébergement gratuit pendant une longue pause.
@@ -66,12 +68,46 @@ function tick() {
     const blur = $('.photo.live img');
     if (blur) blur.style.filter = `blur(${(7 * part ** 1.25).toFixed(2)}vh) saturate(${1 + part})`;
     // Recul régulier à l'œil : l'échelle décroît de façon exponentielle.
+    if (state.question.kind === 'sing' && started) singing();
     const zoom = $('.lens.live img');
     if (zoom) zoom.style.transform = `scale(${(11 ** part).toFixed(3)})`;
+  }
+  if (started) {
+    setBedRate(live ? 1 + 0.35 * (1 - part) ** 2 : 1);
+    countdown();
   }
   requestAnimationFrame(tick);
 }
 requestAnimationFrame(tick);
+
+/** 3, 2, 1 avant la course. */
+function countdown() {
+  const on = state?.phase === 'ready' && state.question.kind === 'tap' && state.clock;
+  const n = on ? Math.ceil(timeLeft(state.clock) / 1000) : 0;
+  const box = $('.count');
+  if (!box || n > 3 || n < 1 || box.textContent === String(n)) return;
+  box.replaceChildren(h('b', {}, n));
+  play('count');
+  world.pulse(0.9);
+}
+
+/** Secondes écoulées dans la question en cours. */
+const elapsed = (s) => (s.clock ? ((s.clock.total - timeLeft(s.clock)) / s.clock.total) * s.question.length : 0);
+let singStage = '';
+/** La musique se coupe net, puis la salle vote : tout se joue à la seconde près. */
+function singing() {
+  const t = elapsed(state);
+  const q = state.question;
+  const now = t < q.cut ? 'all' : t < q.voteAt ? 'solo' : 'vote';
+  if (now === singStage) return;
+  const first = singStage === '';
+  singStage = now;
+  stage.dataset.sing = now;
+  const text = $('#singtext');
+  if (text) text.replaceChildren(kin({ all: 'Tout le monde chante !', solo: `Continue, ${state.actor?.name ?? 'à toi'} !`, vote: 'Notez la performance !' }[now], '', 'h2'));
+  if (now === 'solo' && !first) { play('cut'); world.pulse(1.4); }
+  music(state);
+}
 
 // ---------- Rendu ----------
 function render(old) {
@@ -79,7 +115,7 @@ function render(old) {
   if (fx !== null && s.fx.n !== fx) effect(s.fx.type);
   fx = s.fx.n;
   if (old && s.phase === 'lobby' && s.players.length > old.players.length) play('join');
-  lobbyMusic(s.phase === 'lobby');
+  bed(ambience(s));
   preload(s.preload);
   if (s.soon) prepare(s.soon);
 
@@ -87,7 +123,7 @@ function render(old) {
   document.body.dataset.theme = theme;
   world.dim = { lobby: 0.15, intro: 0, roundwin: 0.2, podium: 0.1, board: 0.6 }[s.phase] ?? 0.55;
 
-  const key = `${s.step}-${s.phase === 'lobby' ? `${s.mode}${s.teams.length}` : ''}`;
+  const key = `${s.step}-${s.actor?.pid ?? ''}-${s.phase === 'lobby' ? `${s.mode}${s.teams.length}` : ''}`;
   if (key !== shown) {
     const first = shown === null;
     shown = key;
@@ -107,7 +143,28 @@ function effect(type) {
   if (type === 'good' || type === 'timeup') world.pulse(0.8);
 }
 
+/** L'ambiance sonore de chaque moment ; silence quand une vraie musique joue. */
+const SONGS = new Set(['blindtest', 'quizson', 'karaoke']);
+let podiumParty = false;
+function ambience(s) {
+  if (s.phase !== 'podium') podiumParty = false;
+  if (s.paused) return null;
+  if (s.buzz) return 'tense';
+  const q = s.question;
+  if (q && SONGS.has(s.round.type) && s.phase !== 'wager') return s.phase === 'ready' ? 'party' : null;
+  switch (s.phase) {
+    case 'lobby': return 'lobby';
+    case 'wager': return 'tense';
+    case 'ready': return q.kind === 'tap' ? 'tense' : 'think';
+    case 'question': return q.kind === 'tap' ? 'race' : q.poll || q.type === 'mime' ? 'funny' : 'think';
+    case 'podium': return podiumParty ? 'party' : null;
+    default: return 'party';
+  }
+}
+
 function swap(s) {
+  singStage = '';
+  delete stage.dataset.sing;
   timers.forEach(clearTimeout);
   timers = [];
   const ask = stage.querySelector('.ask');
@@ -126,6 +183,7 @@ function swap(s) {
 
 // ---------- Volets de transition ----------
 function stinger(s, old) {
+  if (old?.step === s.step) return null;
   if (s.phase === 'wager' || (s.phase === 'ready' && old?.phase !== 'wager')) {
     const q = s.question;
     if (q?.gold) return { icon: '⭐', title: 'Question en or', sub: `${s.round.theme}, points doublés`, sound: 'gold' };
@@ -152,7 +210,13 @@ function runSting({ icon, title, sub, sound }) {
 // ---------- Musique et clips ----------
 function music(s) {
   const q = s.question;
-  if (q?.type !== 'blindtest' || !['question', 'reveal'].includes(s.phase)) { syncMusic({}); return; }
+  if (!SONGS.has(q?.type) || !['question', 'reveal'].includes(s.phase)) { syncMusic({}); return; }
+  if (q.type === 'karaoke') {
+    // À la révélation, la chanson reprend là où elle s'était arrêtée : on entend la vraie suite.
+    const t = s.phase === 'question' ? elapsed(s) : q.cut;
+    syncMusic({ token: q.media, playing: !s.paused && (s.phase === 'reveal' || t < q.cut), natural: true, at: Math.min(t, q.cut) });
+    return;
+  }
   const live = s.phase === 'question';
   const at = live && s.clock ? ((s.clock.total - timeLeft(s.clock)) / 1000) * q.speed : 0;
   if (clip?.on) { if (s.paused) clip.el.pause(); else clip.el.play().catch(() => {}); }
@@ -197,7 +261,7 @@ function clipView(r) {
 }
 
 // ---------- Petits composants ----------
-const SPEED = { 1: 'Vitesse normale', 0.5: 'Au ralenti', 2: 'En accéléré' };
+const SPEED = { 1: 'Vitesse normale', 0.5: 'Au ralenti', 0.6: 'Version ronchon', 1.7: 'Version écureuil', 2: 'En accéléré' };
 
 /** Titre cinétique : chaque mot surgit et s'élargit. */
 function kin(text, cls = '', tag = 'h1') {
@@ -213,7 +277,7 @@ const bigName = (name) => { const el = kin(name, 'name'); el.style.setProperty('
 
 const heading = (s) => h('p', { class: 'where' }, h('span', {}, `${s.round.themeIcon} ${s.round.theme}`), h('i', {}, `${s.round.q} / ${s.round.count}`), s.question?.mult > 1 && h('b', {}, 'Points doublés'));
 
-const answers = (q, r) => h('ol', { class: `opts n${q.options.length} ${r ? 'done' : ''}` }, q.options.map((o, i) => {
+const answers = (q, r) => h('ol', { class: `opts n${q.options.length} ${r ? 'done' : ''} ${q.poll ? 'words' : ''}` }, q.options.map((o, i) => {
   const c = colorOf(q.type, i);
   return h('li', { class: `c${c} ${r && i === r.correct ? 'yes' : ''}`, style: { '--i': i } }, shape(c), h('span', {}, o));
 }));
@@ -249,28 +313,43 @@ const VIEWS = {
 
   ready(s) {
     const q = s.question;
+    if (s.actor) return [heading(s), h('section', { class: 'center' }, roulette(s), h('p', { class: 'sub' }, q.type === 'mime' ? 'Regarde ton téléphone : un mot secret t\'attend. Viens devant tout le monde !' : `Prends le micro ! ${q.song.titre}, ${q.song.artiste}`))];
+    if (q.kind === 'tap') return [heading(s), h('section', { class: 'center' }, h('span', { class: 'icon' }, q.sled), kin(q.text, 'ask'), h('p', { class: 'sub' }, 'Tape sur ton téléphone le plus vite possible !')), h('div', { class: 'count' })];
     return [heading(s), h('section', { class: 'center' }, kin(q.text, 'ask'), q.kind === 'buzzer' && h('p', { class: 'sub' }, q.speed ? `${SPEED[q.speed]}. Pouce sur le buzzer !` : 'Pouce sur le buzzer !'))];
   },
 
   question(s) {
     const q = s.question;
+    if (q.kind === 'sing') return [heading(s), singer(s), h('div', { id: 'singtext' })];
+    if (q.kind === 'tap') { play('go'); return [heading(s), kin(q.text, 'ask small', 'h2'), track(s)]; }
+    if (q.people) return [heading(s), kin(q.text, 'ask top'), h('ul', { class: 'faces' }, q.people.map((p, i) => h('li', { style: { '--h': hue(p.pid), '--i': i } }, h('span', {}, p.avatar), h('b', {}, p.name))))];
+    const beside = { mime: () => h('div', { class: 'mimer' }, h('span', {}, s.actor?.avatar ?? '🤹'), h('b', {}, s.actor?.name ?? '')), quizson: () => crystal(), emojis: () => emojis(q.emojis), celebrite: () => photo(q, true) }[q.type];
+    if (beside) return [heading(s), h('section', { class: `duo d-${q.type}` }, h('div', { class: 'show' }, beside()), h('div', { class: 'pick' }, kin(q.type === 'mime' ? 'Que mime-t-on ?' : q.text, 'ask small', 'h2'), q.speed && q.speed !== 1 && h('p', { class: 'speed' }, SPEED[q.speed]), answers(q)))];
     if (q.kind === 'choice') return [heading(s), kin(q.text, 'ask top'), answers(q)];
     if (q.kind === 'number') return [heading(s), h('section', { class: 'center' }, kin(q.text, 'ask'), h('p', { class: 'sub' }, `Réponds sur ton téléphone${['mètres', 'km'].includes(q.unit) ? `, en ${q.unit}` : ''}.`))];
-    const visual = { celebrite: () => photo(q, true), zoom: () => lens(q, true), blindtest: () => crystal(), emojis: () => emojis(q.emojis) }[q.type]();
+    const visual = { zoom: () => lens(q, true), blindtest: () => crystal() }[q.type]();
     return [heading(s), h('section', { class: `center v-${q.type}` }, visual, q.type !== 'blindtest' && kin(q.text, 'ask small', 'h2'), q.speed && h('p', { class: 'speed' }, SPEED[q.speed]))];
   },
 
   reveal(s) {
     const q = s.question; const r = s.reveal;
     if (r.winner) later(350, () => confetti.burst(110));
-    const verb = q.kind === 'choice' ? 'a été le plus rapide' : q.kind === 'number' ? 'est au plus près' : 'a trouvé';
-    const win = r.winner ? h('p', { class: 'champion' }, h('span', { style: { '--h': hue(r.winner.pid) } }, r.winner.avatar), h('b', {}, r.winner.name), ` ${verb}`, h('em', {}, points(r.winner.delta)))
+    const verb = q.type === 'mime' ? 'a deviné en premier' : q.kind === 'choice' ? 'a été le plus rapide' : q.kind === 'number' ? 'est au plus près' : 'a trouvé';
+    const win = r.winner ? h('p', { class: 'champion' }, h('span', { style: { '--h': hue(r.winner.pid) } }, r.winner.avatar), h('b', {}, r.winner.name), ` ${verb}`, h('em', {}, points(r.winner.delta)), r.winner.streak && h('strong', { class: 'streak' }, `🔥 ${r.winner.streak} d'affilée`))
       : h('p', { class: 'champion none' }, r.timeout && !r.answered ? 'Temps écoulé, personne n\'a trouvé' : 'Personne n\'a trouvé cette fois');
     const info = r.info && h('p', { class: 'info' }, r.info);
-    if (q.type === 'blindtest') {
+    if (q.kind === 'sing') return singResult(s);
+    if (q.kind === 'tap') {
+      if (r.winner) later(500, () => confetti.burst(200));
+      return [heading(s), kin(r.winner ? `${r.winner.name} l'emporte !` : 'Personne n\'a couru !', 'ask small', 'h2'), track(s, r)];
+    }
+    if (q.people) return elected(s);
+    if (q.poll) return [heading(s), kin(q.text, 'ask top'), polls(q, r)];
+    if (q.type === 'blindtest' || q.type === 'quizson') {
       return [clipView(r), h('section', { class: 'credits' }, kin(r.answer, 'answer'), h('p', { class: 'artist' }, r.detail), win)];
     }
-    if (q.kind === 'choice') {
+    if (q.type === 'emojis') return [heading(s), h('section', { class: 'center' }, emojis(q.emojis, 'less'), kin(r.answer, 'answer'), win)];
+    if (q.kind === 'choice' && q.type !== 'celebrite') {
       later(120, () => play('drop'));
       const list = answers(q, r);
       later(620, () => takeOver(list));
@@ -281,7 +360,6 @@ const VIEWS = {
       return [heading(s), h('section', { class: 'center' }, kin(q.text, 'ask small', 'h2'), roll(q, r), info,
         r.closest.length ? h('ol', { class: 'closest' }, r.closest.map((c, i) => h('li', { style: { '--i': i } }, h('i', {}, rang(c.rank)), h('span', {}, c.avatar), h('b', {}, c.name), h('span', {}, q.annee ? c.value : exact(c.value)), h('em', {}, points(c.delta))))) : win)];
     }
-    if (q.type === 'emojis') return [heading(s), h('section', { class: 'center' }, emojis(q.emojis, 'less'), kin(r.answer, 'answer'), win)];
     return [heading(s), h('section', { class: 'side' }, h('figure', {}, q.type === 'zoom' ? lens(q) : photo(q), h('figcaption', {}, r.credit)), h('div', {}, kin(r.answer, 'answer'), win))];
   },
 
@@ -297,6 +375,84 @@ const VIEWS = {
 
   podium,
 };
+
+/** Les visages défilent, ralentissent, et s'arrêtent sur celui qui monte sur scène. */
+function roulette(s) {
+  const face = h('span', { class: 'face' }, '❔');
+  const name = h('div', { class: 'called' });
+  const box = h('div', { class: 'roulette' }, face, name);
+  const pool = s.players.filter((p) => p.on);
+  let t = 1100;
+  for (let i = 0; i < 17; i++) {
+    later(t, () => { face.textContent = pool[(i * 7 + 3) % pool.length]?.avatar ?? '❔'; play('roll'); });
+    t += 45 + i * i * 1.1;
+  }
+  later(t + 120, () => {
+    face.textContent = s.actor.avatar;
+    box.classList.add('found');
+    name.replaceChildren(bigName(s.actor.name));
+    play('star');
+    world.pulse(1.2);
+    confetti.burst(90);
+  });
+  return box;
+}
+
+function singer(s) {
+  const q = s.question;
+  return h('section', { class: 'center singer' }, crystal(), h('div', { class: 'spotface' }, s.actor?.avatar ?? '🎤'),
+    h('div', { class: 'song' }, h('h2', {}, q.song.titre), h('p', {}, q.song.artiste)));
+}
+
+const NOTES = ['🥶', '😬', '🙂', '😍', '🔥'];
+function singResult(s) {
+  const r = s.reveal;
+  later(700, () => { if (r.average >= 3.5) confetti.burst(260); });
+  const best = Math.max(1, ...r.votes);
+  const said = !s.actor ? '' : r.average >= 4.5 ? 'Une star est née !' : r.average >= 3.5 ? 'La salle est debout !' : r.average >= 2.5 ? 'Joli courage !' : r.average > 0 ? 'Les vitres ont tenu bon !' : 'Le jury dormait…';
+  return [heading(s), h('section', { class: 'side sung' }, h('div', { class: 'spotface' }, s.actor?.avatar ?? '🎤'),
+    h('div', {}, h('p', { class: 'sub' }, s.actor?.name), kin(said, 'ask small', 'h2'),
+      h('p', { class: 'stars', style: { '--p': `${r.average * 20}%` }, 'aria-label': `${r.average.toFixed(1)} sur 5` }, h('span', {}, '★★★★★'), h('span', {}, '★★★★★')),
+      h('ul', { class: 'notes' }, r.votes.map((n, i) => h('li', { style: { '--v': n / best, '--i': i } }, h('i'), h('span', {}, NOTES[i]), h('b', {}, n)))))),
+  h('p', { class: 'under sub' }, `Voici la vraie suite : ${r.answer}, ${r.detail}`)];
+}
+
+/** Piste de course : une ligne par joueur. */
+function track(s, r) {
+  const list = r ? [...s.players].sort((a, b) => (r.race[b.pid] ?? 0) - (r.race[a.pid] ?? 0)) : s.players.filter((p) => p.on);
+  const box = h('ol', { class: `track20 ${r ? 'ended' : ''}`, style: { '--n': Math.max(5, list.length) } }, list.map((p, i) => {
+    const n = r?.race[p.pid] ?? 0;
+    const li = h('li', { class: r && i === 0 && n ? 'first' : '', style: { '--h': hue(p.pid), '--x': 0 } }, h('b', {}, p.name), h('div', {}, h('span', {}, s.question.sled, h('i', {}, p.avatar))), h('em', {}, r ? n : ''));
+    li.dataset.pid = p.pid;
+    return li;
+  }));
+  if (r) requestAnimationFrame(() => drive(r.race, box));
+  return box;
+}
+function drive(taps, box = $('.track20')) {
+  if (!box) return;
+  const goal = Math.max(box.classList.contains('ended') ? 1 : 60, ...Object.values(taps).map((n) => n * (box.classList.contains('ended') ? 1 : 1.12)));
+  for (const li of box.children) li.style.setProperty('--x', (taps[li.dataset.pid] ?? 0) / goal);
+}
+
+function polls(q, r) {
+  const total = Math.max(1, r.answered);
+  later(900, () => play('star'));
+  return h('ul', { class: 'polls' }, q.options.map((o, i) => h('li', { class: `c${i} ${r.top.includes(i) ? 'top' : ''}`, style: { '--v': r.counts[i] / total, '--i': i } },
+    h('i'), h('span', {}, o), h('small', {}, r.voters[i].slice(0, 12).join(' ')), h('b', {}, r.counts[i]))));
+}
+
+function elected(s) {
+  const q = s.question; const r = s.reveal;
+  const order = q.people.map((p, i) => ({ ...p, n: r.counts[i], top: r.top.includes(i) })).sort((a, b) => b.n - a.n);
+  const stars = order.filter((p) => p.top).slice(0, 3);
+  if (!stars.length) return [heading(s), h('section', { class: 'center' }, kin(q.text, 'ask small', 'h2'), h('p', { class: 'sub' }, r.answer))];
+  play('drum');
+  const box = h('div', { class: 'elected' }, stars.map((p) => h('div', { style: { '--h': hue(p.pid) } }, h('i', {}, '👑'), h('span', {}, p.avatar), h('h1', {}, p.name), h('p', {}, `${p.n} voix`))));
+  later(1700, () => { box.classList.add('up'); play('star'); world.pulse(1.3); confetti.burst(240); });
+  const rest = order.filter((p) => !p.top && p.n).slice(0, 5);
+  return [heading(s), h('section', { class: 'center' }, kin(q.text, 'ask small', 'h2'), box, rest.length ? h('p', { class: 'runners' }, rest.map((p) => h('span', {}, `${p.avatar} ${p.name} `, h('b', {}, p.n)))) : null)];
+}
 
 const exact = (n) => n.toLocaleString('fr-FR', { maximumFractionDigits: 2 });
 
@@ -360,7 +516,7 @@ function lobbyPlayers(s) {
 
 /** Bandeau du bas : qui a déjà répondu, qui est bloqué. */
 function drawCrowd(s) {
-  const on = s.phase === 'wager' || s.phase === 'question';
+  const on = s.phase === 'wager' || (s.phase === 'question' && s.question.kind !== 'tap');
   crowd.hidden = !on;
   if (!on) { crowd.replaceChildren(); return; }
   const buzzer = s.question?.kind === 'buzzer';
@@ -368,7 +524,7 @@ function drawCrowd(s) {
   let ul = $('ul', crowd);
   if (!ul || ul.children.length !== list.length) { ul = h('ul', {}, list.map((p) => h('li', { style: { '--h': hue(p.pid) } }, p.avatar))); crowd.replaceChildren(ul, h('p')); }
   list.forEach((p, i) => { ul.children[i].className = `${p.done ? 'done' : ''} ${p.blocked ? 'blocked' : ''} ${buzzer ? 'free' : ''}`; });
-  $('p', crowd).textContent = buzzer ? '' : `${s.players.filter((p) => p.done).length} / ${s.players.length}`;
+  $('p', crowd).textContent = buzzer ? '' : `${s.players.filter((p) => p.done).length} / ${list.length - (s.actor ? 1 : 0)}`;
 }
 
 function drawOverlay(s) {
@@ -425,7 +581,7 @@ function podium(s) {
         el.classList.add('up');
         play(i ? 'step' : 'final');
         world.pulse(i ? 0.6 : 1.3);
-        if (!i) { stage.classList.add('won'); confetti.burst(340); for (let k = 1; k < 6; k++) later(k * 1300, () => { confetti.burst(170); world.pulse(0.7); }); }
+        if (!i) { podiumParty = true; later(3200, () => bed('party')); stage.classList.add('won'); confetti.burst(340); for (let k = 1; k < 6; k++) later(k * 1300, () => { confetti.burst(170); world.pulse(0.7); }); }
       });
     }
     return el;
@@ -435,6 +591,16 @@ function podium(s) {
   const list = rest.length ? h('ol', { class: 'rest' }, rest.map((p) => h('li', {}, h('i', {}, rang(p.rank)), ` ${p.avatar} ${p.name} `, h('b', {}, nb(p.score))))) : null;
   if (list) later(9000, () => list.classList.add('up'));
   return [h('section', { class: 'podium' }, steps), list];
+}
+
+// ---------- Réactions envoyées par les téléphones ----------
+function reaction({ emoji, avatar }) {
+  const box = $('#snow');
+  if (!started || box.querySelectorAll('.react').length > 28) return;
+  const el = h('div', { class: `react ${state.phase === 'question' ? 'low' : ''}`, style: { left: `${4 + Math.random() * 90}%`, '--d': `${(Math.random() - 0.5) * 16}vw`, '--r': `${(Math.random() - 0.5) * 60}deg` } }, emoji, h('i', {}, avatar));
+  box.append(el);
+  play('pop');
+  setTimeout(() => el.remove(), 2600);
 }
 
 // ---------- Boules de neige lancées depuis les téléphones ----------

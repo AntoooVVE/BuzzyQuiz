@@ -81,5 +81,6 @@ export async function party(server, n, opts = () => ({})) {
   const screen = await server.client('screen');
   const players = await Promise.all(Array.from({ length: n }, (_, i) => server.client('player', { name: `Joueur ${i + 1}`, ...opts(i) })));
   await admin.until((s) => s.players.length === n, 'tous inscrits');
+  await admin.admin('auto', { on: false });
   return { admin, screen, players };
 }

@@ -30,6 +30,13 @@
 [data-theme=vraifaux] { --a: #17c26b; --b: #ff3b4e; }
 [data-theme=emojis] { --a: #ff7a1a; --b: #ff3d9a; }
 [data-theme=proche] { --a: #2ea8ff; --b: #58e6c2; }
+[data-theme=quizson] { --a: #ff2e88; --b: #ff8a1f; }
+[data-theme=karaoke] { --a: #ff3df0; --b: #ffb300; }
+[data-theme=quidenous] { --a: #a855ff; --b: #ff4d8d; }
+[data-theme=majorite] { --a: #35d07f; --b: #ffd23c; }
+[data-theme=turbo] { --a: #ff5a1f; --b: #ffd000; }
+[data-theme=mime] { --a: #22d3ee; --b: #ff4fa3; }
+[data-theme=culture] { --a: #7c5cff; --b: #22d3ee; }
 [data-theme=finale], [data-theme=gold] { --a: #ffc93c; --b: #e5173f; }
 
 *, *::before, *::after { box-sizing: border-box; }

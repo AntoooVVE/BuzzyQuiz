@@ -7,7 +7,7 @@ before(async () => { server = await startServer(); ({ admin, screen, players } =
 after(() => server.stop());
 
 test('choix de l\'équipe, puis placement automatique des indécis', async () => {
-  await admin.admin('configure', { mode: 'teams', teamCount: 4, teamAssign: 'choice', rounds: [{ type: 'emojis', count: 1 }, { type: 'qcm', count: 1 }] });
+  await admin.admin('configure', { mode: 'teams', teamCount: 4, teamAssign: 'choice', rounds: [{ type: 'blindtest', count: 1 }, { type: 'qcm', count: 1 }] });
   await players[0].until((s) => s.teams.length === 4);
   await Promise.all(players.slice(0, 8).map((p) => p.ask('team', { team: 0 })));
   await players[8].ask('team', { team: 9 });

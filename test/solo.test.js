@@ -57,7 +57,7 @@ test('double réponse, question périmée et valeurs folles sont ignorées', asy
 });
 
 test('buzz simultanés : un seul gagnant, exclusion puis reprise', async () => {
-  await restart('emojis');
+  await restart('blindtest');
   const { question: q } = await admin.toQuestion();
   assert.ok(!JSON.stringify(screen.seen).includes(JSON.stringify(q.answer)));
   await Promise.all(players.map((p) => p.ask('buzz', { qid: q.qid })));

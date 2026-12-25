@@ -1,5 +1,8 @@
 // Télécommande du joueur.
 import { $, colorOf, connect, h, keepAwake, nb, points, rang, shape, timeLeft } from './common.js';
+import { play, tapSound, unlock } from './sounds.js';
+
+addEventListener('pointerdown', () => { unlock().catch(() => {}); }, { once: true });
 
 const AVATARS = ['🎅', '🤶', '🧝', '🦌', '⛄', '🎄', '🎁', '🔔', '⭐', '🍪', '🦊', '🐧', '🐻', '🦉', '🐿️', '🐰', '❄️', '🕯️', '🧦', '🧣', '🍫', '🍊', '🛷', '🐺'];
 const store = {
@@ -51,7 +54,8 @@ function keyOf(s) {
   switch (s.phase) {
     case 'lobby': return `lobby-${s.mode}-${s.teamAssign}-${s.teams.length}-${s.me.team}`;
     case 'wager': return `wager-${q.qid}-${s.wager?.percent}-${s.paused}`;
-    case 'question': return `q-${q.qid}-${s.answer?.value}-${s.buzz?.pid}-${s.blocked}-${s.paused}`;
+    case 'question': return `q-${q.qid}-${s.answer?.value}-${s.buzz?.pid}-${s.blocked}-${s.paused}-${s.actor?.pid}-${singStage(s)}`;
+    case 'ready': return `r-${s.step}-${s.actor?.pid}-${s.paused}`;
     default: return `${s.phase}-${s.step}-${s.paused}`;
   }
 }
@@ -64,8 +68,9 @@ function render() {
   const before = shown;
   shown = key;
   view.className = state.me ? `v-${state.phase}` : 'v-join';
-  const play = !!state.me && !state.paused && ['lobby', 'intro', 'reveal', 'board', 'roundwin', 'podium'].includes(state.phase);
-  view.replaceChildren(state.paused ? message('⏸️', 'Pause', 'Le jeu reprend bientôt.') : VIEWS[state.me ? state.phase : 'join'](state, before), play ? snowball() : '');
+  const free = !!state.me && !state.paused && ['lobby', 'intro', 'reveal', 'board', 'roundwin', 'podium'].includes(state.phase);
+  const watching = !!state.me && !state.paused && state.phase === 'question' && state.question.kind !== 'tap' && !state.actor?.mine && (state.answer || state.passed || (state.question.kind === 'sing' && singStage(state) !== 'vote'));
+  view.replaceChildren(state.paused ? message('⏸️', 'Pause', 'Le jeu reprend bientôt.') : VIEWS[state.me ? state.phase : 'join'](state, before), free || watching ? party(free) : '');
 }
 
 function header() {
@@ -83,6 +88,23 @@ function header() {
 }
 
 const message = (icon, title, text, cls = '') => h('section', { class: `msg ${cls}` }, h('div', { class: 'big', 'aria-hidden': 'true' }, icon), h('h1', {}, title), text && h('p', {}, text));
+
+/** Où en est la chanson : tous ensemble, le soliste seul, puis les notes. */
+function singStage(s) {
+  const q = s.question;
+  if (q?.kind !== 'sing' || s.phase !== 'question' || !s.clock) return '';
+  const t = ((s.clock.total - timeLeft(s.clock)) / s.clock.total) * q.length;
+  return t < q.cut ? 'all' : t < q.voteAt ? 'solo' : 'vote';
+}
+
+/** Toujours quelque chose à faire : réagir en direct, et des boules de neige entre les questions. */
+const party = (snow) => h('footer', { class: 'party' },
+  h('div', { class: 'reacts' }, ['😂', '👏', '🔥', '😱', '❤️'].map((e, i) => h('button', {
+    type: 'button', 'aria-label': `Réagir ${e}`,
+    onpointerdown(ev) { send('react', { i }); buzz(12); play('pop'); const b = ev.currentTarget; b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit'); },
+  }, e))), snow && snowball());
+
+const passButton = () => h('button', { class: 'pass', type: 'button', onclick: () => send('pass', {}) }, 'Passer mon tour');
 
 /** Entre les questions, on bombarde le grand écran. */
 function snowball() {
@@ -154,6 +176,13 @@ const VIEWS = {
 
   ready(s) {
     const q = s.question;
+    if (s.actor?.mine) {
+      buzz([90, 60, 90, 60, 200]);
+      play('star');
+      return h('section', { class: 'msg mine' }, h('div', { class: 'big', 'aria-hidden': 'true' }, s.word ? '🤹' : '🎤'), h('h1', {}, s.word ?? 'C\'est toi qui chantes !'),
+        h('p', {}, s.word ? 'Ton mot secret : lève-toi et mime-le, sans parler !' : `${q.song.titre}, ${q.song.artiste}. Quand la musique se coupe, continue tout seul.`), passButton());
+    }
+    if (s.actor) return message(s.actor.avatar, `${s.actor.name} monte sur scène !`, q.type === 'mime' ? 'Regarde bien et devine le mot.' : 'Chante avec tout le monde, puis écoute.');
     if (q.kind === 'buzzer') return h('section', { class: 'buzz' }, h('p', {}, `${s.round.themeIcon} ${s.round.theme}`), h('button', { class: 'buzzer', disabled: true }, 'Buzz'));
     return message(q.gold ? '⭐' : s.round.themeIcon, q.gold ? 'Question en or' : s.round.theme, q.text);
   },
@@ -161,9 +190,19 @@ const VIEWS = {
   question(s, before) {
     const q = s.question;
     if (q.kind === 'buzzer') return buzzer(s, before);
+    if (q.kind === 'tap') return tapper(q);
+    if (q.kind === 'sing') return singing(s);
+    if (s.actor?.mine) return h('section', { class: 'msg mine' }, bar(), h('div', { class: 'big', 'aria-hidden': 'true' }, '🤹'), h('h1', {}, s.word), h('p', {}, 'Mime sans parler. Plus la salle trouve, plus tu gagnes !'));
+    if (s.passed) return message('🤫', 'Chut !', 'Tu connais le mot : profite du spectacle.');
+    if (s.answer && q.poll) return message('🗳️', 'A voté !', 'Regarde le grand écran.');
     if (s.answer) return message('⏳', 'Réponse envoyée', q.kind === 'number' ? `Ton estimation : ${q.annee ? s.answer.value : nb(s.answer.value)} ${q.unit ?? ''}` : 'Regarde le grand écran.');
     if (q.kind === 'number') return number(q);
     let sent = false;
+    if (q.people) {
+      return h('section', { class: 'choices' }, bar(), h('p', { class: 'ask' }, q.text), h('div', { class: 'voters' }, q.people.map((p, i) => h('button', {
+        onclick(e) { if (sent) return; sent = true; buzz(25); play('answer'); e.currentTarget.classList.add('picked'); send('answer', { qid: q.qid, value: i }); },
+      }, h('span', {}, p.avatar), h('b', {}, p.name)))));
+    }
     return h('section', { class: 'choices' }, bar(), h('p', { class: 'ask' }, q.text),
       h('div', { class: `grid n${q.options.length}` }, q.options.map((o, i) => {
         const c = colorOf(q.type, i);
@@ -173,6 +212,7 @@ const VIEWS = {
             if (sent) return;
             sent = true;
             buzz(25);
+            play('answer');
             e.currentTarget.parentNode.classList.add('sent');
             e.currentTarget.classList.add('picked');
             send('answer', { qid: q.qid, value: i });
@@ -185,12 +225,16 @@ const VIEWS = {
     const r = s.result ?? {};
     const a = s.reveal;
     const good = r.ok === true;
-    if (good) buzz([40, 60, 90]); else if (r.delta < 0) buzz(180);
-    const title = s.question.kind === 'number' && r.rank ? `${rang(r.rank)} plus proche` : good ? 'Bonne réponse !' : r.ok === false ? 'Raté…' : 'Pas de réponse';
-    return h('section', { class: `msg ${good || r.delta > 0 ? 'good' : r.ok === false ? 'bad' : ''}` },
-      h('div', { class: 'big', 'aria-hidden': 'true' }, good || r.delta > 0 ? '🌟' : r.ok === false ? '🥶' : '💤'),
+    const q = s.question;
+    if (good) { buzz([40, 60, 90]); play('good'); } else if (r.delta < 0) { buzz(180); play('bad'); }
+    const mine = s.actor?.mine;
+    const title = q.kind === 'sing' ? (mine ? `${a.average.toFixed(1).replace('.', ',')} sur 5 !` : r.delta ? 'Merci, le jury !' : 'Bien écouté !') : q.kind === 'tap' ? (r.rank ? `${rang(r.rank)} de la course` : 'Tu es resté au départ') : mine ? (good ? 'Ils ont trouvé !' : 'Trop mystérieux…')
+      : r.star ? 'C\'est toi la star !' : q.poll ? (good ? 'Avec la majorité !' : r.ok === false ? 'Tu es unique !' : 'Pas de vote') : s.question.kind === 'number' && r.rank ? `${rang(r.rank)} plus proche` : good ? 'Bonne réponse !' : r.ok === false ? 'Raté…' : 'Pas de réponse';
+    return h('section', { class: `msg ${good || r.delta > 0 ? 'good' : r.ok === false && !q.poll ? 'bad' : ''}` },
+      h('div', { class: 'big', 'aria-hidden': 'true' }, r.star ? '👑' : good || r.delta > 0 ? '🌟' : q.poll && r.ok === false ? '🦄' : r.ok === false ? '🥶' : '💤'),
       h('h1', {}, title), h('p', { class: 'delta' }, r.delta ? `${points(r.delta)} points` : 'Aucun point'),
-      h('p', {}, 'La réponse : ', h('b', {}, a.answer), a.detail && `, ${a.detail}`));
+      r.streak && h('p', { class: 'streak' }, `🔥 ${r.streak} d'affilée, bonus compris`),
+      a.answer && h('p', {}, q.poll ? 'La majorité : ' : q.kind === 'sing' ? 'La chanson : ' : q.kind === 'tap' ? 'Vainqueur : ' : 'La réponse : ', h('b', {}, a.answer), a.detail && `, ${a.detail}`));
   },
 
   board: (s) => place(s),
@@ -217,6 +261,48 @@ function buzzer(s, before) {
   return h('section', { class: 'buzz' }, bar(), h('p', { role: 'status' }, label), btn);
 }
 
+function singing(s) {
+  const q = s.question;
+  const now = singStage(s);
+  if (s.actor?.mine) {
+    if (now === 'solo') buzz([200, 80, 200]);
+    return h('section', { class: 'msg mine' }, h('div', { class: 'big', 'aria-hidden': 'true' }, '🎤'),
+      h('h1', {}, now === 'all' ? 'Prépare-toi…' : now === 'solo' ? 'À toi, chante !' : 'Bravo !'),
+      h('p', {}, now === 'all' ? `${q.song.titre} : la musique va se couper d'un coup.` : now === 'solo' ? 'Continue la chanson. Si tu ne sais plus, invente !' : 'La salle te note.'), now === 'all' && passButton());
+  }
+  const name = s.actor?.name ?? 'le chanteur';
+  if (now === 'all') return message('🎶', 'Tout le monde chante !', `${q.song.titre}, ${q.song.artiste}`);
+  if (now === 'solo') return message('👂', `Écoute ${name}`, 'Tu vas pouvoir donner ta note.');
+  if (s.answer) return message(NOTES[s.answer.value - 1], 'Note envoyée !', 'Regarde le grand écran.');
+  let sent = false;
+  return h('section', { class: 'notes' }, h('h1', {}, `Ta note pour ${name} ?`), NOTES.map((n, i) => h('button', {
+    type: 'button', style: { '--i': i },
+    onclick(e) { if (sent) return; sent = true; buzz(25); play('answer'); e.currentTarget.classList.add('picked'); send('answer', { qid: q.qid, value: i + 1 }); },
+  }, h('span', {}, n), ['Glacial', 'Courageux', 'Pas mal', 'J\'adore', 'Une star !'][i])).reverse());
+}
+const NOTES = ['🥶', '😬', '🙂', '😍', '🔥'];
+
+/** Course : on compte ici, le serveur reçoit le total quelques fois par seconde. */
+function tapper(q) {
+  let count = 0; let told = 0;
+  const label = h('b', {}, 'Tape !');
+  const btn = h('button', {
+    class: 'tapper', type: 'button',
+    onpointerdown(e) {
+      e.preventDefault();
+      count++;
+      label.textContent = count;
+      btn.style.setProperty('--n', count);
+      btn.classList.toggle('odd');
+      tapSound(count);
+      if (count % 3 === 0) buzz(8);
+    },
+  }, h('span', {}, q.sled), label);
+  const tell = () => { if (count !== told) { told = count; send('tap', { qid: q.qid, count }); } };
+  const timer = setInterval(() => { tell(); if (state?.question?.qid !== q.qid || state.phase !== 'question') clearInterval(timer); }, 150);
+  return h('section', { class: 'race' }, bar(), btn);
+}
+
 function number(q) {
   const error = h('p', { class: 'error', role: 'alert' });
   const input = h('input', { id: 'num', inputMode: 'numeric', autocomplete: 'off', enterkeyhint: 'send', placeholder: q.annee ? 'Année' : 'Un nombre' });
@@ -233,9 +319,11 @@ function number(q) {
   }, bar(), h('label', { htmlFor: 'num' }, q.text), h('div', { class: 'field' }, input, q.unit && h('span', {}, q.unit)), error, h('button', { class: 'gold' }, 'Envoyer'));
 }
 
+let lastStage = '';
 // Barre de temps
 (function tick() {
   const i = $('.bar i');
+  if (state?.question?.kind === 'sing' && !kicked && singStage(state) !== lastStage) { lastStage = singStage(state); render(); }
   if (i && state?.clock) i.style.transform = `scaleX(${timeLeft(state.clock) / state.clock.total})`;
   requestAnimationFrame(tick);
 }());

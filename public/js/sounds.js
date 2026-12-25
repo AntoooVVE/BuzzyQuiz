@@ -72,6 +72,15 @@ const SOUNDS = {
   gold: () => { noise(0, 0.6, { freq: 400, to: 8000, vol: 0.28 }); run([784, 988, 1175, 1568, 1976, 2349], 0.07, 1.4, 0.16); note(98, 0.3, 0.9, { type: 'triangle', vol: 0.4 }); },
   iris: () => { note(60, 0, 1, { type: 'sine', vol: 0.55, to: 34 }); noise(0, 0.7, { freq: 5000, to: 300, vol: 0.2 }); },
   splat: () => { noise(0, 0.12, { freq: 900, to: 260, vol: 0.2, q: 0.6 }); },
+  cut: () => { noise(0, 0.28, { freq: 3200, to: 180, vol: 0.5, q: 1.4 }); note(420, 0, 0.3, { type: 'sawtooth', vol: 0.25, to: 50 }); },
+  applause: () => { for (let i = 0; i < 90; i++) noise(Math.random() * 2.2, 0.03, { freq: 900 + Math.random() * 1600, q: 0.8, vol: 0.12 + Math.random() * 0.12 }); run([784, 988, 1175], 0.1, 0.8, 0.16); },
+  finish: () => { [0, 0.16, 0.32].forEach((t) => noise(t, 0.14, { freq: 2900, q: 14, vol: 0.9 })); fanfare(); },
+  swap: () => { noise(0, 0.25, { freq: 500, to: 3500, vol: 0.2 }); note(500, 0, 0.25, { vol: 0.15, to: 1000 }); },
+  roll: () => note(620 + Math.random() * 300, 0, 0.05, { type: 'square', vol: 0.06 }),
+  star: () => { note(80, 0, 0.7, { vol: 0.5, to: 36 }); run([523, 784, 1047, 1568], 0.07, 1.2, 0.22); },
+  count: () => { note(440, 0, 0.2, { type: 'square', vol: 0.15 }); note(110, 0, 0.2, { vol: 0.4, to: 60 }); },
+  go: () => { note(880, 0, 0.55, { type: 'square', vol: 0.18 }); noise(0, 0.5, { freq: 600, to: 7000, vol: 0.2 }); },
+  pop: () => note(500 + Math.random() * 500, 0, 0.09, { vol: 0.09, to: 1400 }),
   drop: () => note(320, 0, 0.35, { type: 'triangle', vol: 0.12, to: 80 }),
 };
 
@@ -84,20 +93,61 @@ export function play(name) {
   if (ctx?.state === 'running') SOUNDS[name]?.();
 }
 
-// « Vive le vent » (mélodie de 1857, domaine public) en boucle douce pendant l'attente.
+// ---------- Bande-son continue ----------
+// Une boîte à rythmes générée en direct : chaque moment du jeu a son ambiance, et tout accélère avec le chrono.
 const E = 659; const G = 784; const C = 523; const D = 587; const F = 698;
+// « Vive le vent », mélodie de 1857 (domaine public).
 const TUNE = [[E, 1], [E, 1], [E, 2], [E, 1], [E, 1], [E, 2], [E, 1], [G, 1], [C, 1.5], [D, 0.5], [E, 4], [F, 1], [F, 1], [F, 1.5], [F, 0.5], [F, 1], [E, 1], [E, 1], [E, 0.5], [E, 0.5], [E, 1], [D, 1], [D, 1], [E, 1], [D, 2], [G, 2],
   [E, 1], [E, 1], [E, 2], [E, 1], [E, 1], [E, 2], [E, 1], [G, 1], [C, 1.5], [D, 0.5], [E, 4], [F, 1], [F, 1], [F, 1.5], [F, 0.5], [F, 1], [E, 1], [E, 1], [E, 0.5], [E, 0.5], [G, 1], [G, 1], [F, 1], [D, 1], [C, 4]];
-let timer = null;
-export function lobbyMusic(on) {
-  if (!on) { clearTimeout(timer); timer = null; return; }
-  if (timer || !ctx) return;
-  let i = 0;
-  const next = () => {
-    const [f, beats] = TUNE[i];
-    if (ctx.state === 'running') { bell(f, 0, 0.8, 0.06); if (beats >= 1) note(f / 2, 0, 0.5, { type: 'triangle', vol: 0.03 }); }
-    i = (i + 1) % TUNE.length;
-    timer = setTimeout(next, beats * 300 + (i === 0 ? 2500 : 0));
-  };
-  next();
+const MELODY = TUNE.flatMap(([f, beats]) => [f, ...Array(beats * 2 - 1).fill(0)]);
+const M = [0, 4, 7, 12]; const m = [0, 3, 7, 12];
+// prog : accords par mesure. Les motifs font 8 pas : x joue, tout autre signe se tait.
+const BEDS = {
+  lobby: { step: 0.15, vol: 0.55, melody: MELODY, prog: [[0, M], [0, M], [0, M], [0, M], [5, M], [0, M], [2, M], [7, M], [0, M], [0, M], [0, M], [0, M], [5, M], [0, M], [7, M], [0, M]], kick: 'x...x...', snare: '..x...x.', bell: 'x.x.x.x.', bass: 'x...x...', arp: '..x...x.' },
+  party: { step: 0.215, vol: 0.6, prog: [[0, M], [9, m], [5, M], [7, M]], kick: 'x.x.x.x.', snare: '..x...x.', bell: 'xxxxxxxx', bass: 'x.xx.xx.', arp: 'x.xx.x.x' },
+  think: { step: 0.25, vol: 0.5, prog: [[9, m], [5, M], [2, m], [4, M]], kick: 'x...x.x.', snare: '....x...', bell: '..x...x.', bass: 'x..x..x.', arp: 'x.x.x.xx' },
+  funny: { step: 0.22, vol: 0.6, prog: [[0, M], [7, M], [0, M], [5, M]], kick: 'x...x...', snare: '..x...x.', bell: '........', bass: 'x...x...', arp: '..xx..x.', short: true },
+  race: { step: 0.165, vol: 0.8, prog: [[9, m], [9, m], [5, M], [7, M]], kick: 'x.x.x.x.', snare: '..x...x.', bell: 'xxxxxxxx', bass: 'xxxxxxxx', arp: 'xxxxxxxx' },
+  tense: { step: 0.3, vol: 0.7, prog: [[9, m], [8, M]], kick: 'xx......', snare: '........', bell: '........', bass: 'x.......', arp: '........' },
+};
+const hz = (n) => 130.81 * 2 ** (n / 12);
+let bedName = null; let bedTimer = null; let bedAt = 0; let bedStep = 0; let bedRate = 1; let lastKick = -9;
+export const setBedRate = (r) => { bedRate = r; };
+/** Battement de la grosse caisse, pour que le décor bouge en rythme. */
+export const beat = () => (ctx && bedName ? 0.45 * Math.exp(-Math.max(0, ctx.currentTime - lastKick) * 7) : 0);
+
+export function bed(name) {
+  if (!ctx || name === bedName) return;
+  bedName = name;
+  bedStep = 0;
+  clearInterval(bedTimer);
+  if (!name) return;
+  bedAt = ctx.currentTime + 0.08;
+  bedTimer = setInterval(schedule, 40);
+}
+function schedule() {
+  const b = BEDS[bedName];
+  const now = ctx.currentTime;
+  if (ctx.state !== 'running') return;
+  if (bedAt < now - 0.3) bedAt = now + 0.05; // onglet resté en arrière-plan
+  while (bedAt < now + 0.16) {
+    const at = Math.max(0, bedAt - now);
+    const k = bedStep % 8;
+    const [root, chord] = b.prog[Math.floor(bedStep / 8) % b.prog.length];
+    const v = b.vol;
+    if (b.kick[k] === 'x') { note(125, at, 0.16, { vol: 0.34 * v, to: 42 }); lastKick = bedAt; }
+    if (b.snare[k] === 'x') noise(at, 0.09, { freq: 1800, q: 0.6, vol: 0.13 * v });
+    if (b.bell[k] === 'x') noise(at, 0.045, { freq: 7800, q: 2.5, vol: (k % 2 ? 0.05 : 0.09) * v });
+    if (b.bass[k] === 'x') note(hz(root - (root > 6 ? 24 : 12)), at, b.step * 1.3, { type: 'triangle', vol: 0.2 * v });
+    if (b.arp[k] === 'x') note(hz(root + 12 + chord[(bedStep * 3) % 4]), at, b.short ? 0.09 : 0.22, { type: b.short ? 'square' : 'triangle', vol: (b.short ? 0.035 : 0.06) * v });
+    const f = b.melody?.[bedStep % b.melody.length];
+    if (f) bell(f, at, 0.8, 0.09);
+    bedStep++;
+    bedAt += b.step / bedRate;
+  }
+}
+
+/** Petit clic du téléphone pendant la course : il monte avec le nombre d'appuis. */
+export function tapSound(n) {
+  if (ctx?.state === 'running') note(280 + Math.min(900, n * 7), 0, 0.06, { type: 'triangle', vol: 0.16 });
 }

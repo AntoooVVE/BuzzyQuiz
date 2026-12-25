@@ -32,8 +32,16 @@ function questionView(q, { withOptions }) {
   if (q.gold) v.gold = true;
   if (q.focus) v.focus = q.focus;
   if (q.speed) v.speed = q.speed;
+  for (const k of ['poll', 'song', 'cut', 'voteAt', 'sled']) if (q[k]) v[k] = q[k];
+  if (q.people && withOptions) v.people = q.people;
+  if (q.kind === 'sing') v.length = q.duration;
   return v;
 }
+
+const actorView = (g) => {
+  const p = g.players.get(g.actor);
+  return p ? { pid: p.pid, name: p.name, avatar: p.avatar, team: p.team } : null;
+};
 
 const buzzView = (g) => {
   const p = g.buzz && g.players.get(g.buzz.id);
@@ -55,6 +63,13 @@ export function playerView(g, id) {
   if (g.phase !== 'wager') v.question = questionView(q, { withOptions: g.phase !== 'ready' });
   else v.question = { qid: q.qid };
   if (g.phase === 'wager') v.wagers = WAGERS.map((percent) => ({ percent, amount: Math.floor((p.score * percent) / 100) }));
+  if (g.phase !== 'wager' && q.acteur) {
+    v.actor = actorView(g);
+    if (v.actor) v.actor.mine = g.actor === id;
+    v.passed = !g.offstage(p) && g.actor !== id;
+    // Le mot secret ne part que sur le téléphone de celui qui le mime.
+    if (q.type === 'mime' && g.actor === id) v.word = q.secret.answer;
+  }
   v.wager = g.wagers.get(id) ?? null;
   const a = g.answers.get(id);
   v.answer = a ? { value: a.value } : null;
@@ -63,7 +78,7 @@ export function playerView(g, id) {
   v.blocked = g.isBlocked(p);
   if (REVEALED.has(g.phase)) {
     v.result = p.result;
-    v.reveal = { answer: g.reveal.answer, detail: g.reveal.detail, correct: g.reveal.correct };
+    v.reveal = { answer: g.reveal.answer, detail: g.reveal.detail, correct: g.reveal.correct, top: g.reveal.top, average: g.reveal.average };
   }
   return v;
 }
@@ -84,12 +99,14 @@ export function screenView(g) {
   }));
   v.preload = g.plan.slice(Math.max(0, g.index), g.index + 6).filter((q) => q.media).map((q) => q.media);
   // Le clip et la pochette se chargent pendant la question, sous un nom opaque ; ils ne sont montrés qu'à la révélation.
-  if (g.question?.type === 'blindtest' && IN_QUESTION.has(g.phase)) v.soon = g.media.extras(g.question.src);
+  if (['blindtest', 'quizson'].includes(g.question?.type) && IN_QUESTION.has(g.phase)) v.soon = g.media.extras(g.question.src);
   if (IN_QUESTION.has(g.phase)) {
     const q = g.question;
     if (g.phase !== 'wager') {
       v.question = questionView(q, { withOptions: g.phase !== 'ready' });
       if (q.media) v.question.media = q.media;
+      if (q.acteur) v.actor = actorView(g);
+      if (q.type === 'karaoke') v.question.cover = g.media.extras(q.src).cover;
       if (q.emojis && g.phase !== 'ready') v.question.emojis = q.emojis;
     }
     v.buzz = buzzView(g);
@@ -119,6 +136,7 @@ export function adminView(g, extra) {
   });
   v.teamBoard = g.teamBoard();
   v.buzz = buzzView(g);
+  v.actor = q?.acteur ? actorView(g) : null;
   if (q && g.phase !== 'podium') v.question = { ...questionView(q, { withOptions: true }), emojis: q.emojis, media: q.media, info: q.info, ...q.secret };
   return v;
 }

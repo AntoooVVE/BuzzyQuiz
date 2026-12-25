@@ -2,6 +2,7 @@
 import { randomUUID } from 'node:crypto';
 import { adminView, playerView, screenView } from './views.js';
 
+export const REACTIONS = ['😂', '👏', '🔥', '😱', '❤️'];
 const SNOW_PHASES = new Set(['lobby', 'intro', 'reveal', 'board', 'roundwin', 'podium']);
 
 export function attachSockets(io, { game, media, auth }) {
@@ -30,6 +31,19 @@ export function attachSockets(io, { game, media, auth }) {
         try { send(s); } catch (e) { console.error('Envoi impossible', e); }
       }
     });
+  };
+
+  const toScreens = (event, data) => {
+    for (const s of io.sockets.sockets.values()) if (s.data.role === 'screen') s.volatile.emit(event, data);
+  };
+  let racing = false;
+  const race = () => {
+    if (racing) return;
+    racing = true;
+    setTimeout(() => {
+      racing = false;
+      if (game.phase === 'question') toScreens('race', Object.fromEntries([...game.taps].map(([id, n]) => [game.players.get(id)?.pid, n])));
+    }, 120);
   };
 
   io.on('connection', (socket) => {
@@ -72,13 +86,23 @@ export function attachSockets(io, { game, media, auth }) {
     on('wager', ({ qid, percent }) => game.wager(me(), qid, percent));
     on('answer', ({ qid, value }) => game.answer(me(), qid, value));
     on('buzz', ({ qid }) => game.press(me(), qid));
+    on('pass', () => game.passStage(me() ?? ''));
+    // La course n'envoie que des compteurs, et seulement au grand écran.
+    on('tap', ({ qid, count: n }) => { if (game.tap(me(), qid, n)) race(); });
+    on('react', ({ i }) => {
+      const p = game.players.get(me());
+      const now = Date.now();
+      if (!p || !REACTIONS[i] || game.paused || now - (socket.data.reacted ?? 0) < 200) return;
+      socket.data.reacted = now;
+      toScreens('react', { emoji: REACTIONS[i], avatar: p.avatar });
+    });
     // Boules de neige lancées sur le grand écran, hors des questions.
     on('snowball', () => {
       const p = game.players.get(me());
       const now = Date.now();
       if (!p || !SNOW_PHASES.has(game.phase) || game.paused || now - (socket.data.threw ?? 0) < 350) return;
       socket.data.threw = now;
-      for (const s of io.sockets.sockets.values()) if (s.data.role === 'screen') s.volatile.emit('snowball', { avatar: p.avatar, color: p.team });
+      toScreens('snowball', { avatar: p.avatar, color: p.team });
     });
     socket.on('disconnect', () => {
       if (me()) game.disconnect(me(), socket.id);
@@ -97,6 +121,7 @@ export function attachSockets(io, { game, media, auth }) {
     step('admin:start', () => game.start());
     step('admin:next', () => { game.next(); });
     step('admin:skip', () => { game.skip(); });
+    step('admin:pass', () => { game.passStage(); });
     step('admin:judge', ({ ok, pid }) => { if (game.players.get(game.buzz?.id)?.pid === pid) game.judge(!!ok); });
     admin('admin:pause', ({ on: v }) => game.setPaused(v));
     admin('admin:adjust', ({ pid, delta }) => game.adjust(pid, delta));

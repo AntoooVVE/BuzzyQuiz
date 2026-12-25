@@ -27,7 +27,8 @@ test('75 questions variées, sans doublon, finale à la fin', () => {
       const list = plan.filter((q) => q.round === r);
       assert.equal(list.length, 15);
       assert.equal(list.filter((q) => q.gold).length, 1);
-      assert.ok(new Set(list.map((q) => q.type)).size >= 7, 'manche variée');
+      assert.ok(new Set(list.map((q) => q.type)).size >= 8, 'manche variée');
+      assert.ok(list.filter((q) => q.kind === 'buzzer').length <= 3, 'le buzzer reste minoritaire');
       for (let i = 1; i < 12; i++) assert.notEqual(list[i].type, list[i - 1].type, 'deux thèmes identiques à la suite');
     }
   }
@@ -37,7 +38,8 @@ test('la deuxième partie pose d\'autres questions', () => {
   const g = make();
   const a = new Set(g.buildPlan().map((q) => q.src.id));
   const again = g.buildPlan().filter((q) => a.has(q.src.id));
-  assert.deepEqual(again.map((q) => q.src.id), []);
+  // Les musiques servent à trois jeux : elles seules peuvent revenir d'une partie à l'autre.
+  assert.deepEqual(again.filter((q) => !q.src.id.startsWith('musiques')).map((q) => q.src.id), []);
 });
 
 test('thèmes décochés ou médias absents : la manche reste complète', () => {

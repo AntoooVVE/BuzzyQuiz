@@ -36,23 +36,43 @@ Ouvrir `http://localhost:3000/ecran`. Le QR code donne l'adresse du PC : les té
 3. Cliquer sur « Lancer la partie ». Ensuite, le gros bouton doré passe toujours à l'étape suivante.
 4. Aux manches à buzzer, écouter la réponse puis toucher « Valider » ou « Refuser ».
 
-Par défaut : 5 manches de 15 questions où tous les thèmes se mélangent (blindtest, célébrité floue, zoom, emojis, QCM, vrai ou faux, estimation). Le tirage change à chaque partie et aucune question ne revient dans une même partie. Chaque manche cache une question en or, aux points doublés, et la dernière se termine par trois questions de finale avec mise. Le classement s'affiche toutes les 5 questions.
+Par défaut : 5 manches de 15 questions où tous les thèmes se mélangent (voir plus bas). Le tirage change à chaque partie et aucune question ne revient dans une même partie. Chaque manche cache une question en or, aux points doublés, et la dernière se termine par trois questions de finale avec mise. Le classement s'affiche toutes les 5 questions.
 
 Pour une soirée plus courte, réduire le nombre de manches ou de questions dans `/admin`. Les thèmes se décochent au même endroit.
 
-Entre les questions, les joueurs peuvent lancer des boules de neige sur le grand écran depuis leur téléphone.
+Les joueurs peuvent réagir en direct (😂 👏 🔥) et, entre les questions, lancer des boules de neige sur le grand écran.
+
+Par défaut, le jeu enchaîne seul après chaque réponse. La case « Enchaîner automatiquement » de `/admin` permet de reprendre la main.
+
+## Les jeux
+
+| Jeu | Principe |
+| --- | --- |
+| 🎤 Coupez le son ! | La salle chante, la musique se coupe, un joueur continue seul et la salle le note. La chanson reprend ensuite pour entendre la vraie suite. |
+| 👀 Qui de nous ? | Tout le monde vote pour un joueur. |
+| 🐑 Tous pareils ? | Il faut choisir comme la majorité. |
+| 🛷 Traîneau turbo | Taper le plus vite possible pendant 10 secondes. |
+| 🤹 Mime mystère | Un joueur mime le mot reçu sur son téléphone, les autres choisissent parmi quatre réponses. |
+| 🎧 C'est quoi, ce tube ? | Reconnaître une chanson, parfois ralentie ou accélérée. |
+| 🎵 Blindtest, 🔎 Zoom mystère | Au buzzer, réponse à voix haute. |
+| 🕵️ Emojis, 📸 Célébrité floue, 🧠 Question insolite | Quatre choix. |
+
+Culture générale, vrai ou faux et estimation sont décochés au départ ; ils se remettent dans `/admin`. Un joueur appelé sur scène peut toucher « Passer mon tour ».
 
 ## Points
 
 | Manche | Barème |
 | --- | --- |
-| QCM, vrai ou faux | Juste : 1000 à 500 selon la rapidité. Faux : −400 à −100, plus sévère si la réponse est précipitée. |
+| Quatre choix, vrai ou faux | Juste : 1000 à 500 selon la rapidité. Faux : −400 à −100, plus sévère si la réponse est précipitée. |
 | Finale | Barème QCM doublé, plus ou moins la mise. Sans réponse, la mise est perdue. |
-| Blindtest, emojis | 800 pour la bonne réponse. |
-| Célébrité floue, zoom mystère | 1000 à 300 selon la rapidité. |
-| Le plus proche | 1000, 800, 650, 500, 400… et au moins 100 pour toute réponse. |
+| Blindtest | 800 pour la bonne réponse. |
+| Zoom mystère | 1000 à 300 selon la rapidité. |
+| Coupez le son ! | Moyenne des notes, jusqu'à 1000. Chaque juré gagne 100. |
+| Qui de nous ?, Tous pareils ? | 600 avec la majorité, 400 pour la star élue. |
+| Mime mystère | Barème à quatre choix. Le mime gagne jusqu'à 1000, selon le nombre de joueurs qui trouvent. |
+| Traîneau turbo, le plus proche | 1000, 800, 650, 500, 400… et au moins 100 pour toute réponse. |
 
-Les points d'une question en or sont doublés.
+Les points d'une question en or sont doublés. Trois bonnes réponses d'affilée donnent un bonus de 100, puis 200, puis 300.
 
 Un score ne descend jamais sous zéro. En équipes, le score est la moyenne des membres ; un retardataire arrive à la moyenne de son équipe.
 
@@ -64,7 +84,7 @@ Tout est dans `data/questions.json`. Après une modification :
 npm run verifier
 ```
 
-Une musique peut n'avoir que `titre` et `artiste` : l'extrait est alors cherché automatiquement. `clipId` est le numéro du clip sur iTunes : il s'ouvre à la révélation, lu en direct par le grand écran, qui a donc besoin d'Internet. Sans clip, la pochette s'anime à sa place. Une célébrité ou une image à zoomer peut n'avoir que `nom` : la photo est cherchée sur Wikipédia. Pour un zoom, `centre` indique le point de départ. Les remplacements faits dans l'admin durent jusqu'au redémarrage du serveur sur Render.
+Une musique peut n'avoir que `titre` et `artiste` : l'extrait est alors cherché automatiquement. `clipId` est le numéro du clip sur iTunes : il s'ouvre à la révélation, lu en direct par le grand écran, qui a donc besoin d'Internet. Sans clip, la pochette s'anime à sa place. Une célébrité ou une image à zoomer peut n'avoir que `nom` : la photo est cherchée sur Wikipédia. `chantable: false` écarte une musique de « Coupez le son ! ». Pour un zoom, `centre` indique le point de départ. Les remplacements faits dans l'admin durent jusqu'au redémarrage du serveur sur Render.
 
 ## Organisation
 
