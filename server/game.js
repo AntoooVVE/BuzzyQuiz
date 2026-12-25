@@ -815,7 +815,6 @@ export class Game {
     const good = [...results].filter(([, r]) => r.ok).sort((a, b) => (a[1].part ?? 0) - (b[1].part ?? 0));
     const r = { ...q.secret, info: q.info, timeout, good: good.length, answered: this.answers.size, winner: good[0] ? who(good[0][0]) : null };
     if (good[0]) this.players.get(good[0][0]).result.first = q.kind === 'choice';
-    if (q.kind === 'choice') r.next = good.slice(1, 3).map(([id]) => who(id));
     if (q.type === 'blindtest' || q.type === 'quizson') Object.assign(r, this.media.extras(q.src));
     if (q.kind === 'tap') {
       r.race = Object.fromEntries([...this.taps].filter(([id]) => this.players.has(id)).map(([id, n]) => [this.players.get(id).pid, n]));
@@ -823,10 +822,6 @@ export class Game {
     }
     if (r.winner && results.get(good[0]?.[0])?.streak) r.winner.streak = results.get(good[0][0]).streak;
     if (q.kind === 'choice') r.counts = q.options.map((_, i) => [...this.answers.values()].filter((a) => a.value === i).length);
-    if (q.kind === 'number') {
-      r.closest = [...results].sort((a, b) => a[1].rank - b[1].rank).slice(0, 5)
-        .map(([id, x]) => ({ ...who(id), rank: x.rank, value: this.answers.get(id).value }));
-    }
     return r;
   }
 

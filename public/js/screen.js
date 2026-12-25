@@ -337,9 +337,10 @@ const pace = (q) => h('p', { class: 'speed' }, SPEED[q.speed], q.speed !== 1 && 
 /** Titre cinétique : chaque mot surgit et s'élargit. */
 function kin(text, cls = '', tag = 'h1') {
   const size = text.length > 75 ? 'long' : text.length > 36 ? 'mid' : '';
-  const el = h(tag, { class: `kin ${size} ${cls}` });
+  // --w : le mot le plus long, pour ne jamais le couper.
+  const el = h(tag, { class: `kin ${size} ${cls}`, style: { '--w': Math.max(...text.split(' ').map((w) => w.length)) } });
   // Un point d'interrogation ne doit jamais se retrouver seul à la ligne.
-  text.replace(/ ([?!:»])/g, '\u00a0$1').split(' ').forEach((w, i) => el.append(i ? ' ' : '', h('span', { style: { '--i': i } }, h('b', {}, w))));
+  text.replace(/ ([?!:»])/g, '\u00a0$1').replace(/« /g, '«\u00a0').split(' ').forEach((w, i) => el.append(i ? ' ' : '', h('span', { style: { '--i': i } }, h('b', {}, w))));
   return el;
 }
 
@@ -508,8 +509,7 @@ const VIEWS = {
       return [heading(s), kin(q.text, 'ask top'), list, h('div', { class: 'under' }, win, info ?? found)];
     }
     if (q.kind === 'number') {
-      return [heading(s), h('section', { class: 'center' }, kin(q.text, 'ask small', 'h2'), roll(q, r), info,
-        r.closest.length ? h('ol', { class: 'closest' }, r.closest.slice(0, 3).map((c, i) => h('li', { style: { '--i': i } }, h('i', {}, rang(c.rank)), h('span', {}, c.avatar), h('b', {}, c.name), h('span', {}, q.annee ? c.value : exact(c.value)), h('em', {}, points(c.delta))))) : win)];
+      return [heading(s), h('section', { class: 'center' }, kin(q.text, 'ask small', 'h2'), roll(q, r), info)];
     }
     return [heading(s), h('section', { class: 'side' }, h('figure', {}, q.type === 'zoom' ? lens(q) : photo(q), h('figcaption', {}, r.credit)), h('div', {}, kin(r.answer, 'answer'), win))];
   },
@@ -536,13 +536,13 @@ const VIEWS = {
 /** Qui a gagné la question. Là où la vitesse compte, le plus rapide a droit à son éclair et à son temps. */
 function winner({ question: q, reveal: r }) {
   const w = r.winner;
-  if (!w) return h('p', { class: 'champion none' }, r.timeout && !r.answered ? 'Temps écoulé, personne n\'a trouvé' : 'Personne n\'a trouvé cette fois');
+  // Sans gagnant, c'est la carte « Résultats » qui le dit.
+  if (!w) return null;
   const face = h('span', { style: { '--h': hue(w.pid) } }, w.avatar);
   const more = [h('em', {}, points(w.delta)), w.streak && h('strong', { class: 'streak' }, `🔥 ${w.streak} d'affilée`)];
-  if (w.time === undefined) return h('p', { class: 'champion' }, face, h('b', {}, w.name), q.kind === 'number' ? ' est au plus près' : ' a trouvé', more);
+  if (w.time === undefined) return h('p', { class: 'champion' }, face, h('b', {}, w.name), ' a trouvé', more);
   return h('div', { class: 'fastest' },
-    h('p', { class: 'champion' }, h('i', {}, '⚡'), face, h('span', { class: 'id' }, h('small', {}, q.kind === 'choice' ? 'Le plus rapide' : 'A trouvé en premier'), h('b', {}, w.name)), h('strong', { class: 'time' }, seconds(w.time)), more),
-    r.next?.length > 0 && h('p', { class: 'next' }, r.next.map((p, i) => h('span', {}, `${rang(i + 2)} ${p.avatar} ${p.name}, ${seconds(p.time)}`))));
+    h('p', { class: 'champion' }, h('i', {}, '⚡'), face, h('span', { class: 'id' }, h('small', {}, q.kind === 'choice' ? 'Le plus rapide' : 'A trouvé en premier'), h('b', {}, w.name)), h('strong', { class: 'time' }, seconds(w.time)), more));
 }
 
 /** Le titre du classement raconte la partie. */
@@ -631,24 +631,22 @@ function lobbyPlayers(s) {
 
 /** La carte « En direct » accompagne les mises, les questions et les réponses. La course a déjà sa piste. */
 const withCard = (s) => ['wager', 'reveal'].includes(s.phase) || (s.phase === 'question' && s.question.kind !== 'tap');
-const mark = (p) => (p.ok ? 1 : p.ok === false ? -1 : 0);
-
-/** Qui a répondu et ce qu'il a mis en jeu ; à la réponse, les points de chacun, du plus gros gain à la plus grosse perte. */
+/** Qui a répondu et ce qu'il a mis en jeu ; à la réponse, la carte devient « Résultats ». */
 function drawCrowd(s) {
   const on = withCard(s);
   crowd.hidden = !on;
   if (!on) { crowd.replaceChildren(); return; }
-  const shownNow = s.phase === 'reveal';
+  if (s.phase === 'reveal') { results(s); return; }
+  if (crowd.classList.contains('results')) { crowd.className = ''; crowd.replaceChildren(); }
   const buzzer = s.phase === 'question' && s.question.kind === 'buzzer';
-  const list = s.players.filter((p) => p.on || p.done || p.delta);
+  const list = s.players.filter((p) => p.on || p.done);
   if (!crowd.firstChild) crowd.replaceChildren(h('h2', {}, 'En direct', h('b')), h('ul'));
   const ul = $('ul', crowd);
   crowd.style.setProperty('--n', Math.max(1, list.length));
   crowd.classList.toggle('dense', list.length > 12);
-  crowd.classList.toggle('results', shownNow);
-  $('h2 b', crowd).textContent = shownNow || buzzer ? '' : `${list.filter((p) => p.done).length} / ${list.length}`;
+  $('h2 b', crowd).textContent = buzzer ? '' : `${list.filter((p) => p.done).length} / ${list.length}`;
   const rows = new Map([...ul.children].map((li) => [li.dataset.pid, li]));
-  const order = [...list].sort((a, b) => (shownNow ? b.delta - a.delta || mark(b) - mark(a) : (b.win ?? 0) - (a.win ?? 0) || !!b.done - !!a.done || !!a.blocked - !!b.blocked));
+  const order = [...list].sort((a, b) => (b.win ?? 0) - (a.win ?? 0) || !!b.done - !!a.done || !!a.blocked - !!b.blocked);
   order.forEach((p, i) => {
     let li = rows.get(p.pid);
     rows.delete(p.pid);
@@ -658,20 +656,34 @@ function drawCrowd(s) {
       ul.append(li);
     }
     li.style.setProperty('--i', i);
-    li.className = shownNow ? (p.delta > 0 || p.ok ? 'ok' : p.ok === false ? 'ko' : 'none') : `${p.done ? 'done' : ''} ${p.blocked ? 'blocked' : ''} ${buzzer ? 'free' : ''}`;
+    li.className = `${p.done ? 'done' : ''} ${p.blocked ? 'blocked' : ''} ${buzzer ? 'free' : ''}`;
     // Pendant la question, les points en jeu, sans dire si la réponse est bonne.
-    const say = shownNow ? [h('strong', {}, p.delta ? points(p.delta) : '0')] : p.lose ? [p.win && h('em', {}, points(p.win)), h('i', {}, points(p.lose))].filter(Boolean) : p.done ? [h('em', {}, '✓')] : [];
+    const say = p.lose ? [p.win && h('em', {}, points(p.win)), h('i', {}, points(p.lose))].filter(Boolean) : p.done ? [h('em', {}, '✓')] : [];
     const text = `${s.step} ${say.map((x) => x.textContent).join(' ')}`;
     if (li.said !== text) { li.said = text; li.lastChild.replaceChildren(...say); }
   });
   rows.forEach((li) => li.remove());
-  if (shownNow && drawCrowd.rung !== s.step) {
-    drawCrowd.rung = s.step;
-    // Les points tombent un par un, avec leur pièce.
-    const won = list.filter((p) => p.delta > 0).length;
-    for (let i = 0; i < Math.min(8, won); i++) soon(700 + i * 90, () => play('coin', i));
-    if (list.some((p) => p.delta < 0)) soon(700 + Math.min(8, won) * 90 + 150, () => play('lose'));
-  }
+}
+
+/** Les gagnants : ceux qui ont trouvé, du plus rapide au plus lent, ou le trio de tête quand la question classe les joueurs. */
+function results(s) {
+  if (results.step === s.step && crowd.className) return;
+  results.step = s.step;
+  const { question: q } = s;
+  const ranked = ['number', 'tap'].includes(q.kind);
+  const list = s.players.filter((p) => (ranked ? p.rank <= 3 && p.delta > 0 : p.ok))
+    .sort((a, b) => (ranked ? a.rank - b.rank : (a.time ?? 0) - (b.time ?? 0) || b.delta - a.delta));
+  const note = (p) => (p.guess !== undefined ? (q.annee ? p.guess : exact(p.guess)) : p.time !== undefined ? seconds(p.time) : null);
+  crowd.className = `results ${list.length > 9 ? 'dense' : ''}`;
+  crowd.style.setProperty('--n', Math.max(1, list.length));
+  crowd.replaceChildren(h('h2', {}, 'Résultats'), list.length
+    ? h('ul', {}, list.map((p, i) => h('li', { class: 'ok', style: { '--h': hue(p.pid), '--i': i } }, h('span', {}, p.avatar),
+      h('b', {}, p.name, note(p) !== null && h('small', {}, ranked ? `${rang(p.rank)}, ${note(p)}` : note(p))), h('p', {}, h('strong', {}, points(p.delta))))))
+    : h('p', { class: 'nobody' }, h('span', {}, '🙈'), h('b', {}, 'Aucun gagnant'), q.kind === 'tap' ? 'Personne n\'a couru.' : q.kind === 'number' ? 'Personne n\'a répondu.' : 'Personne n\'a trouvé la bonne réponse.'));
+  // Les points tombent un par un, avec leur pièce.
+  const won = Math.min(8, list.length);
+  for (let i = 0; i < won; i++) soon(700 + i * 90, () => play('coin', i));
+  if (s.players.some((p) => p.delta < 0)) soon(700 + won * 90 + 150, () => play('lose'));
 }
 
 function drawOverlay(s) {

@@ -20,10 +20,13 @@ test('le plus rapide est affiché avec son temps, à la réponse puis au classem
   await wait(250);
   await players[0].ask('answer', { qid: q.qid, value: q.correct });
   await Promise.all([1, 3, 4, 5].map((i) => players[i].ask('answer', { qid: q.qid, value: (q.correct + 1) % 4 })));
-  const { reveal } = await screen.phase('reveal');
+  const { reveal, players: all } = await screen.phase('reveal');
   assert.equal(reveal.winner.name, players[2].name);
-  assert.ok(reveal.winner.time < reveal.next[0].time && reveal.next[0].time < 5);
-  assert.deepEqual(reveal.next.map((p) => p.name), [players[0].name]);
+  // La carte « Résultats » : les gagnants et eux seuls, chacun avec son temps.
+  const won = all.filter((p) => p.ok).sort((a, b) => a.time - b.time);
+  assert.deepEqual(won.map((p) => p.name), [players[2].name, players[0].name]);
+  assert.ok(won[0].time < won[1].time && won[1].time < 5);
+  assert.ok(all.filter((p) => !p.ok).every((p) => p.time === undefined));
   assert.equal((await players[2].phase('reveal')).result.first, true);
   assert.ok(!players[0].state.result.first);
   await admin.admin('next');

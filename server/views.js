@@ -103,7 +103,10 @@ export function screenView(g) {
     pid: p.pid, name: p.name, avatar: p.avatar, team: p.team, on: p.sockets.size > 0,
     done: g.phase === 'wager' ? g.wagers.has(p.id) : g.answers.has(p.id), blocked: g.isBlocked(p),
     ...stakeOf(g, p),
-    ...(g.phase === 'reveal' && { ok: p.result?.ok ?? null, delta: p.result?.delta ?? 0 }),
+    ...(g.phase === 'reveal' && {
+      ok: p.result?.ok ?? null, delta: p.result?.delta ?? 0, rank: p.result?.rank, time: p.result?.time,
+      guess: g.question.kind === 'number' ? g.answers.get(p.id)?.value : undefined,
+    }),
   }));
   v.preload = g.plan.slice(Math.max(0, g.index), g.index + 6).filter((q) => q.media).map((q) => q.media);
   // La prochaine photo floue se prépare pendant le classement ou les règles.
