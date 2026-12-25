@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { randomInt } from 'node:crypto';
-import { isTune, plainText, readTune, words } from '../public/js/chant.js';
+import { plainText, words } from '../public/js/chant.js';
 
 export const ROOT = path.resolve(import.meta.dirname, '..');
 const FILE = path.join(ROOT, 'data', 'questions.json');
@@ -12,8 +12,12 @@ const choice = (q) =>
   text(q.question) && text(q.bonne) && Array.isArray(q.mauvaises) && q.mauvaises.length === 3 &&
   q.mauvaises.every(text) && new Set([q.bonne, ...q.mauvaises]).size === 4;
 
-// Karaoké : une note par syllabe, sinon les mots ne suivraient pas la musique.
-const sung = (q) => text(q.chant) && isTune(q.air) && isTune(q.airFin) && words(q.chant).flat().length === readTune(q.air).length;
+// Karaoké : chaque syllabe a son instant dans le vrai enregistrement, dans l'ordre, avant le blanc.
+const rising = (t) => t.every((x, i) => Number.isFinite(x) && x >= 0 && (!i || x > t[i - 1]));
+const sung = (q) => text(q.chant) && text(q.artiste) && (q.deezerId || q.itunesId) && Array.isArray(q.notes) &&
+  words(q.chant).flat().length === q.notes.length && rising([...q.notes, q.coupe, q.bout]) && q.bout <= 30.5;
+/** Un même enregistrement peut servir à plusieurs questions. */
+export const songId = (q) => `paroles-${q.itunesId ?? q.deezerId}`;
 
 const RULES = {
   qcm: choice,

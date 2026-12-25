@@ -1,9 +1,9 @@
 // Tous les bruitages sont fabriqués avec Web Audio, sans fichier.
 // Trois voies (musique, ambiance, effets), chacune avec son volume, puis un limiteur commun.
-import { barOf, harmony, introOf, readTune, vamp } from './chant.js';
+import { createBand } from './ambiance.js';
 
-let ctx; let out; let duck; let soft;
-const BED_LEVEL = 1.35;
+let ctx; let out; let duck; let soft; let band;
+const BED_LEVEL = 0.36;
 const bus = {};
 const levels = { musique: 100, ambiance: 100, effets: 100 };
 export const audioContext = () => ctx;
@@ -21,6 +21,7 @@ export function unlock() {
     for (const k of Object.keys(levels)) { bus[k] = new GainNode(ctx, { gain: gainOf(k) }); bus[k].connect(k === 'effets' ? limiter : soft); }
     duck = new GainNode(ctx, { gain: BED_LEVEL });
     duck.connect(bus.ambiance);
+    band = createBand(ctx, duck);
     out = bus.effets;
   }
   return ctx.resume();
@@ -85,7 +86,15 @@ const run = (freqs, gap, dur, vol) => freqs.forEach((f, i) => bell(f, i * gap, d
 
 const SOUNDS = {
   join: () => bell(880 + Math.random() * 500, 0, 0.5, 0.12),
-  answer: () => note(740, 0, 0.12, { type: 'triangle', vol: 0.16 }),
+  // Chaque réponse reçue monte d'un cran : on entend la salle se remplir.
+  answer: (n = 0) => { const f = 523 * 2 ** ([0, 2, 4, 7, 9][n % 5] / 12 + Math.floor(Math.min(n, 14) / 5)); bell(f, 0, 0.35, 0.3); note(f / 2, 0, 0.1, { type: 'square', vol: 0.12 }); },
+  tile: (n = 0) => { note(300 + n * 90, 0, 0.12, { type: 'triangle', vol: 0.5, to: 520 + n * 130 }); noise(0, 0.05, { freq: 2400, vol: 0.16 }); },
+  coin: (n = 0) => { note(988 + n * 45, 0, 0.08, { type: 'square', vol: 0.19 }); note(1319 + n * 60, 0.07, 0.3, { type: 'square', vol: 0.19 }); },
+  lose: () => note(330, 0, 0.5, { type: 'sawtooth', vol: 0.27, to: 82 }),
+  whoosh: () => { noise(0, 0.42, { freq: 300, to: 5200, vol: 0.34, q: 0.9 }); note(90, 0.18, 0.35, { vol: 0.4, to: 42 }); },
+  sleigh: () => { for (let i = 0; i < 14; i++) noise(i * 0.17, 0.09, { freq: 5600 + (i % 2) * 900, q: 11, vol: 1.3 * Math.sin((Math.PI * (i + 1)) / 15) }); },
+  meteor: () => note(2600, 0, 0.7, { vol: 0.05, to: 500 }),
+  heart: () => { note(70, 0, 0.16, { vol: 0.5, to: 40 }); note(62, 0.2, 0.18, { vol: 0.36, to: 36 }); },
   tick: () => { note(1150, 0, 0.16, { type: 'square', vol: 0.3 }); note(2300, 0, 0.1, { vol: 0.2 }); },
   buzz: () => { note(196, 0, 0.55, { type: 'sawtooth', vol: 0.34 }); note(147, 0, 0.55, { type: 'square', vol: 0.22 }); },
   good: () => run([523, 659, 784, 1047, 1319], 0.09, 0.9, 0.24),
@@ -180,9 +189,9 @@ function fanfare() {
 
 /** Pendant un son important, l'ambiance s'efface puis revient en douceur (durée en secondes). */
 const DUCK = { sting: 1.2, gold: 1.6, intro: 1.5, roundwin: 3.2, final: 3.4, buzz: 0.6, drum: 1.9 }; // rien à la réponse : la musique ne baisse jamais à ce moment-là
-export function play(name) {
+export function play(name, n) {
   if (ctx?.state !== 'running' || !SOUNDS[name]) return;
-  SOUNDS[name]();
+  SOUNDS[name](n);
   if (!DUCK[name]) return;
   const now = ctx.currentTime;
   duck.gain.cancelScheduledValues(now);
@@ -190,193 +199,10 @@ export function play(name) {
   duck.gain.setTargetAtTime(BED_LEVEL, now + DUCK[name], 0.4);
 }
 
-// ---------- Bande-son continue ----------
-// Une boîte à rythmes générée en direct : chaque moment du jeu a son ambiance, et tout accélère avec le chrono.
-const E = 659; const G = 784; const C = 523; const D = 587; const F = 698;
-// « Vive le vent », mélodie de 1857 (domaine public).
-const TUNE = [[E, 1], [E, 1], [E, 2], [E, 1], [E, 1], [E, 2], [E, 1], [G, 1], [C, 1.5], [D, 0.5], [E, 4], [F, 1], [F, 1], [F, 1.5], [F, 0.5], [F, 1], [E, 1], [E, 1], [E, 0.5], [E, 0.5], [E, 1], [D, 1], [D, 1], [E, 1], [D, 2], [G, 2],
-  [E, 1], [E, 1], [E, 2], [E, 1], [E, 1], [E, 2], [E, 1], [G, 1], [C, 1.5], [D, 0.5], [E, 4], [F, 1], [F, 1], [F, 1.5], [F, 0.5], [F, 1], [E, 1], [E, 1], [E, 0.5], [E, 0.5], [G, 1], [G, 1], [F, 1], [D, 1], [C, 4]];
-const inSteps = (tune) => tune.flatMap(([f, beats]) => [f, ...Array(beats * 2 - 1).fill(0)]);
-const MELODY = inSteps(TUNE);
-// « Deck the Halls » (air gallois ancien) et l'« Ode à la joie » (Beethoven, 1824), eux aussi du domaine public.
-const fromText = (text) => inSteps(readTune(text).map((n) => [523.25 * 2 ** (n.tone / 12), n.len]));
-const HALLS = 'G:1.5 F:.5 E D C D E C D:.5 E:.5 F:.5 D:.5 E:1.5 D:.5 C B, C:2';
-const DECK = fromText(`${HALLS} ${HALLS} D:1.5 E:.5 F D E:1.5 F:.5 G D E:.5 F#:.5 G A:.5 B:.5 C' B A G:2 G:1.5 F:.5 E D C D E C A:.5 A:.5 A:.5 A:.5 G:1.5 F:.5 E D C:2`);
-const JOY = fromText('E E F G G F E D C C D E E:1.5 D:.5 D:2 E E F G G F E D C C D E D:1.5 C:.5 C:2');
-const M = [0, 4, 7, 12]; const m = [0, 3, 7, 12];
-// prog : accords par mesure. Les motifs font 8 pas : x joue, tout autre signe se tait. lead : petite phrase sur deux mesures, en demi-tons.
-const _ = null;
-const BEDS = {
-  lobby: [
-    { step: 0.15, vol: 0.4, melody: MELODY, prog: [[0, M], [0, M], [0, M], [0, M], [5, M], [0, M], [2, M], [7, M], [0, M], [0, M], [0, M], [0, M], [5, M], [0, M], [7, M], [0, M]], kick: 'x...x...', snare: '..x...x.', bell: 'x.x.x.x.', bass: 'x...x...', arp: '..x...x.' },
-    { step: 0.16, vol: 0.4, melody: DECK, prog: [[0, M], [0, M], [7, M], [0, M], [0, M], [0, M], [7, M], [0, M], [7, M], [0, M], [0, M], [7, M], [0, M], [0, M], [5, M], [0, M]], kick: 'x...x...', snare: '..x...x.', bell: 'x.xxx.xx', bass: 'x...x...', arp: '..x...x.' },
-    { step: 0.17, vol: 0.4, melody: JOY, prog: [[0, M], [7, M], [0, M], [7, M], [0, M], [7, M], [0, M], [0, M]], kick: 'x...x...', snare: '..x...x.', bell: 'x.x.x.x.', bass: 'x.x.x.x.', arp: '..xx..x.' },
-  ],
-  party: [
-    { step: 0.215, vol: 0.6, prog: [[0, M], [9, m], [5, M], [7, M]], kick: 'x.x.x.x.', snare: '..x...x.', bell: 'xxxxxxxx', bass: 'x.xx.xx.', arp: 'x.xx.x.x' },
-    { step: 0.23, vol: 0.6, octaves: true, prog: [[9, m], [5, M], [0, M], [7, M]], kick: 'x.x.x.x.', snare: '..x...x.', bell: '.x.x.x.x', bass: 'xxxxxxxx', arp: 'x..x..x.', lead: [16, _, 16, 14, _, 12, _, 14, 16, _, 19, _, 14, _, _, _] },
-    { step: 0.19, vol: 0.6, prog: [[0, M], [5, M], [0, M], [7, M]], kick: 'x...x...', snare: '..x...x.', bell: 'x.xxx.xx', bass: 'x.x.x.x.', arp: '..x...x.', short: true, lead: [12, _, 16, _, 19, _, 21, 19, _, 16, _, 12, 14, _, _, _] },
-    { step: 0.2, vol: 0.6, prog: [[9, m], [7, M], [5, M], [4, M]], kick: 'x..x..x.', snare: '..x...xx', bell: 'xxxxxxxx', bass: 'x..x..x.', arp: 'xx.xx.xx', short: true },
-    { step: 0.24, vol: 0.62, octaves: true, prog: [[2, m], [7, M], [0, M], [9, m]], kick: 'x.x.x.x.', snare: '..x...x.', bell: '.xx..xx.', bass: 'x.xxx.xx', arp: '..x..x.x', lead: [_, _, 21, _, 19, _, 17, 14, _, _, 19, _, 17, _, 14, _] },
-  ],
-  think: [
-    { step: 0.25, vol: 0.5, prog: [[9, m], [5, M], [2, m], [4, M]], kick: 'x...x.x.', snare: '....x...', bell: '..x...x.', bass: 'x..x..x.', arp: 'x.x.x.xx' },
-    { step: 0.23, vol: 0.52, prog: [[9, m], [9, m], [2, m], [4, M]], kick: 'x..x....', snare: '....x...', bell: 'x.x.x.x.', bass: 'x.x.x.x.', arp: '...x..x.', short: true, lead: [21, _, _, 20, _, _, 21, _, _, _, 16, _, _, _, _, _] },
-    { step: 0.21, vol: 0.52, prog: [[2, m], [2, m], [10, M], [9, M]], kick: 'x...x...', snare: '..x...x.', bell: '.x.x.x.x', bass: 'x..x.x..', arp: 'x..x..x.' },
-    { step: 0.2, vol: 0.5, octaves: true, prog: [[4, m], [0, M], [7, M], [2, M]], kick: 'x.x.x.x.', snare: '....x...', bell: '..x...x.', bass: 'x.xxx.xx', arp: 'x.xx.xx.' },
-    { step: 0.24, vol: 0.52, prog: [[0, m], [8, M], [3, M], [7, M]], kick: 'x.....x.', snare: '....x...', bell: 'xxxxxxxx', bass: 'x.....x.', arp: 'xxxxxxxx' },
-    { step: 0.26, vol: 0.52, prog: [[9, m], [2, m], [7, M], [0, M]], kick: 'x...x...', snare: '..x...x.', bell: 'x.xx.xx.', bass: 'x...x.x.', arp: '..x..x..', lead: [_, _, 16, _, 12, _, 9, _, _, _, 14, _, 17, _, _, _] },
-  ],
-  race: [
-    { step: 0.165, vol: 0.62, prog: [[9, m], [9, m], [5, M], [7, M]], kick: 'x.x.x.x.', snare: '..x...x.', bell: 'xxxxxxxx', bass: 'xxxxxxxx', arp: 'xxxxxxxx' },
-    { step: 0.155, vol: 0.62, prog: [[0, M], [7, M], [0, M], [7, M]], kick: 'x...x...', snare: '..x...x.', bell: 'x.x.x.x.', bass: 'x...x...', arp: '..x...x.', short: true, lead: [12, 14, 16, 12, 19, _, 16, _, 17, 16, 14, 17, 16, _, 12, _] },
-    { step: 0.17, vol: 0.62, octaves: true, prog: [[2, m], [10, M], [5, M], [0, M]], kick: 'x.x.x.x.', snare: '..x...xx', bell: 'xxxxxxxx', bass: 'xxxxxxxx', arp: 'x.xxx.xx' },
-  ],
-  tense: [
-    { step: 0.3, vol: 0.7, prog: [[9, m], [8, M]], kick: 'xx......', snare: '........', bell: '........', bass: 'x.......', arp: '........' },
-    { step: 0.27, vol: 0.7, prog: [[2, m], [2, m], [1, M], [2, m]], kick: 'x.x.....', snare: '........', bell: '....x...', bass: 'x...x...', arp: '........' },
-  ],
-};
-const hz = (n) => 130.81 * 2 ** (n / 12);
-const lastPick = {}; // dernière version jouée de chaque ambiance
-let layer = null; let bedRate = 1; let lastKick = -9;
-export const setBedRate = (r) => { bedRate = r; };
-/** Battement de la grosse caisse, pour que le décor bouge en rythme. */
-export const beat = () => (layer ? 0.45 * Math.exp(-Math.max(0, ctx.currentTime - lastKick) * 7) : 0);
-
-/** Change d'ambiance en fondu enchaîné, sans creux. Chaque ambiance a plusieurs versions : jamais deux fois la même de suite. */
-export function bed(name) {
-  if (!ctx || name === (layer?.name ?? null)) return;
-  const now = ctx.currentTime;
-  if (layer) {
-    const old = layer;
-    old.gain.gain.cancelScheduledValues(now);
-    old.gain.gain.setTargetAtTime(0, now + 0.1, 0.3);
-    setTimeout(() => { clearInterval(old.timer); old.gain.disconnect(); }, 1500);
-    layer = null;
-  }
-  if (!name) return;
-  const choices = BEDS[name].filter((b) => b !== lastPick[name]);
-  const version = choices[Math.floor(Math.random() * choices.length)];
-  lastPick[name] = version;
-  const me = { name, version, at: now + 0.08, step: 0, gain: new GainNode(ctx, { gain: 0 }) };
-  me.gain.gain.setTargetAtTime(1, now, 0.15);
-  me.gain.connect(duck);
-  me.timer = setInterval(() => schedule(me), 40);
-  layer = me;
-}
-function schedule(me) {
-  const b = me.version;
-  const now = ctx.currentTime;
-  if (ctx.state !== 'running') return;
-  if (me.at < now - 0.3) me.at = now + 0.05; // onglet resté en arrière-plan
-  out = me.gain;
-  while (me.at < now + 0.16) {
-    const at = Math.max(0, me.at - now);
-    const k = me.step % 8;
-    const [root, chord] = b.prog[Math.floor(me.step / 8) % b.prog.length];
-    const v = b.vol;
-    const bar = Math.floor(me.step / 8);
-    if (b.kick[k] === 'x') { note(125, at, 0.16, { vol: 0.34 * v, to: 42 }); if (me === layer) lastKick = me.at; }
-    // Une relance de caisse claire toutes les quatre mesures.
-    if (b.snare[k] === 'x' || (bar % 4 === 3 && k > 5 && b.snare.includes('x'))) noise(at, 0.09, { freq: 1800, q: 0.6, vol: 0.13 * v });
-    if (b.bell[k] === 'x') noise(at, 0.045, { freq: 7800, q: 2.5, vol: (k % 2 ? 0.05 : 0.09) * v });
-    if (b.bass[k] === 'x') note(hz(root - (root > 6 ? 24 : 12) + (b.octaves && k % 2 ? 12 : 0)), at, b.step * 1.3, { type: 'triangle', vol: 0.2 * v });
-    if (b.arp[k] === 'x') note(hz(root + 12 + chord[(me.step * 3) % 4]), at, b.short ? 0.09 : 0.22, { type: b.short ? 'square' : 'triangle', vol: (b.short ? 0.035 : 0.06) * v });
-    // La petite phrase entre après deux mesures, puis joue deux mesures sur quatre.
-    const tone = bar % 4 > 1 ? b.lead?.[me.step % 16] : null;
-    if (tone != null) { note(hz(tone + 12), at, b.step * 1.6, { type: 'triangle', vol: 0.1 * v }); bell(hz(tone + 24), at, 0.4, 0.03 * v); }
-    const f = b.melody?.[me.step % b.melody.length];
-    if (f) bell(f, at, 0.8, 0.07);
-    me.step++;
-    me.at += b.step / bedRate;
-  }
-  out = bus.effets;
-}
-
-// ---------- Karaoké ----------
-// L'air joué devant, un petit orchestre derrière : basse, accords et batterie calés sur la mesure de la chanson.
-let show = null;
-/** Lance la chanson. `sing` : l'air entier jusqu'au blanc, à partir de la seconde `at`. `wait` : l'orchestre seul, en sourdine.
- *  `end` : reprise un peu avant la fin manquante. Sans chanson, tout s'arrête en fondu. */
-export function karaoke(song, { mode = 'sing', at: since = 0 } = {}) {
-  if (!ctx) return;
-  if (show) {
-    const old = show;
-    clearInterval(old.timer);
-    old.gain.gain.setTargetAtTime(0, ctx.currentTime, 0.12);
-    setTimeout(() => old.gain.disconnect(), 900);
-    show = null;
-  }
-  if (!song) return;
-  const end = mode === 'end';
-  const alone = mode === 'wait';
-  const { temps = 4, levee = 0, pas = 0.46, mineur = false } = song;
-  const size = barOf(temps); // un accord toutes les deux pulsations au plus
-  const notes = readTune(end ? `${song.air} ${song.fin}` : song.air);
-  const total = notes.at(-1).at + notes.at(-1).len - levee;
-  const chords = harmony(notes, { size, levee, mineur });
-  // Le temps se compte en pulsations depuis le premier temps fort. Une petite introduction donne le tempo.
-  const intro = introOf(song);
-  const start = end ? Math.max(0, Math.ceil((total - 4.6 / pas) / size) * size) : alone ? 0 : since / pas - intro;
-  const from = Math.ceil(start / size - 0.01) * size;
-  const me = { gain: new GainNode(ctx, { gain: alone ? 0.7 : 1 }), zero: ctx.currentTime + (alone ? 0.7 : 0.05) - start * pas, pas, levee, next: from };
-  me.gain.connect(bus.musique);
-  show = me;
-  const loop = vamp(mineur);
-  me.timer = setInterval(() => {
-    const now = ctx.currentTime;
-    if (now > me.zero + me.next * pas + 0.5) me.zero += now - (me.zero + me.next * pas); // onglet resté en arrière-plan
-    out = me.gain;
-    while (me.zero + me.next * pas < now + 0.25) {
-      const u = me.next;
-      const when = (x) => Math.max(0, me.zero + x * pas - now);
-      const slot = Math.round(u / size);
-      band(alone ? loop[slot % 4] : slot < 0 ? loop[0] : chords[slot] ?? loop[(slot - chords.length + 1) % 4], size, (x) => when(u + x), pas);
-      // Les baguettes donnent le départ sur la dernière mesure de l'introduction.
-      if (!end && !alone && u < 0 && u >= -Math.max(size, 4)) for (let x = 0; x < size; x++) if (size !== 6 || x % 3 === 0) noise(when(u + x), 0.05, { freq: 2600, q: 5, vol: 0.5 });
-      for (const n of alone ? [] : notes) {
-        const at = n.at - levee;
-        if (at >= u - 0.01 && at < u + size - 0.01) sing(n.tone, when(at), n.len * pas);
-      }
-      me.next += size;
-    }
-    out = bus.effets;
-  }, 50);
-}
-/** La voix de l'accordéon : trois anches un peu désaccordées, tenues aussi longtemps que la syllabe. */
-function sing(tone, at, d) {
-  const t = ctx.currentTime + at;
-  const f = hz(tone + 24);
-  const g = new GainNode(ctx, { gain: 0 });
-  g.gain.setValueAtTime(0, t);
-  g.gain.linearRampToValueAtTime(0.17, t + 0.025);
-  g.gain.linearRampToValueAtTime(0.125, t + d * 0.8);
-  g.gain.linearRampToValueAtTime(0, t + d * 0.97 + 0.02);
-  const box = new BiquadFilterNode(ctx, { type: 'lowpass', frequency: 2600, Q: 0.6 });
-  box.connect(g).connect(out);
-  for (const [type, k, gain] of [['sawtooth', 0.996, 0.5], ['sawtooth', 1.004, 0.5], ['square', 0.5, 0.22]]) {
-    const o = new OscillatorNode(ctx, { type, frequency: f * k });
-    o.connect(new GainNode(ctx, { gain })).connect(box);
-    o.start(t); o.stop(t + d + 0.1);
-  }
-  bell(f * 2, at, 0.4, 0.03);
-}
-function band(chord, size, when, pas) {
-  const root = chord[0] - (chord[0] > 6 ? 12 : 0);
-  const bass = (x, tone) => note(hz(tone - 12), when(x), pas * (size === 6 ? 2.4 : 0.9), { type: 'triangle', vol: 0.2 });
-  const strum = (x) => chord.forEach((c) => note(hz(c + 12), when(x), 0.2, { type: 'square', vol: 0.028, attack: 0.012 }));
-  const kick = (x) => note(120, when(x), 0.15, { vol: 0.24, to: 45 });
-  const snare = (x) => noise(when(x), 0.09, { freq: 1900, q: 0.6, vol: 0.09 });
-  const hat = (x) => noise(when(x), 0.04, { freq: 7800, q: 2.5, vol: 0.05 });
-  bass(0, root); kick(0);
-  if (size === 6) { bass(3, root + 7); snare(3); [2, 5].forEach(strum); [0, 2, 3, 5].forEach(hat); return; }
-  if (size === 3) { [1, 2].forEach((x) => { strum(x); hat(x); }); return; }
-  bass(1, root + 7); snare(1); [0.5, 1.5].forEach(strum); [0, 0.5, 1, 1.5].forEach(hat);
-}
-/** Le retard des haut-parleurs est compté : le texte se remplit quand on entend la note.
- *  Où en est le chant, en pulsations depuis la première note ; négatif pendant l'introduction. */
-export const sungAt = () => (show ? (ctx.currentTime - (ctx.outputLatency || 0) - show.zero) / show.pas + show.levee : -99);
+// ---------- Musique de fond ----------
+export const setBedRate = (r) => band?.setRate(r);
+export const beat = () => band?.beat() ?? 0;
+export const bed = (name) => band?.bed(name);
 
 /** Petit clic du téléphone pendant la course : il monte avec le nombre d'appuis. */
 export function tapSound(n) {

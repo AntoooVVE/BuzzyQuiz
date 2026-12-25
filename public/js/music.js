@@ -14,7 +14,7 @@ function load(token) {
     const entry = { url: direct };
     entry.promise = fetch(direct).then((r) => { if (!r.ok) throw new Error(r.status); return r.blob(); })
       .then(async (b) => {
-        if (b.type.startsWith('audio')) entry.trim = await loudness(b);
+        if (b.type.startsWith('audio')) entry.trim = await loudness(b, entry);
         entry.url = URL.createObjectURL(b);
         return entry.url;
       })
@@ -29,11 +29,12 @@ export const instant = (token) => cache.get(token)?.url ?? `/media/${token}`;
 
 /** Gain qui met tous les morceaux au même niveau d'écoute : un vieux titre et un tube récent sonnent aussi fort. */
 const TARGET = 0.075; // environ -22,5 dB : sous les bruitages et la voix de l'animateur
-async function loudness(blob) {
+async function loudness(blob, entry) {
   const ctx = audioContext();
   if (!ctx) return undefined;
   try {
     const buf = await ctx.decodeAudioData(await blob.arrayBuffer());
+    entry.sound = buf;
     const d = buf.getChannelData(0);
     const size = Math.floor(buf.sampleRate * 0.4);
     const blocks = [];
@@ -132,3 +133,41 @@ function stop() {
   sound(me, false, 0.9);
   setTimeout(() => { me.source.disconnect(); me.fader.disconnect(); }, 1100);
 }
+
+// ---------- Karaoké ----------
+let voice = null; let asked = 0;
+/** Joue le vrai enregistrement à partir de la seconde `from`, jusqu'à `to` s'il y en a une. Précis à l'échantillon près. */
+export async function singAlong(token, { from = 0, to } = {}) {
+  const me = ++asked;
+  hush();
+  if (!token) return;
+  const wanted = audioContext().currentTime;
+  await local(token);
+  const ctx = audioContext();
+  const sound = cache.get(token)?.sound;
+  if (me !== asked || !sound) return;
+  const start = from + ctx.currentTime - wanted; // chargement en retard : on rejoint la chanson où elle en est
+  if (start >= (to ?? sound.duration)) return;
+  const src = new AudioBufferSourceNode(ctx, { buffer: sound });
+  const gain = new GainNode(ctx, { gain: 0 });
+  const level = trimOf(token) * 1.35;
+  const t = ctx.currentTime + 0.03;
+  gain.gain.setValueAtTime(0, t);
+  gain.gain.linearRampToValueAtTime(level, t + 0.25);
+  const end = t + (to ?? sound.duration) - start;
+  gain.gain.setValueAtTime(level, Math.max(t + 0.26, end - 0.07));
+  gain.gain.linearRampToValueAtTime(0, Math.max(t + 0.3, end));
+  src.connect(gain).connect(musicBus());
+  src.start(t, start, end - t + 0.05);
+  voice = { src, gain, zero: t - start };
+}
+function hush() {
+  if (!voice) return;
+  const { gain, src } = voice; const now = audioContext().currentTime;
+  voice = null;
+  gain.gain.cancelScheduledValues(now);
+  gain.gain.setTargetAtTime(0, now, 0.1);
+  setTimeout(() => src.disconnect(), 700);
+}
+/** Seconde de l'enregistrement que l'on entend en ce moment, retard des haut-parleurs compris. */
+export const singingAt = () => { const ctx = audioContext(); return voice ? ctx.currentTime - (ctx.outputLatency || 0) - voice.zero : null; };

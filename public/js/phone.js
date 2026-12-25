@@ -114,8 +114,6 @@ function snowball() {
   }, h('i'), 'Lance une boule de neige sur l\'écran');
 }
 const bar = () => h('div', { class: 'bar' }, h('i'));
-/** Petit chrono avant le début. */
-const starts = (label) => h('p', { class: 'starts' }, label, h('b', {}));
 
 const VIEWS = {
   join(s) {
@@ -160,9 +158,9 @@ const VIEWS = {
     return message(t?.icone ?? s.me.avatar, t ? `Tu joues avec ${t.nom}` : 'Tu es dans la partie !', 'Regarde le grand écran, le jeu va bientôt commencer.');
   },
 
-  intro: (s) => h('section', { class: 'msg' }, h('div', { class: 'big', 'aria-hidden': 'true' }, s.round.icone), h('h1', {}, s.round.nom), h('p', {}, s.round.regle), s.clock && starts('La manche commence dans')),
+  intro: (s) => h('section', { class: 'msg' }, h('div', { class: 'big', 'aria-hidden': 'true' }, s.round.icone), h('h1', {}, s.round.nom), h('p', {}, s.round.regle)),
 
-  explain: (s) => h('section', { class: 'steps' }, bar(), h('h1', {}, `${s.round.themeIcon} ${s.round.theme}`), h('ol', {}, s.round.etapes.map(([icon, text]) => h('li', {}, h('span', {}, icon), text))), h('p', { class: 'starts' }, s.round.rules > 1 ? `Épreuve ${s.round.rule} sur ${s.round.rules}` : 'Le jeu va commencer')),
+  explain: (s) => h('section', { class: 'steps' }, h('h1', {}, `${s.round.themeIcon} ${s.round.theme}`), h('ol', {}, s.round.etapes.map(([icon, text]) => h('li', {}, h('span', {}, icon), text)))),
 
   wager(s) {
     if (s.wager) return message('🤞', s.wager.percent ? `Mise : ${nb(s.wager.amount)} points` : 'Aucune mise', 'Regarde le grand écran.');
@@ -173,8 +171,8 @@ const VIEWS = {
 
   ready(s) {
     const q = s.question;
-    if (q.kind === 'buzzer') return h('section', { class: 'buzz' }, h('p', {}, 'Prépare-toi à buzzer !'), h('button', { class: 'buzzer', disabled: true }, 'Buzz'), s.clock && starts('Départ dans'));
-    return h('section', { class: 'msg' }, h('div', { class: 'big', 'aria-hidden': 'true' }, q.type === 'paroles' ? '🎤' : '👀'), h('h1', {}, q.type === 'paroles' ? 'Chante avec le grand écran !' : 'Regarde le grand écran'), s.clock && starts(q.kind === 'tap' ? 'Départ dans' : 'Tu réponds dans'));
+    if (q.kind === 'buzzer') return h('section', { class: 'buzz' }, h('p', {}, 'Prépare-toi à buzzer !'), h('button', { class: 'buzzer', disabled: true }, 'Buzz'));
+    return h('section', { class: 'msg' }, h('div', { class: 'big', 'aria-hidden': 'true' }, q.type === 'paroles' ? '🎤' : '👀'), h('h1', {}, q.type === 'paroles' ? 'Chante avec le grand écran !' : 'Regarde le grand écran'));
   },
 
   question(s, before) {
@@ -220,7 +218,7 @@ const VIEWS = {
 
   board: (s) => place(s),
   roundwin: () => message('🏅', 'Fin de la manche', 'Regarde le grand écran !'),
-  podium: (s) => h('section', { class: 'msg late' }, h('div', { class: 'big', 'aria-hidden': 'true' }, medal(s)), h('h1', {}, s.teams.length ? `${s.teams[s.me.team]?.nom ?? 'Ton équipe'} : ${rang(s.me.teamRank ?? 1)}` : `Tu finis ${rang(s.me.rank)}`), h('p', {}, `${nb(s.me.score)} points. Merci d'avoir joué et joyeux Noël !`)),
+  podium: (s) => h('section', { class: 'msg late' }, h('div', { class: 'big', 'aria-hidden': 'true' }, medal(s)), h('h1', {}, s.teams.length ? `${s.teams[s.me.team]?.nom ?? 'Ton équipe'} : ${rang(s.me.teamRank ?? 1)}` : `Tu finis ${rang(s.me.rank)}`), h('p', {}, `${nb(s.me.score)} points. Merci d'avoir joué et joyeux Noël !`)),
 };
 
 const medal = (s) => ({ 1: '🥇', 2: '🥈', 3: '🥉' }[s.teams.length ? s.me.teamRank : s.me.rank] ?? '🎄');
@@ -284,8 +282,6 @@ function number(q) {
 (function tick() {
   const i = $('.bar i');
   if (i && state?.clock) i.style.transform = `scaleX(${timeLeft(state.clock) / state.clock.total})`;
-  const start = $('.starts b');
-  if (start && state?.clock) start.textContent = Math.ceil(timeLeft(state.clock) / 1000);
   requestAnimationFrame(tick);
 }());
 

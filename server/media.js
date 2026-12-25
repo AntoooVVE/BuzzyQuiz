@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { randomBytes } from 'node:crypto';
-import { ROOT } from './content.js';
+import { ROOT, songId } from './content.js';
 
 const UA = { 'user-agent': 'quiz-client/1.0 (node)' };
 const PHOTOS = path.join(ROOT, 'data', 'photos');
@@ -40,6 +40,9 @@ export class Media {
     this.results = new Map(); // résultats de recherche proposés à l'admin
     fs.mkdirSync(dir, { recursive: true });
     const item = (kind) => (q) => ({ ...q, kind, token: token(), status: 'pending', original: q });
+    // Les chansons du karaoké : sans remplaçant possible, le texte est calé sur cet enregistrement précis.
+    this.songs = [...new Map((content.paroles ?? []).map((q) => [songId(q), q])).entries()]
+      .map(([id, { titre, artiste, itunesId, deezerId }]) => ({ id, titre, artiste, itunesId, deezerId, kind: 'audio', exact: true, token: token(), status: 'pending' }));
     this.items = [...content.musiques.map(item('audio')), ...[...content.celebrites, ...content.zooms].map(item('image'))];
   }
 
@@ -48,12 +51,18 @@ export class Media {
   }
 
   byToken(t) {
-    for (const m of this.items) {
+    for (const m of [...this.items, ...this.songs]) {
       if (m.token === t && m.status === 'ready') return m;
       if (m.clip?.token === t) return m.clip;
       if (m.cover?.token === t) return m.cover;
     }
     return undefined;
+  }
+
+  /** Jeton de l'enregistrement d'une question de karaoké, ou rien s'il manque. */
+  songOf(q) {
+    const m = this.songs.find((x) => x.id === songId(q));
+    return m?.status === 'ready' ? m.token : undefined;
   }
 
   /** Clip et pochette à montrer avec la réponse, s'ils correspondent toujours au morceau. */
@@ -78,7 +87,7 @@ export class Media {
 
   async init() {
     this.loadOverrides();
-    const todo = this.items.filter((m) => m.status !== 'ready');
+    const todo = [...this.items, ...this.songs].filter((m) => m.status !== 'ready');
     const music = this.items.filter((m) => m.kind === 'audio');
     // Une seule requête pour tous les morceaux : le service limite leur nombre par minute.
     this.itunes = new Map();
@@ -96,15 +105,16 @@ export class Media {
       }
     };
     const clips = (country) => music.filter((m) => m.clipId && (m.clipPays ?? 'FR') === country).map((m) => m.clipId);
-    await lookup([...music.map((m) => m.itunesId).filter(Boolean), ...clips('FR')], 'FR');
+    await lookup([...[...music, ...this.songs].map((m) => m.itunesId).filter(Boolean), ...clips('FR')], 'FR');
     await lookup(clips('US'), 'US');
     const queue = [...todo];
     await Promise.all(Array.from({ length: 5 }, async () => {
       while (queue.length) await this.load(queue.shift());
     }));
     await this.loadExtras(music);
-    const bad = this.items.filter((m) => m.status === 'error');
-    console.log(`Médias prêts : ${this.items.length - bad.length}/${this.items.length}`);
+    const all = [...this.items, ...this.songs];
+    const bad = all.filter((m) => m.status === 'error');
+    console.log(`Médias prêts : ${all.length - bad.length}/${all.length}`);
     bad.forEach((m) => console.warn(`  indisponible : ${m.titre ?? m.nom} (${m.error})`));
   }
 
@@ -155,7 +165,7 @@ export class Media {
     const sources = [
       async () => this.itunes?.get(m.itunesId),
       async () => m.deezerId && (await json(`https://api.deezer.com/track/${m.deezerId}`)).preview,
-      async () => (await this.searchDeezer(`${m.titre} ${m.artiste}`))[0]?.url,
+      async () => !m.exact && (await this.searchDeezer(`${m.titre} ${m.artiste}`))[0]?.url,
     ];
     let last = new Error('aucun extrait trouvé');
     for (const find of sources) {
@@ -294,6 +304,6 @@ export class Media {
   fake() {
     const file = path.join(this.dir, 'test');
     fs.writeFileSync(file, 'test');
-    for (const m of this.items) Object.assign(m, { file, mime: m.kind === 'audio' ? 'audio/mp4' : 'image/jpeg', status: 'ready' });
+    for (const m of [...this.items, ...this.songs]) Object.assign(m, { file, mime: m.kind === 'audio' ? 'audio/mp4' : 'image/jpeg', status: 'ready' });
   }
 }

@@ -54,7 +54,7 @@ Par défaut, le jeu enchaîne seul après chaque réponse. La case « Enchaîner
 | Jeu | Principe |
 | --- | --- |
 | 🎧 C'est quoi, ce tube ? | Reconnaître une chanson, qui démarre parfois au ralenti ou en accéléré puis glisse vers la vitesse normale. |
-| 🎤 N'oubliez pas les paroles | Karaoké : la chanson joue, les paroles se colorent syllabe par syllabe, puis il faut choisir la suite. |
+| 🎤 N'oubliez pas les paroles | Karaoké : la vraie chanson joue, les paroles se colorent syllabe par syllabe, puis il faut choisir la suite. |
 | 🥤 Le jeu des gobelets | Suivre des yeux le gobelet qui cache le cadeau. |
 | ⚖️ Plus ou moins | La vraie réponse est-elle au-dessus ou au-dessous du nombre affiché ? |
 | 💬 Expression mystère | Une expression se dévoile lettre par lettre. Au buzzer. |
@@ -89,7 +89,7 @@ Une musique peut n'avoir que `titre` et `artiste` : l'extrait est alors cherché
 
 Les nouveaux jeux :
 
-- `paroles` : `titre`, `chant` (le début, avec `|` pour couper les mots en syllabes), `bonne` et trois `mauvaises`. `air` donne une note par syllabe et `airFin` la mélodie de la bonne réponse (`C` à `B`, `#`, `,` pour l'octave du dessous, `'` pour celle du dessus, `:2` pour la durée). Facultatifs : `temps` (2, 3, 4 ou 6 par mesure), `levee` (temps chantés avant le premier temps fort), `pas` (durée d'un temps en secondes), `mineur`.
+- `paroles` : `titre`, `chant` (le début, avec `|` pour couper les mots en syllabes), `bonne` et trois `mauvaises`. La musique est un vrai enregistrement (`artiste`, et `deezerId` ou `itunesId` pour l'extrait de 30 secondes), sans remplaçant possible : `notes` donne la seconde où commence chaque syllabe dans cet extrait, `coupe` celle du blanc, `bout` la fin de la réponse.
 - `expressions` : `reponse` et `sens`, qui sert d'indice.
 - `plusmoins` : `question`, `reponse` (la vraie valeur) et `repere` (le nombre affiché).
 - `gobelets` : `question` et `icone`, l'objet caché.

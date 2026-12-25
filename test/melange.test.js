@@ -6,7 +6,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { loadContent } from '../server/content.js';
 import { Game } from '../server/game.js';
-import { harmony, readTune, words } from '../public/js/chant.js';
+import { songBack, songSeconds, words } from '../public/js/chant.js';
 import { ROUNDS } from '../server/rounds.js';
 import { adminView, playerView, screenView } from '../server/views.js';
 import { Media } from '../server/media.js';
@@ -94,15 +94,33 @@ test('expression : l\'écran ne reçoit que les lettres déjà sorties', () => {
   g.toLobby();
 });
 
-test('karaoké : une note par syllabe, un accord par mesure, et la chanson finit avant le chrono', () => {
+test('karaoké : une syllabe par instant, dans l\'ordre, avant le blanc, dans un vrai enregistrement', () => {
   assert.ok(content.paroles.length > 30);
+  const g = make();
   for (const p of content.paroles) {
-    const notes = readTune(p.air);
-    assert.equal(words(p.chant).flat().length, notes.length, p.chant);
-    const size = p.temps === 6 ? 6 : p.temps === 3 ? 3 : 2;
-    assert.ok(harmony(notes, { ...p, size }).every((c) => c.length === 3));
-    assert.ok((notes.at(-1).at + notes.at(-1).len) * (p.pas ?? 0.46) < 13, p.chant);
+    assert.equal(words(p.chant).flat().length, p.notes.length, p.chant);
+    assert.ok(p.notes.at(-1) < p.coupe && p.coupe < p.bout && p.bout <= 30.5, p.chant);
+    const long = songSeconds({ notes: p.notes, coupe: p.coupe });
+    assert.ok(long > 2 && long < 16, `${p.chant} : ${long}`);
+    assert.ok(songBack({ notes: p.notes, coupe: p.coupe }) < p.coupe);
+    assert.ok(g.media.songOf(p));
   }
+  g.media.songs[0].status = 'error';
+  assert.ok(g.pool('paroles').length < content.paroles.length, 'une chanson absente ne sort jamais');
+});
+
+test('points en jeu : visibles dès la réponse, sans dire si elle est juste', () => {
+  const g = make();
+  g.configure({ rounds: [{ type: 'vraifaux', count: 1 }] });
+  for (const id of ['joueur-un', 'joueur-deux', 'joueur-trois']) g.join(id, { name: id });
+  g.start(); g.next(); while (g.phase !== 'question') g.next();
+  const { correct } = g.question.secret;
+  g.answer('joueur-un', g.question.qid, correct);
+  g.answer('joueur-deux', g.question.qid, 1 - correct);
+  const [a, b, c] = screenView(g).players;
+  assert.ok(a.win > 900 && a.lose < -290 && b.win > 900 && b.lose < -290);
+  assert.ok(!('win' in c) && !('ok' in a) && !('delta' in a));
+  g.toLobby();
 });
 
 test('thèmes décochés ou médias absents : la manche reste complète', () => {
@@ -110,7 +128,7 @@ test('thèmes décochés ou médias absents : la manche reste complète', () => 
   g.configure({ themes: ['qcm', 'zoom', 'vraifaux'] });
   assert.equal(g.buildPlan().length, 50);
   const h = make();
-  h.media.items.forEach((m) => { m.status = 'error'; });
+  [...h.media.items, ...h.media.songs].forEach((m) => { m.status = 'error'; });
   const plan = h.buildPlan();
   assert.ok(plan.length === 50 && plan.every((q) => !q.media));
 });

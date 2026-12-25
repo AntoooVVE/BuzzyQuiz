@@ -1,6 +1,6 @@
 // Ce que chaque page a le droit de voir. La réponse (question.secret) ne sort d'ici
 // que pour l'admin, ou pour tous une fois la question révélée.
-import { MIX, MIX_ROUND, ROUNDS, TEAMS, WAGERS } from './rounds.js';
+import { answerPoints, MIX, MIX_ROUND, ROUNDS, TEAMS, WAGERS } from './rounds.js';
 
 const REVEALED = new Set(['reveal']);
 const IN_QUESTION = new Set(['wager', 'ready', 'question', 'reveal']);
@@ -86,6 +86,15 @@ export function boardRows(g) {
     .sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name, 'fr'));
 }
 
+/** Dès qu'un joueur répond, ce qu'il a mis en jeu ; après un buzz raté, ce qu'il a perdu. Rien ici ne dit si la réponse est bonne. */
+function stakeOf(g, p) {
+  const q = g.question;
+  if (g.phase !== 'question') return null;
+  if (g.misses.has(p.id)) return { lose: answerPoints(false, g.misses.get(p.id)) };
+  const a = q.kind === 'choice' && g.answers.get(p.id);
+  return a ? { win: answerPoints(true, a.part, q.mult), lose: answerPoints(false, a.part) } : null;
+}
+
 export function screenView(g) {
   const v = base(g);
   v.fx = g.fx;
@@ -93,6 +102,7 @@ export function screenView(g) {
   v.players = [...g.players.values()].map((p) => ({
     pid: p.pid, name: p.name, avatar: p.avatar, team: p.team, on: p.sockets.size > 0,
     done: g.phase === 'wager' ? g.wagers.has(p.id) : g.answers.has(p.id), blocked: g.isBlocked(p),
+    ...stakeOf(g, p),
     ...(g.phase === 'reveal' && { ok: p.result?.ok ?? null, delta: p.result?.delta ?? 0 }),
   }));
   v.preload = g.plan.slice(Math.max(0, g.index), g.index + 6).filter((q) => q.media).map((q) => q.media);

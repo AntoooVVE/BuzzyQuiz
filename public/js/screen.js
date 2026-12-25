@@ -2,27 +2,30 @@
 import { $, ESSAI, colorOf, connect, h, keepAwake, nb, points, rang, seconds, shape, timeLeft } from './common.js';
 import { crystal } from './crystal.js';
 import { focusLayers, softPhoto } from './defocus.js';
-import { glideTo, instant, local, preload, spectrum, syncMusic } from './music.js';
-import { readTune, words } from './chant.js';
+import { glideTo, instant, local, preload, singAlong, singingAt, spectrum, syncMusic } from './music.js';
+import { songBack, songFrom, words } from './chant.js';
+import { alarm, lightning, pulse, scenery, shake, visitor } from './motion.js';
 import { cupsAt, penalty, played, speedAt, worth } from './progression.js';
 import { festive, ornaments } from './noel.js';
-import { beat, bed, calm, play, setBedRate, setLevels, karaoke, sungAt, unlock } from './sounds.js';
+import { beat, bed, calm, play, setBedRate, setLevels, unlock } from './sounds.js';
 import { createConfetti, createWorld } from './world.js';
 
 const stage = $('#stage');
 const crowd = $('#crowd');
 const overlay = $('#overlay');
-const world = createWorld(() => Math.max(spectrum().energy, beat()));
+const world = createWorld(() => Math.max(spectrum().energy, 0.45 * beat()));
 const confetti = createConfetti();
 /** Une pluie de confettis s'entend autant qu'elle se voit. */
 const burst = (n) => { confetti.burst(n); play('confetti'); };
 document.body.append(ornaments());
 $('#gate').prepend(festive('Le grand quiz de Noël'));
 document.body.classList.add('home');
-let state = null; let shown = null; let fx = null; let started = false; let joinInfo = null; let lastSecond = null;
+let state = null; let shown = null; let fx = null; let started = false; let joinInfo = null; let lastSecond = null; let toGo = 0;
 let lastPart = 0; // flou et zoom au moment où la question s'arrête
 let timers = []; let swapTimer = null; let clip = null;
 const later = (ms, fn) => timers.push(setTimeout(fn, ms));
+/** Pareil, mais survit au changement de vue en cours ; annulé seulement si l'étape change. */
+const soon = (ms, fn) => { const { step } = state; setTimeout(() => { if (state.step === step) fn(); }, ms); };
 
 const socket = connect({
   hello: (s) => s.emit('hello', { role: 'screen' }),
@@ -38,6 +41,10 @@ socket.on('react', reaction);
 socket.on('race', (taps) => { if (state?.question?.kind === 'tap' && state.phase === 'question') drive(taps); });
 
 fetch('/api/rejoindre').then((r) => r.json()).then((j) => { joinInfo = j; if (state?.phase === 'lobby') { shown = null; if (started) render(state); } });
+// Le ciel n'est jamais vide.
+(function passing() {
+  setTimeout(() => { if (started && !state?.paused) play(visitor() ? 'sleigh' : 'meteor'); passing(); }, 7000 + Math.random() * 9000);
+}());
 // Évite la mise en veille de l'hébergement gratuit pendant une longue pause.
 setInterval(() => fetch('/healthz').catch(() => {}), 4 * 60 * 1000);
 
@@ -54,8 +61,7 @@ $('#go').addEventListener('click', async () => {
 });
 
 // ---------- Boucle d'animation liée au chrono ----------
-/** Un seul chrono, toujours en haut à droite. Hors des réponses, un petit mot dit ce que l'on attend. */
-const CAPTION = { intro: 'Début dans', explain: 'Suite dans', ready: 'Prépare-toi' };
+/** Un seul chrono, toujours en haut à droite, et seulement pendant que l'on répond. */
 const [edgeGlow, edgeLine] = document.querySelectorAll('#edge rect');
 function tick() {
   const c = state?.clock;
@@ -64,10 +70,9 @@ function tick() {
   const left = c ? timeLeft(c) : 0;
   const part = c ? left / c.total : 0;
   $('#edge').hidden = !live;
-  const caption = started && c && state.question?.type !== 'paroles' ? CAPTION[state.phase] : null;
-  box.hidden = !live && !caption;
-  box.classList.toggle('soft', !live);
-  box.dataset.caption = caption ?? '';
+  box.hidden = !live;
+  alarm(live ? left / 1000 : null);
+  pulse(started ? Math.max(beat(), spectrum().energy * 0.7) : 0);
   // Les cinq dernières secondes : la musique se fait toute petite pour laisser entendre les bips.
   calm(live && left <= 5200 && c.running);
   if (live) {
@@ -78,17 +83,15 @@ function tick() {
     if (s !== lastSecond) {
       box.replaceChildren(h('span', {}, s));
       box.classList.toggle('hurry', hurry);
-      if (hurry && s > 0 && c.running && lastSecond !== null) { play('tick'); world.pulse(0.35); }
+      if (hurry && s > 0 && c.running && lastSecond !== null) { play('tick'); play('heart'); world.pulse(0.5); }
       lastSecond = s;
     }
   } else {
     lastSecond = null;
-    const s = String(Math.ceil(left / 1000));
-    if (caption && box.textContent !== s) {
-      box.replaceChildren(h('span', {}, s));
-      box.classList.remove('hurry');
-      if (state.question?.kind === 'tap' && state.phase === 'ready' && s > 0 && s <= 3 && c.running) { play('count'); world.pulse(0.9); }
-    }
+    // Avant la course, trois coups sourds donnent le départ, sans chiffre à l'écran.
+    const s = c && state.phase === 'ready' && state.question.kind === 'tap' ? Math.ceil(left / 1000) : 0;
+    if (started && s !== toGo && s > 0 && s <= 3) { play('count'); world.pulse(0.9); shake(0.5); }
+    toGo = s;
   }
   if (c && state.phase === 'question') {
     lastPart = part;
@@ -114,8 +117,8 @@ function tick() {
   }
   if (started) {
     // La musique presse à la fin du chrono, et toute la soirée gagne un peu en vitesse.
-    const mood = state?.round ? 1 + 0.14 * (state.round.index / state.round.all) : 1;
-    setBedRate(mood * (live ? 1 + 0.35 * (1 - part) ** 2 : 1));
+    const mood = state?.round ? 1 + 0.06 * (state.round.index / state.round.all) : 1;
+    setBedRate(mood * (live ? 1 + 0.12 * (1 - part) ** 2 : 1));
   }
   requestAnimationFrame(tick);
 }
@@ -132,6 +135,7 @@ function render(old) {
   bed(ambience(s));
   melody(s);
   preload(s.preload);
+  scenery(s.round ? [s.round.themeIcon, '❄️', '⭐'] : ['🎄', '🎁', '⭐', '🔔', '🍪', '🧦']);
   if (s.blur) focusLayers(s.blur);
   if (s.soon) prepare(s.soon);
 
@@ -158,15 +162,20 @@ function render(old) {
 
 /** Chaque nouvelle page arrive avec son petit bruit. */
 function entrance(s, old) {
-  if (s.phase === 'explain') play('swap');
+  if (s.phase === 'explain') play('whoosh');
   const fresh = ['wager', 'ready', 'question'].includes(s.phase) && !['wager', 'ready'].includes(old?.phase);
-  if (fresh) play(s.question?.gold ? 'gold' : 'swap');
+  if (fresh) play(s.question?.gold ? 'gold' : 'whoosh');
   if (s.phase === 'question' && s.question.kind === 'tap') play('crowd');
+  // Chaque réponse tombe avec son petit coup.
+  if (s.phase === 'question' && s.question.options) s.question.options.forEach((_, i) => soon(230 + i * 90, () => play('tile', i)));
 }
 
 function effect(type) {
-  play(type);
-  if (type === 'buzz') world.pulse(1.1);
+  play(type, state.players.filter((p) => p.done).length - 1);
+  if (type === 'buzz') { world.pulse(1.1); shake(1.4); }
+  if (type === 'bad') { shake(1.2); lightning('#ff2440', 0.4); }
+  if (type === 'timeup') { shake(1); lightning('#ff2440', 0.45); }
+  if (type === 'good' || type === 'reveal') lightning('#fff', 0.35);
   if (type === 'good' || type === 'timeup') world.pulse(0.8);
 }
 
@@ -178,7 +187,7 @@ function ambience(s) {
   if (s.paused) return null;
   if (s.buzz) return 'tense';
   const q = s.question;
-  if (q?.type === 'paroles' && ['ready', 'question', 'reveal'].includes(s.phase)) return null; // le karaoké a son propre orchestre
+  if (q?.type === 'paroles' && ['ready', 'reveal'].includes(s.phase)) return null; // place à la vraie chanson
   if (q && SONGS.has(s.round.type) && s.phase !== 'wager') return ['question', 'reveal'].includes(s.phase) ? null : 'party';
   switch (s.phase) {
     case 'lobby': return 'lobby';
@@ -248,17 +257,19 @@ function music(s) {
   syncMusic({ token: q.media, playing: !s.paused && !s.buzz, speed: live ? speedAt(q.speed, part) : 1, natural: !live, at });
 }
 
-/** Karaoké : on chante pendant la lecture, l'orchestre patiente pendant les réponses, puis la fin arrive avec la solution. */
+/** Karaoké : la vraie chanson joue jusqu'au blanc, puis reprend à la réponse pour faire entendre la fin. */
 let humming = '';
 function melody(s) {
-  const mode = { ready: 'sing', question: 'wait', reveal: 'end' }[s.phase];
-  const song = s.paused || !mode ? null : mode === 'end' ? s.reveal.tune : s.question.tune;
-  const key = song ? `${s.step}` : '';
-  if (key === humming) return;
-  humming = key;
-  // Le chant suit le chrono du serveur : après une pause ou une reconnexion, il reprend au bon endroit.
-  karaoke(song, { mode, at: mode === 'sing' && s.clock ? (s.clock.total - timeLeft(s.clock)) / 1000 : 0 });
-  if (song && mode === 'wait') play('blank');
+  const q = s.question;
+  const on = q?.type === 'paroles' && !s.paused && ['ready', 'reveal'].includes(s.phase);
+  const key = on ? `${s.step}` : '';
+  if (key !== humming) {
+    humming = key;
+    if (!on) singAlong(null);
+    // Le chant suit le chrono du serveur : après une pause ou une reconnexion, il reprend au bon endroit.
+    else if (s.phase === 'ready') singAlong(q.media, { from: songFrom(q.tune) + (s.clock ? (s.clock.total - timeLeft(s.clock)) / 1000 : 0), to: q.tune.coupe });
+    else singAlong(q.media, { from: songBack(q.tune) });
+  }
 }
 
 /** Commence à charger le clip pendant que l'on cherche. */
@@ -372,23 +383,17 @@ const lyrics = (q, end) => h('p', { class: `lyrics live ${end ? 'full' : ''} ${q
 function sing(line) {
   const song = state.phase === 'reveal' ? state.reveal?.tune : state.question?.tune; // pendant un fondu, l'ancienne vue est encore là
   if (!song || state.paused) return;
-  line.notes ??= readTune(song.air);
-  const last = line.notes.at(-1);
-  const stop = last.at + last.len;
-  const u = state.phase === 'question' ? Infinity : sungAt(); // les réponses s'affichent : tout est chanté
-  const fill = (el, at, len) => el.style.setProperty('--p', `${Math.min(100, Math.max(0, ((u - at) / len) * 100))}%`);
-  if (state.phase === 'reveal') {
-    line.tail ??= readTune(song.fin).reduce((sum, n) => sum + n.len, 0);
-    fill($('b', line), stop, line.tail);
-    return;
-  }
+  const at = state.phase === 'question' ? Infinity : singingAt(); // les réponses s'affichent : tout est chanté
+  if (at === null) return;
+  const fill = (el, from, to) => el.style.setProperty('--p', `${Math.min(100, Math.max(0, ((at - from) / (to - from)) * 100))}%`);
+  if (state.phase === 'reveal') { fill($('b', line), song.coupe, song.bout); return; }
   line.querySelectorAll('.syl').forEach((el, i) => {
-    const n = line.notes[i];
-    if (!n) return;
-    fill(el, n.at, n.len);
-    el.classList.toggle('now', u >= n.at && u < n.at + n.len);
+    const from = song.notes[i]; const next = song.notes[i + 1] ?? song.coupe;
+    const to = Math.min(next, from + 0.9); // une longue tenue ne laisse pas le mot à moitié rempli
+    fill(el, from, to);
+    el.classList.toggle('now', at >= from && at < next);
   });
-  line.classList.toggle('stop', u >= stop);
+  line.classList.toggle('stop', at >= song.coupe);
 }
 
 /** Lettres de l'expression ; les cases encore cachées sont des « _ ». */
@@ -421,7 +426,7 @@ const VIEWS = {
   },
 
   explain: (s) => [h('section', { class: 'explain' }, h('div', { class: 'what' }, h('span', { class: 'icon' }, s.round.themeIcon), kin(s.round.theme)),
-    h('ol', {}, s.round.etapes.map(([icon, text], i) => h('li', { style: { '--i': i } }, h('span', {}, icon), h('p', {}, text)))), s.round.rules > 1 && h('p', { class: 'nth' }, `Épreuve ${s.round.rule} sur ${s.round.rules}`))],
+    h('ol', {}, s.round.etapes.map(([icon, text], i) => h('li', { style: { '--i': i } }, h('span', {}, icon), h('p', {}, text)))))],
 
   wager: (s) => [heading(s), h('section', { class: 'center' }, h('span', { class: 'icon' }, '🎁'), kin('Faites vos mises !'), h('p', { class: 'sub' }, 'Choisissez sur votre téléphone la part de vos points à risquer.'))],
 
@@ -468,7 +473,7 @@ const VIEWS = {
       later(500, () => { box.querySelectorAll('.cup')[found].style.setProperty('--lift', 1); play('star'); });
       return [heading(s), kin('C\'était là !', 'ask small', 'h2'), box, h('div', { class: 'under' }, win)];
     }
-    if (q.type === 'paroles') return [heading(s), h('section', { class: 'center' }, kin(q.text, 'ask small', 'h2'), lyrics(q, r.answer), win)];
+    if (q.type === 'paroles') return [heading(s), h('section', { class: 'center' }, kin(q.text, 'ask small', 'h2'), lyrics(q, r.answer), h('p', { class: 'by' }, r.detail), win)];
     if (q.type === 'expression') return [heading(s), h('section', { class: 'center' }, tiles(r.answer), h('p', { class: 'hint on' }, r.info), win)];
     if (q.type === 'plusmoins') return [heading(s), h('section', { class: 'center' }, kin(q.text, 'ask small', 'h2'), roll(q, r), h('p', { class: 'sub' }, `C'est ${r.correct === 0 ? 'plus' : 'moins'} que ${q.repere} !`), win)];
     if (q.kind === 'choice' && q.type !== 'celebrite') {
@@ -611,7 +616,12 @@ function drawCrowd(s) {
   const list = s.players.filter((p) => p.on || p.done);
   let ul = $('ul', crowd);
   if (!ul || ul.children.length !== list.length) { ul = h('ul', {}, list.map((p) => h('li', { style: { '--h': hue(p.pid) } }, p.avatar))); crowd.replaceChildren(ul, h('p')); }
-  list.forEach((p, i) => { ul.children[i].className = `${p.done ? 'done' : ''} ${p.blocked ? 'blocked' : ''} ${buzzer ? 'free' : ''}`; });
+  list.forEach((p, i) => {
+    const li = ul.children[i];
+    li.className = `${p.done ? 'done' : ''} ${p.blocked ? 'blocked' : ''} ${buzzer ? 'free' : ''}`;
+    // Les points en jeu s'affichent sur l'icône dès la réponse ; on saura lesquels à la révélation.
+    if (p.lose && !li.querySelector('.stake')) li.append(h('span', { class: 'stake' }, p.win && h('b', {}, points(p.win)), h('i', {}, points(p.lose))));
+  });
   $('p', crowd).textContent = buzzer ? '' : `${s.players.filter((p) => p.done).length} / ${list.length}`;
 }
 
@@ -625,6 +635,10 @@ function results(s) {
   crowd.dataset.key = key;
   crowd.replaceChildren(h('ul', { style: { '--n': Math.max(16, list.length) } }, [...list].sort((a, b) => b.delta - a.delta).map((p, i) => h('li', { class: p.delta > 0 || p.ok ? 'ok' : p.ok === false ? 'ko' : '', style: { '--h': hue(p.pid), '--i': i } },
     h('span', {}, p.avatar), h('b', {}, p.delta ? points(p.delta) : '0')))));
+  // Les points tombent un par un, avec leur pièce.
+  const won = list.filter((p) => p.delta > 0).length;
+  for (let i = 0; i < Math.min(8, won); i++) soon(700 + i * 90, () => play('coin', i));
+  if (list.some((p) => p.delta < 0)) soon(700 + Math.min(8, won) * 90 + 150, () => play('lose'));
 }
 
 function drawOverlay(s) {

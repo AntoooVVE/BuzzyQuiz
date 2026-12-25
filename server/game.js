@@ -372,9 +372,10 @@ export class Game {
   }
 
   pool(type) {
-    if (type === 'blindtest' || type === 'quizson') return this.media.ready('audio');
+    if (type === 'blindtest' || type === 'quizson') return this.media.ready('audio', 'musiques');
     if (type === 'celebrite') return this.media.ready('image', 'celebrites');
     if (type === 'zoom') return this.media.ready('image', 'zooms');
+    if (type === 'paroles') return this.content.paroles.filter((q) => this.media.songOf(q));
     return this.content[ROUNDS[type].source];
   }
 
@@ -441,10 +442,11 @@ export class Game {
     } else if (type === 'paroles') {
       q.text = src.titre;
       q.start = src.chant;
-      const song = { temps: src.temps, levee: src.levee, pas: src.pas, mineur: src.mineur };
-      q.tune = { ...song, air: src.air };
+      q.media = this.media.songOf(src);
+      const { notes, coupe, elan } = src;
+      q.tune = { notes, coupe, elan };
       q.options = shuffle([src.bonne, ...src.mauvaises]);
-      q.secret = { correct: q.options.indexOf(src.bonne), answer: src.bonne, tune: { ...song, air: src.air, fin: src.airFin } };
+      q.secret = { correct: q.options.indexOf(src.bonne), answer: src.bonne, detail: src.artiste, tune: { notes, coupe, elan, bout: src.bout } };
     } else if (type === 'proche') {
       q.annee = !!src.annee;
       q.unit = src.unite ?? '';
