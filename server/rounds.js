@@ -104,8 +104,8 @@ export const MIX_NAMES = ['L\'échauffement', 'Ça commence à glisser', 'La tem
 
 /** Durée des étapes où l'on regarde sans jouer, quand l'enchaînement automatique est actif. */
 export const AUTO = { intro: 8, reveal: 6, board: 5, roundwin: 7 };
-/** Le clip, et la fin de la chanson à chanter, méritent un peu plus de temps. */
-export const REVEAL = { blindtest: 9, quizson: 9, paroles: 9 };
+/** Le clip et la fin de la chanson méritent bien plus de temps ; la musique continue ensuite pendant le classement. */
+export const REVEAL = { blindtest: 15, quizson: 15, paroles: 12 };
 /** Avant la première question, les règles de toutes les épreuves s'enchaînent : durée de chacune. */
 export const EXPLAIN = 8;
 /** Multiplie toutes les durées sauf celle des questions elles-mêmes. */

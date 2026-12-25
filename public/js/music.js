@@ -99,6 +99,9 @@ export function syncMusic({ token, playing, speed = 1, at = 0, natural = false }
   });
 }
 
+/** Une chanson est-elle en cours ? Elle continue alors pendant le classement. */
+export const songOn = () => !!song?.on;
+
 function ramp(me, to, seconds) {
   const g = me.fader.gain; const now = audioContext().currentTime;
   g.cancelScheduledValues(now);

@@ -2,7 +2,7 @@
 import { $, ESSAI, colorOf, connect, h, keepAwake, nb, points, rang, seconds, shape, timeLeft } from './common.js';
 import { crystal } from './crystal.js';
 import { focusLayers, softPhoto } from './defocus.js';
-import { glideTo, instant, local, preload, singAlong, singingAt, spectrum, syncMusic } from './music.js';
+import { glideTo, instant, local, preload, singAlong, singingAt, songOn, spectrum, syncMusic } from './music.js';
 import { songBack, songFrom, words } from './chant.js';
 import { alarm, lightning, pulse, scenery, shake, visitor } from './motion.js';
 import { cupsAt, penalty, played, speedAt, worth } from './progression.js';
@@ -138,6 +138,8 @@ function render(old) {
   scenery(s.round ? [s.round.themeIcon, '❄️', '⭐'] : ['🎄', '🎁', '⭐', '🔔', '🍪', '🧦']);
   if (s.blur) focusLayers(s.blur);
   if (s.soon) prepare(s.soon);
+  s.ahead?.forEach(prepare);
+  tidyClips([s.soon, s.reveal, ...(s.ahead ?? [])]);
 
   const theme = s.phase === 'lobby' ? 'accueil' : s.phase === 'podium' ? 'finale' : ['explain', 'wager', 'ready', 'question', 'reveal'].includes(s.phase) ? (s.question?.gold ? 'gold' : s.round.type) : '';
   document.body.dataset.theme = theme;
@@ -187,6 +189,7 @@ function ambience(s) {
   if (s.paused) return null;
   if (s.buzz) return 'tense';
   const q = s.question;
+  if (s.phase === 'board' && songOn()) return null; // la chanson de la réponse continue
   if (q?.type === 'paroles' && ['ready', 'reveal'].includes(s.phase)) return null; // place à la vraie chanson
   if (q && SONGS.has(s.round.type) && s.phase !== 'wager') return ['question', 'reveal'].includes(s.phase) ? null : 'party';
   switch (s.phase) {
@@ -215,7 +218,7 @@ function swap(s) {
   timers = [];
   const ask = stage.querySelector('.ask');
   const from = ask && { text: ask.textContent, box: ask.getBoundingClientRect() };
-  if (clip) { const c = clip; clip = null; setTimeout(() => { c.el.pause(); c.el.removeAttribute('src'); c.el.load(); }, 1100); }
+  if (clip) { const c = clip; clip = null; clearTimeout(c.sleep); world.asleep = false; document.body.classList.remove('cinema'); setTimeout(() => { c.el.pause(); c.el.removeAttribute('src'); c.el.load(); }, 1100); }
   stage.className = `s-${s.phase}`;
   stage.replaceChildren(...[VIEWS[s.phase](s)].flat().filter(Boolean));
   // L'énoncé glisse vers sa nouvelle place au lieu de réapparaître.
@@ -249,6 +252,7 @@ function runSting({ icon, title, sub, sound }) {
 // ---------- Musique et clips ----------
 function music(s) {
   const q = s.question;
+  if (s.phase === 'board' && !s.paused && songOn()) return;
   if (!SONGS.has(q?.type) || !['question', 'reveal'].includes(s.phase)) { syncMusic({}); return; }
   const live = s.phase === 'question';
   const part = live && s.clock ? timeLeft(s.clock) / s.clock.total : 0;
@@ -272,12 +276,27 @@ function melody(s) {
   }
 }
 
-/** Commence à charger le clip pendant que l'on cherche. */
-let spare = null;
+/** Les clips se chargent en entier et à l'avance : lus depuis la mémoire, ils ne peuvent plus s'arrêter en cours de route. */
+const clips = new Map(); // jeton -> { url, ready, abort }
 function prepare({ clip: token, cover }) {
   if (cover) preload([cover]);
-  if (!token || spare?.token === token || clip?.token === token) return;
-  spare = { token, el: h('video', { playsInline: true, loop: true, preload: 'auto', src: `/media/${token}` }) };
+  if (!token || clips.has(token)) return;
+  const abort = new AbortController();
+  const entry = { url: null, abort };
+  entry.ready = fetch(`/media/${token}`, { signal: abort.signal }).then((r) => { if (!r.ok) throw new Error(r.status); return r.blob(); })
+    .then((b) => { entry.url = URL.createObjectURL(b); return entry.url; })
+    .catch(() => { if (clips.get(token) === entry) clips.delete(token); return null; });
+  clips.set(token, entry);
+}
+/** Ne garde en mémoire que le clip du moment et les suivants. */
+function tidyClips(wanted) {
+  const keep = new Set([clip?.token, ...wanted.map((x) => x?.clip)]);
+  for (const [token, c] of clips) {
+    if (keep.has(token)) continue;
+    clips.delete(token);
+    c.abort.abort();
+    if (c.url) setTimeout(() => URL.revokeObjectURL(c.url), 5000);
+  }
 }
 
 /** Le clip s'ouvre en iris, sans le son : l'extrait continue au même volume, sans creux ni coupure. */
@@ -285,9 +304,8 @@ function clipView(r) {
   const art = r.cover ? instant(r.cover) : null;
   const box = h('div', { class: 'clip' }, art && h('img', { class: 'wash', src: art, alt: '' }), h('div', { class: 'sleeve' }, crystal(), art && h('img', { src: art, alt: '' })));
   if (r.clip) {
-    prepare({ clip: r.clip });
-    const { el } = spare;
-    spare = null;
+    prepare(r);
+    const el = h('video', { playsInline: true, loop: true, preload: 'auto' });
     const me = { el, token: r.clip, on: false };
     clip = me;
     el.muted = true;
@@ -298,10 +316,17 @@ function clipView(r) {
       box.classList.add('playing');
       play('iris');
       world.pulse(1);
+      // Le décor caché derrière le clip se repose : toute la carte graphique est pour l'image.
+      me.sleep = setTimeout(() => { if (clip === me) { world.asleep = true; document.body.classList.add('cinema'); } }, 1300);
     };
     el.addEventListener('playing', () => setTimeout(open, 900), { once: true });
     box.append(el);
-    el.play().catch(() => {});
+    // Pas encore arrivé, ou réseau trop lent : la pochette reste à l'écran, jamais une image figée.
+    clips.get(r.clip)?.ready.then((url) => {
+      if (clip !== me || !url || (state.clock && timeLeft(state.clock) < 5000)) return;
+      el.src = url;
+      el.play().catch(() => {});
+    });
   }
   return box;
 }
@@ -625,6 +650,7 @@ function drawCrowd(s) {
   $('p', crowd).textContent = buzzer ? '' : `${s.players.filter((p) => p.done).length} / ${list.length}`;
 }
 
+const mark = (p) => (p.ok ? 1 : p.ok === false ? -1 : 0);
 /** À la réponse, le même bandeau montre qui a juste, qui s'est trompé, et les points de chacun. */
 function results(s) {
   const list = s.players.filter((p) => p.on || p.delta);
@@ -633,7 +659,7 @@ function results(s) {
   if (crowd.className === 'results' && crowd.dataset.key === key) return;
   crowd.className = 'results';
   crowd.dataset.key = key;
-  crowd.replaceChildren(h('ul', { style: { '--n': Math.max(16, list.length) } }, [...list].sort((a, b) => b.delta - a.delta).map((p, i) => h('li', { class: p.delta > 0 || p.ok ? 'ok' : p.ok === false ? 'ko' : '', style: { '--h': hue(p.pid), '--i': i } },
+  crowd.replaceChildren(h('ul', { style: { '--n': Math.max(16, list.length) } }, [...list].sort((a, b) => b.delta - a.delta || mark(b) - mark(a)).map((p, i) => h('li', { class: p.delta > 0 || p.ok ? 'ok' : p.ok === false ? 'ko' : '', style: { '--h': hue(p.pid), '--i': i } },
     h('span', {}, p.avatar), h('b', {}, p.delta ? points(p.delta) : '0')))));
   // Les points tombent un par un, avec leur pièce.
   const won = list.filter((p) => p.delta > 0).length;
@@ -711,7 +737,25 @@ function podium(s) {
   const rest = team ? s.board.slice(0, 6) : s.board.slice(3);
   const list = rest.length ? h('ol', { class: 'rest' }, rest.map((p) => h('li', {}, h('i', {}, rang(p.rank)), ` ${p.avatar} ${p.name} `, h('b', {}, nb(p.score))))) : null;
   if (list) later(9000, () => list.classList.add('up'));
+  // La fête terminée, le classement complet reste à l'écran.
+  if (s.board.length) later(20000, () => {
+    const show = () => stage.replaceChildren(...finalBoard(s));
+    play('whoosh');
+    if (document.startViewTransition && !document.hidden) document.startViewTransition(show).finished.catch(() => {}); else show();
+  });
   return [h('section', { class: 'podium' }, steps), list];
+}
+
+/** Classement final détaillé : tout le monde, avec ses bonnes réponses, ses erreurs et sa réponse la plus rapide. */
+function finalBoard(s) {
+  const n = s.board.length;
+  const split = n > 10 ? Math.ceil(n / 2) : n;
+  const table = (rows, from) => h('table', { style: { '--n': Math.max(8, split) } },
+    h('thead', {}, h('tr', {}, ['', '', 'Bonnes réponses', 'Erreurs', 'Plus rapide', 'Points'].map((t) => h('th', {}, t)))),
+    h('tbody', {}, rows.map((p, i) => h('tr', { class: p.rank < 4 ? `m${p.rank}` : '', style: { '--i': from + i } },
+      h('td', {}, p.rank), h('td', { class: 'pname' }, h('span', {}, p.avatar), h('b', {}, p.name), s.teams[p.team] && h('i', {}, s.teams[p.team].icone)),
+      h('td', {}, p.good), h('td', {}, p.bad), h('td', {}, p.best === null ? '' : `${p.best.toFixed(1).replace('.', ',')} s`), h('td', {}, nb(p.score))))));
+  return [h('h1', { class: 'finaltitle' }, 'Classement final'), h('section', { class: `final ${n > 10 ? 'two' : ''}` }, table(s.board.slice(0, split), 0), n > split && table(s.board.slice(split), split))];
 }
 
 // ---------- Réactions envoyées par les téléphones ----------

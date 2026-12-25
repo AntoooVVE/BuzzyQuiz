@@ -12,6 +12,9 @@ const QUESTIONS_PER_ROUND = 50;
 const ROUND_COUNT = 1;
 const TAPS_PER_SECOND = 16; // au-delà, ce n'est plus un doigt
 
+/** Bilan d'un joueur pour le classement final. */
+const newStats = () => ({ good: 0, bad: 0, best: null });
+
 export class Game {
   constructor({ content, media, onChange = () => {}, timeScale = 1 }) {
     this.content = content;
@@ -47,7 +50,7 @@ export class Game {
       if (this.players.size >= 60) return { error: 'La partie est complète.' };
       p = {
         id, pid: uid(), name: clean, avatar: face, team: null, score: 0, roundPts: 0, prevScore: 0, prevRank: 0,
-        result: null, streak: 0, sockets: new Set(), leftAt: 0,
+        result: null, streak: 0, stats: newStats(), sockets: new Set(), leftAt: 0,
       };
       this.assignTeam(p, team);
       // En équipe, un retardataire arrive à la moyenne de son équipe pour ne pas la pénaliser.
@@ -326,7 +329,7 @@ export class Game {
     if (removePlayers) this.players.clear();
     this.banned.clear();
     this.keepScores = false;
-    for (const p of this.players.values()) Object.assign(p, { score: 0, prevScore: 0, prevRank: 0, roundPts: 0, result: null, streak: 0 });
+    for (const p of this.players.values()) Object.assign(p, { score: 0, prevScore: 0, prevRank: 0, roundPts: 0, result: null, streak: 0, stats: newStats() });
     this.toLobby();
   }
 
@@ -337,7 +340,7 @@ export class Game {
     this.plan = plan;
     for (const p of this.players.values()) {
       if (!this.keepScores) p.score = 0;
-      Object.assign(p, { prevScore: p.score, prevRank: 0, roundPts: 0, result: null, streak: 0 });
+      Object.assign(p, { prevScore: p.score, prevRank: 0, roundPts: 0, result: null, streak: 0, stats: newStats() });
       if (this.settings.mode === 'teams' && p.team === null) p.team = this.smallestTeam(p);
     }
     this.keepScores = false;
@@ -393,9 +396,10 @@ export class Game {
     const list = [];
     for (const t of themes) list.push(...this.pick(t, bag.slice(0, n).filter((x) => x === t).length, current));
     // Complète les arrondis, et remplace un thème à court de questions.
-    for (let misses = 0; list.length < n && misses < 20;) {
-      const extra = this.pick(shuffle(themes)[0], 1, current);
-      if (extra.length) list.push(...extra); else misses++;
+    for (let left = themes; list.length < n && left.length;) {
+      const [t] = shuffle(left);
+      const extra = this.pick(t, 1, current);
+      if (extra.length) list.push(...extra); else left = left.filter((x) => x !== t);
     }
     return [...spread(list), ...end];
   }
@@ -736,6 +740,8 @@ export class Game {
       const p = this.players.get(id);
       const score = Math.max(0, p.score + r.delta);
       p.result = { ok: r.ok, delta: score - p.score, rank: r.rank, streak: r.streak, time: this.timeOf(q, r) };
+      if (r.ok !== null && r.ok !== undefined) p.stats[r.ok ? 'good' : 'bad']++;
+      if (r.ok && Number.isFinite(p.result.time)) p.stats.best = Math.min(p.stats.best ?? Infinity, p.result.time);
       p.roundPts += score - p.score;
       p.score = score;
     }

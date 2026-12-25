@@ -366,3 +366,16 @@ figcaption { font-size: 2vh; margin-top: 2.2vh; }
 #crowd.results .ok span { animation: jump .55s calc(var(--i) * 80ms + .7s) 2 alternate ease-out; } #crowd.results .ko span { animation: nope .5s calc(var(--i) * 80ms + .7s); }
 @keyframes gain { from { transform: translateY(7vh) scale(3); opacity: 0; } } @keyframes jump { to { transform: translateY(-1.6vh) rotate(10deg) scale(1.1); } } @keyframes nope { 25% { transform: translateX(-.9vh); } 75% { transform: translateX(.9vh); } }
 @media (prefers-reduced-motion: reduce) { .beams i, .flock span, .s-question .opts li::after, #clock.hurry { animation: none; } }
+
+/* Pendant un clip, ce qui est caché derrière ne travaille plus */
+.cinema #motion, .cinema .clip .wash, .cinema .sleeve { visibility: hidden; } .cinema #motion *, .cinema .clip .wash, .cinema .sleeve * { animation-play-state: paused; }
+
+/* Classement final détaillé */
+.finaltitle { font: 900 8vh/1 var(--titre); text-align: center; margin-bottom: 3vh; }
+.final { flex: 1; min-height: 0; display: flex; justify-content: center; align-items: start; gap: 5vh; }
+.final table { border-collapse: separate; border-spacing: 0 .7vh; width: min(100%, 150vh); font-size: min(3.4vh, calc(44vh / var(--n))); font-variant-numeric: tabular-nums; }
+.final th { font-size: 2.1vh; font-weight: 600; opacity: .8; padding: 0 1.6vh; text-align: right; } .final td { height: min(8vh, calc(70vh / var(--n))); padding: 0 1.6vh; text-align: right; background: #0a1734cc; }
+.final td:first-child { text-align: center; font: 900 1.1em/1 var(--titre); border-radius: 2vh 0 0 2vh; width: 2.6em; } .final td:last-child { font: 900 1.15em/1 var(--titre); color: var(--or); border-radius: 0 2vh 2vh 0; }
+.final .pname { text-align: left; white-space: nowrap; } .final .pname span { font-size: 1.35em; margin-right: .5em; vertical-align: -.12em; } .final .pname i { font-style: normal; margin-left: .5em; }
+.final tbody tr { animation: rise .5s calc(var(--i) * 70ms + .3s) backwards; } .final .m1 td { background: #ffcb47; color: #2a1900; } .final .m1 td:last-child { color: #2a1900; } .final .m2 td { background: #7f93b8; } .final .m2 td:last-child, .final .m3 td:last-child { color: #fff; } .final .m3 td { background: #9a5a2c; }
+.final.two table { font-size: min(2.7vh, calc(38vh / var(--n))); } .final.two th { font-size: 1.7vh; } .final.two th, .final.two td { padding-inline: 1vh; }

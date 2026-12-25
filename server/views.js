@@ -111,6 +111,8 @@ export function screenView(g) {
   if (next?.type === 'celebrite') v.blur = next.media;
   // Le clip et la pochette se chargent pendant la question, sous un nom opaque ; ils ne sont montrés qu'à la révélation.
   if (['blindtest', 'quizson'].includes(g.question?.type) && IN_QUESTION.has(g.phase)) v.soon = g.media.extras(g.question.src);
+  // Les clips des deux morceaux suivants aussi : un clip n'est montré qu'une fois entièrement chargé, il ne peut donc plus se figer.
+  v.ahead = g.plan.slice(Math.max(0, g.index + 1)).filter((x) => ['blindtest', 'quizson'].includes(x.type)).slice(0, 2).map((x) => g.media.extras(x.src));
   if (IN_QUESTION.has(g.phase)) {
     const q = g.question;
     if (g.phase !== 'wager') {
@@ -124,6 +126,7 @@ export function screenView(g) {
   }
   if (g.phase === 'board' || g.phase === 'podium') {
     v.board = boardRows(g);
+    if (g.phase === 'podium') v.board = v.board.map((r) => ({ ...r, ...g.byPid(r.pid).stats }));
     v.teamBoard = g.teamBoard().map((t) => {
       const prev = g.prevTeams?.find((x) => x.team === t.team);
       return { ...t, prevScore: prev?.score ?? t.score, prevRank: prev?.rank ?? t.rank };
