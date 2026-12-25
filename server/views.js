@@ -1,0 +1,116 @@
+// Ce que chaque page a le droit de voir. La réponse (question.secret) ne sort d'ici
+// que pour l'admin, ou pour tous une fois la question révélée.
+import { ROUNDS, TEAMS, WAGERS } from './rounds.js';
+
+const REVEALED = new Set(['reveal']);
+const IN_QUESTION = new Set(['wager', 'ready', 'question', 'reveal']);
+
+function base(g) {
+  const q = g.question;
+  return {
+    phase: g.phase, step: g.step, paused: g.paused, clock: g.clockView(), mode: g.settings.mode,
+    teams: g.settings.mode === 'teams' ? TEAMS.slice(0, g.settings.teamCount) : [],
+    teamAssign: g.settings.teamAssign,
+    round: q && g.phase !== 'podium' ? roundView(q, g) : null,
+  };
+}
+
+function roundView(q, g) {
+  const { nom, icone, regle, kind } = ROUNDS[q.type];
+  return { type: q.type, kind, nom, icone, regle, n: q.round + 1, total: q.rounds, q: q.n, count: q.count, index: g.index + 1, all: g.plan.length };
+}
+
+function questionView(q, { withOptions }) {
+  const v = { qid: q.qid, type: q.type, kind: q.kind, text: q.text, mult: q.mult };
+  if (q.options) v.options = withOptions ? q.options : null;
+  if (q.unit) v.unit = q.unit;
+  if (q.annee) v.annee = true;
+  if (q.speed) v.speed = q.speed;
+  return v;
+}
+
+const buzzView = (g) => {
+  const p = g.buzz && g.players.get(g.buzz.id);
+  return p ? { pid: p.pid, name: p.name, avatar: p.avatar, team: p.team } : null;
+};
+
+export function playerView(g, id) {
+  const p = g.players.get(id);
+  const v = base(g);
+  if (!p) return { ...v, me: null };
+  const ranks = g.ranking();
+  const team = g.teamBoard().find((t) => t.team === p.team);
+  v.me = {
+    name: p.name, avatar: p.avatar, team: p.team, score: p.score, rank: ranks.get(id), players: g.players.size,
+    teamScore: team?.score, teamRank: team?.rank,
+  };
+  if (!IN_QUESTION.has(g.phase)) { v.last = p.result; return v; }
+  const q = g.question;
+  if (g.phase !== 'wager') v.question = questionView(q, { withOptions: g.phase !== 'ready' });
+  else v.question = { qid: q.qid };
+  if (g.phase === 'wager') v.wagers = WAGERS.map((percent) => ({ percent, amount: Math.floor((p.score * percent) / 100) }));
+  v.wager = g.wagers.get(id) ?? null;
+  const a = g.answers.get(id);
+  v.answer = a ? { value: a.value } : null;
+  v.buzz = buzzView(g);
+  if (v.buzz) v.buzz.mine = g.buzz.id === id;
+  v.blocked = g.isBlocked(p);
+  if (REVEALED.has(g.phase)) {
+    v.result = p.result;
+    v.reveal = { answer: g.reveal.answer, detail: g.reveal.detail, correct: g.reveal.correct };
+  }
+  return v;
+}
+
+export function boardRows(g) {
+  const ranks = g.ranking();
+  return [...g.players.values()]
+    .map((p) => ({ pid: p.pid, name: p.name, avatar: p.avatar, team: p.team, score: p.score, prevScore: p.prevScore, prevRank: p.prevRank, rank: ranks.get(p.id), delta: p.result?.delta ?? 0 }))
+    .sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name, 'fr'));
+}
+
+export function screenView(g) {
+  const v = base(g);
+  v.fx = g.fx;
+  v.players = [...g.players.values()].map((p) => ({
+    pid: p.pid, name: p.name, avatar: p.avatar, team: p.team, on: p.sockets.size > 0,
+    done: g.phase === 'wager' ? g.wagers.has(p.id) : g.answers.has(p.id), blocked: g.isBlocked(p),
+  }));
+  v.preload = g.plan.filter((q) => q.media && q.round >= (g.question?.round ?? 0)).map((q) => q.media);
+  if (IN_QUESTION.has(g.phase)) {
+    const q = g.question;
+    if (g.phase !== 'wager') {
+      v.question = questionView(q, { withOptions: g.phase !== 'ready' });
+      if (q.media) v.question.media = q.media;
+      if (q.emojis && g.phase !== 'ready') v.question.emojis = q.emojis;
+    }
+    v.buzz = buzzView(g);
+    if (REVEALED.has(g.phase)) v.reveal = g.reveal;
+  }
+  if (g.phase === 'board' || g.phase === 'podium') {
+    v.board = boardRows(g);
+    v.teamBoard = g.teamBoard().map((t) => {
+      const prev = g.prevTeams?.find((x) => x.team === t.team);
+      return { ...t, prevScore: prev?.score ?? t.score, prevRank: prev?.rank ?? t.rank };
+    });
+  }
+  if (g.phase === 'roundwin') v.winner = g.roundWinner;
+  return v;
+}
+
+export function adminView(g, extra) {
+  const q = g.question;
+  const v = { ...base(g), ...extra, settings: g.settings, roundTypes: Object.fromEntries(Object.entries(ROUNDS).map(([k, r]) => [k, { nom: r.nom, icone: r.icone }])) };
+  v.players = boardRows(g).map((r) => {
+    const p = g.byPid(r.pid);
+    const a = g.answers.get(p.id);
+    return {
+      ...r, id: p.id, on: p.sockets.size > 0, blocked: g.isBlocked(p), answered: !!a,
+      answer: a && q ? (q.options ? q.options[a.value] : a.value) : undefined, wager: g.wagers.get(p.id)?.percent,
+    };
+  });
+  v.teamBoard = g.teamBoard();
+  v.buzz = buzzView(g);
+  if (q && g.phase !== 'podium') v.question = { ...questionView(q, { withOptions: true }), emojis: q.emojis, media: q.media, info: q.info, ...q.secret };
+  return v;
+}

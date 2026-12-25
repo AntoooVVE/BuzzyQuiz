@@ -1,0 +1,224 @@
+// Télécommande du joueur.
+import { $, colorOf, connect, h, keepAwake, nb, points, rang, shape, timeLeft } from './common.js';
+
+const AVATARS = ['🎅', '🤶', '🧝', '🦌', '⛄', '🎄', '🎁', '🔔', '⭐', '🍪', '🦊', '🐧', '🐻', '🦉', '🐿️', '🐰', '❄️', '🕯️', '🧦', '🧣', '🍫', '🍊', '🛷', '🐺'];
+const store = {
+  get(k) { try { return localStorage.getItem(`quiz-${k}`); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(`quiz-${k}`, v); } catch { /* navigation privée */ } },
+};
+const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
+let id = store.get('id');
+if (!id) { id = newId(); store.set('id', id); }
+
+const view = $('#view');
+let state = null;
+let shown = null;
+let draft = { name: store.get('name') ?? '', avatar: store.get('avatar') ?? AVATARS[Math.floor(Math.random() * AVATARS.length)], team: null };
+let kicked = false;
+
+const socket = connect({
+  hello(s) {
+    s.emit('hello', { role: 'player', id }, (r) => {
+      if (r.kicked) { showKicked(); return; }
+      // Le serveur a redémarré : on se réinscrit sans rien demander au joueur.
+      if (!r.known && store.get('joined') === '1' && draft.name) s.emit('join', { id, ...draft });
+    });
+    shown = null;
+  },
+  onState(s) { state = s; if (!kicked) render(); },
+  onLink(ok) { $('#link').hidden = ok; },
+});
+socket.on('kicked', showKicked);
+
+function showKicked() {
+  kicked = true;
+  store.set('joined', '0');
+  $('#me').hidden = true;
+  view.replaceChildren(h('section', { class: 'msg' }, h('h1', {}, 'Tu as quitté la partie'),
+    h('p', {}, 'L\'animateur t\'a retiré du jeu.'),
+    h('button', { class: 'gold', onclick: () => { id = newId(); store.set('id', id); location.reload(); } }, 'Revenir avec un nouveau joueur')));
+}
+
+const buzz = (ms) => { try { navigator.vibrate?.(ms); } catch { /* sans vibreur */ } };
+const send = (event, data) => socket.volatile.emit(event, data);
+
+// ---------- Affichage ----------
+// L'écran n'est reconstruit que si sa clé change : une saisie en cours n'est jamais effacée.
+
+function keyOf(s) {
+  if (!s.me) return `join-${s.phase === 'lobby' && s.mode === 'teams' && s.teamAssign === 'choice' ? s.teams.length : 0}`;
+  const q = s.question;
+  switch (s.phase) {
+    case 'lobby': return `lobby-${s.mode}-${s.teamAssign}-${s.teams.length}-${s.me.team}`;
+    case 'wager': return `wager-${q.qid}-${s.wager?.percent}-${s.paused}`;
+    case 'question': return `q-${q.qid}-${s.answer?.value}-${s.buzz?.pid}-${s.blocked}-${s.paused}`;
+    default: return `${s.phase}-${s.step}-${s.paused}`;
+  }
+}
+
+function render() {
+  const key = keyOf(state);
+  header();
+  if (key === shown) return;
+  const before = shown;
+  shown = key;
+  view.className = state.me ? `v-${state.phase}` : 'v-join';
+  view.replaceChildren(state.paused ? message('⏸️', 'Pause', 'Le jeu reprend bientôt.') : VIEWS[state.me ? state.phase : 'join'](state, before));
+}
+
+function header() {
+  const m = state.me;
+  $('#me').hidden = !m;
+  if (!m) return;
+  const t = state.teams[m.team];
+  $('#me').replaceChildren(
+    h('span', { class: 'face' }, m.avatar),
+    h('span', { class: 'who' }, h('b', {}, m.name), t && h('small', { style: { '--c': t.couleur } }, `${t.icone} ${t.nom}`)),
+    h('span', { class: 'score' }, h('b', {}, nb(m.score)), h('small', {}, m.score || state.phase !== 'lobby' ? `${rang(m.rank)} sur ${m.players}` : 'points')),
+  );
+}
+
+const message = (icon, title, text, cls = '') => h('section', { class: `msg ${cls}` }, h('div', { class: 'big', 'aria-hidden': 'true' }, icon), h('h1', {}, title), text && h('p', {}, text));
+const bar = () => h('div', { class: 'bar' }, h('i'));
+
+const VIEWS = {
+  join(s) {
+    const name = h('input', { id: 'name', value: draft.name, maxLength: 14, autocomplete: 'off', autocapitalize: 'words', enterkeyhint: 'go', placeholder: 'Ton prénom', oninput: (e) => { draft.name = e.target.value; } });
+    const error = h('p', { class: 'error', role: 'alert' });
+    const faces = AVATARS.map((a) => h('button', {
+      type: 'button', class: a === draft.avatar ? 'on' : '', 'aria-pressed': String(a === draft.avatar), 'aria-label': `Avatar ${a}`,
+      onclick: (e) => {
+        draft.avatar = a;
+        for (const b of e.currentTarget.parentNode.children) { b.classList.toggle('on', b === e.currentTarget); b.setAttribute('aria-pressed', String(b === e.currentTarget)); }
+      },
+    }, a));
+    return h('form', {
+      class: 'join', novalidate: true,
+      onsubmit(e) {
+        e.preventDefault();
+        if (!draft.name.trim()) { error.textContent = 'Écris ton prénom pour jouer.'; name.focus(); return; }
+        keepAwake();
+        socket.timeout(6000).emit('join', { id, ...draft }, (err, r) => {
+          if (err) { error.textContent = 'La connexion est lente. Réessaie.'; return; }
+          if (r.error) { error.textContent = r.error; return; }
+          store.set('name', draft.name); store.set('avatar', draft.avatar); store.set('joined', '1');
+        });
+      },
+    },
+    h('h1', {}, 'Le grand quiz de Noël'),
+    s.phase !== 'lobby' && s.phase !== 'podium' && h('p', {}, 'La partie a commencé : tu peux entrer tout de suite.'),
+    h('label', { htmlFor: 'name' }, 'Ton prénom'), name,
+    h('p', { class: 'label', id: 'lf' }, 'Ton avatar'),
+    h('div', { class: 'faces', role: 'group', 'aria-labelledby': 'lf' }, faces),
+    error,
+    h('button', { class: 'gold' }, 'Rejoindre la partie'));
+  },
+
+  lobby(s) {
+    if (s.mode === 'teams' && s.teamAssign === 'choice') {
+      return h('section', { class: 'teams' }, h('h1', {}, s.me.team === null ? 'Choisis ton équipe' : 'Tu es dans l\'équipe'),
+        s.teams.map((t, i) => h('button', { class: i === s.me.team ? 'on' : '', 'aria-pressed': String(i === s.me.team), style: { '--c': t.couleur }, onclick: () => send('team', { team: i }) }, h('span', {}, t.icone), t.nom)),
+        h('p', {}, s.me.team === null ? 'Sinon, tu seras placé au hasard au lancement.' : 'Tu peux encore changer avant le lancement.'));
+    }
+    const t = s.teams[s.me.team];
+    return message(t?.icone ?? s.me.avatar, t ? `Tu joues avec ${t.nom}` : 'Tu es dans la partie !', 'Regarde le grand écran, le jeu va bientôt commencer.');
+  },
+
+  intro: (s) => message(s.round.icone, s.round.nom, s.round.regle),
+
+  wager(s) {
+    if (s.wager) return message('🤞', s.wager.percent ? `Mise : ${nb(s.wager.amount)} points` : 'Aucune mise', 'Regarde le grand écran.');
+    const NAMES = { 0: 'Rien du tout', 10: 'Un petit peu', 25: 'Un quart', 50: 'La moitié' };
+    return h('section', { class: 'wagers' }, bar(), h('h1', {}, 'Combien mises-tu ?'), h('p', {}, 'Bonne réponse : tu gagnes ta mise en plus. Mauvaise réponse ou pas de réponse : tu la perds.'),
+      s.wagers.map((w) => h('button', { onclick: () => { send('wager', { qid: s.question.qid, percent: w.percent }); buzz(20); } }, h('b', {}, NAMES[w.percent]), h('span', {}, w.percent ? `${nb(w.amount)} points` : 'sans risque'))));
+  },
+
+  ready(s) {
+    const q = s.question;
+    if (q.kind === 'buzzer') return h('section', { class: 'buzz' }, h('p', {}, 'Prépare-toi…'), h('button', { class: 'buzzer', disabled: true }, 'Buzz'));
+    return message('👀', 'Prépare-toi', q.text);
+  },
+
+  question(s, before) {
+    const q = s.question;
+    if (q.kind === 'buzzer') return buzzer(s, before);
+    if (s.answer) return message('⏳', 'Réponse envoyée', q.kind === 'number' ? `Ton estimation : ${q.annee ? s.answer.value : nb(s.answer.value)} ${q.unit ?? ''}` : 'Regarde le grand écran.');
+    if (q.kind === 'number') return number(q);
+    let sent = false;
+    return h('section', { class: 'choices' }, bar(), h('p', { class: 'ask' }, q.text),
+      h('div', { class: `grid n${q.options.length}` }, q.options.map((o, i) => {
+        const c = colorOf(q.type, i);
+        return h('button', {
+          class: `opt c${c}`,
+          onclick(e) {
+            if (sent) return;
+            sent = true;
+            buzz(25);
+            e.currentTarget.parentNode.classList.add('sent');
+            e.currentTarget.classList.add('picked');
+            send('answer', { qid: q.qid, value: i });
+          },
+        }, shape(c), h('span', {}, o));
+      })));
+  },
+
+  reveal(s) {
+    const r = s.result ?? {};
+    const a = s.reveal;
+    const good = r.ok === true;
+    if (good) buzz([40, 60, 90]); else if (r.delta < 0) buzz(180);
+    const title = s.question.kind === 'number' && r.rank ? `${rang(r.rank)} plus proche` : good ? 'Bonne réponse !' : r.ok === false ? 'Raté…' : 'Pas de réponse';
+    return h('section', { class: `msg ${good || r.delta > 0 ? 'good' : r.ok === false ? 'bad' : ''}` },
+      h('div', { class: 'big', 'aria-hidden': 'true' }, good || r.delta > 0 ? '🌟' : r.ok === false ? '🥶' : '💤'),
+      h('h1', {}, title), h('p', { class: 'delta' }, r.delta ? `${points(r.delta)} points` : 'Aucun point'),
+      h('p', {}, 'La réponse : ', h('b', {}, a.answer), a.detail && `, ${a.detail}`));
+  },
+
+  board: (s) => place(s),
+  roundwin: () => message('🏅', 'Fin de la manche', 'Regarde le grand écran !'),
+  podium: (s) => h('section', { class: 'msg late' }, h('div', { class: 'big', 'aria-hidden': 'true' }, medal(s)), h('h1', {}, s.teams.length ? `${s.teams[s.me.team]?.nom ?? 'Ton équipe'} : ${rang(s.me.teamRank ?? 1)}` : `Tu finis ${rang(s.me.rank)}`), h('p', {}, `${nb(s.me.score)} points. Merci d'avoir joué et joyeux Noël !`)),
+};
+
+const medal = (s) => ({ 1: '🥇', 2: '🥈', 3: '🥉' }[s.teams.length ? s.me.teamRank : s.me.rank] ?? '🎄');
+
+function place(s) {
+  const t = s.teams[s.me.team];
+  return h('section', { class: 'msg' }, h('div', { class: 'rank' }, rang(s.me.rank)), h('h1', {}, `${nb(s.me.score)} points`),
+    t && h('p', {}, `${t.icone} ${t.nom} : ${rang(s.me.teamRank)}, ${nb(s.me.teamScore)} points de moyenne`),
+    s.last?.delta ? h('p', { class: 'delta' }, `${points(s.last.delta)} à cette question`) : null);
+}
+
+function buzzer(s, before) {
+  if (s.buzz?.mine) { buzz([80, 50, 80]); return h('section', { class: 'msg mine' }, h('div', { class: 'big', 'aria-hidden': 'true' }, '🎤'), h('h1', {}, 'À toi !'), h('p', {}, 'Dis ta réponse à voix haute.')); }
+  const label = s.buzz ? `${s.buzz.name} a buzzé` : s.blocked ? (s.teams.length ? 'Ton équipe est bloquée pour cette question' : 'Tu es bloqué pour cette question') : 'Appuie dès que tu sais !';
+  const off = !!s.buzz || s.blocked;
+  const press = (e) => { e.preventDefault(); if (e.currentTarget.disabled) return; e.currentTarget.classList.add('down'); buzz(40); send('buzz', { qid: s.question.qid }); };
+  const btn = h('button', { class: `buzzer ${s.blocked ? 'blocked' : ''}`, disabled: off, onpointerdown: press, onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') press(e); } }, s.blocked ? 'Bloqué' : 'Buzz');
+  if (before?.includes('q-') && !off) btn.classList.add('back');
+  return h('section', { class: 'buzz' }, bar(), h('p', { role: 'status' }, label), btn);
+}
+
+function number(q) {
+  const error = h('p', { class: 'error', role: 'alert' });
+  const input = h('input', { id: 'num', inputMode: 'numeric', autocomplete: 'off', enterkeyhint: 'send', placeholder: q.annee ? 'Année' : 'Un nombre' });
+  return h('form', {
+    class: 'number', novalidate: true,
+    onsubmit(e) {
+      e.preventDefault();
+      const raw = input.value.replace(/[\s\u202f\u00a0]/g, '').replace(',', '.');
+      const value = Number(raw);
+      if (!raw || !Number.isFinite(value)) { error.textContent = 'Écris un nombre, avec des chiffres.'; return; }
+      send('answer', { qid: q.qid, value });
+      input.blur();
+    },
+  }, bar(), h('label', { htmlFor: 'num' }, q.text), h('div', { class: 'field' }, input, q.unit && h('span', {}, q.unit)), error, h('button', { class: 'gold' }, 'Envoyer'));
+}
+
+// Barre de temps
+(function tick() {
+  const i = $('.bar i');
+  if (i && state?.clock) i.style.transform = `scaleX(${timeLeft(state.clock) / state.clock.total})`;
+  requestAnimationFrame(tick);
+}());
+
+if (store.get('joined') === '1') addEventListener('pointerdown', keepAwake, { once: true });

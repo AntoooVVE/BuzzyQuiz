@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#06281f">
+  <meta name="robots" content="noindex">
+  <title>Admin, quiz de Noël</title>
+  <link rel="icon" href="/icone.svg">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/admin.css">
+</head>
+<body>
+  <p id="link" role="status" hidden>Connexion perdue, reconnexion en cours…</p>
+  <form id="login" hidden>
+    <h1>Animation du quiz</h1>
+    <label for="code">Code admin</label>
+    <input id="code" type="password" autocomplete="current-password" required>
+    <p class="error" role="alert"></p>
+    <button class="gold">Entrer</button>
+  </form>
+  <div id="app" hidden>
+    <header>
+      <nav>
+        <button type="button" data-tab="game" class="on">Partie</button>
+        <button type="button" data-tab="players">Joueurs</button>
+        <button type="button" data-tab="media">Vérifier les médias</button>
+      </nav>
+      <p id="status"></p>
+    </header>
+    <main>
+      <section id="game"></section>
+      <section id="players" hidden></section>
+      <section id="media" hidden></section>
+    </main>
+    <footer id="controls"></footer>
+  </div>
+  <dialog id="dialog"></dialog>
+  <p id="toast" role="status" hidden></p>
+  <script type="module" src="/js/admin.js"></script>
+</body>
+</html>
