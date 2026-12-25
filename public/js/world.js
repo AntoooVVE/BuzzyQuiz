@@ -63,7 +63,7 @@ export function createWorld(getEnergy = () => 0) {
   canvas.id = 'world';
   canvas.setAttribute('aria-hidden', 'true');
   document.body.prepend(canvas);
-  const world = { dim: 0, asleep: false, pulse(v = 1) { pulse = v; } };
+  const world = { dim: 0, pulse(v = 1) { pulse = v; } };
   let pulse = 0; let dim = 0; let energy = 0;
   const gl = canvas.getContext('webgl', { antialias: false, powerPreference: 'high-performance' });
   if (!gl) { document.body.classList.add('noworld'); return world; }
@@ -106,7 +106,7 @@ export function createWorld(getEnergy = () => 0) {
     gl.uniform2f(u.uR, canvas.width, canvas.height);
     gl.uniform1f(u.uT, t); gl.uniform1f(u.uS, fallen); gl.uniform1f(u.uE, energy); gl.uniform1f(u.uD, dim); gl.uniform1f(u.uP, pulse);
     gl.uniform3fv(u.uA, rgb(cs.getPropertyValue('--a').trim())); gl.uniform3fv(u.uB, rgb(cs.getPropertyValue('--b').trim()));
-    if (!canvas.hidden && !world.asleep) gl.drawArrays(gl.TRIANGLES, 0, 3);
+    if (!canvas.hidden) gl.drawArrays(gl.TRIANGLES, 0, 3);
     requestAnimationFrame(frame);
   }(last));
   return world;

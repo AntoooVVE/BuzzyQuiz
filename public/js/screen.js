@@ -61,27 +61,28 @@ $('#go').addEventListener('click', async () => {
 });
 
 // ---------- Boucle d'animation liée au chrono ----------
-/** Un seul chrono, toujours en haut à droite, et seulement pendant que l'on répond. */
-const [edgeGlow, edgeLine] = document.querySelectorAll('#edge rect');
+/** Une grosse barre en bas et son chrono cerclé, seulement pendant que l'on répond. Du vert au rouge selon le temps restant. */
+const time = $('#time');
+const timeHue = (part) => Math.round(142 * Math.min(1, Math.max(0, (part - 0.25) / 0.45)));
 function tick() {
   const c = state?.clock;
   const live = started && c && !c.auto && ['question', 'wager'].includes(state.phase);
   const box = $('#clock');
   const left = c ? timeLeft(c) : 0;
   const part = c ? left / c.total : 0;
-  $('#edge').hidden = !live;
-  box.hidden = !live;
+  time.hidden = !live;
   alarm(live ? left / 1000 : null);
   pulse(started ? Math.max(beat(), spectrum().energy * 0.7) : 0);
   // Les cinq dernières secondes : la musique se fait toute petite pour laisser entendre les bips.
   calm(live && left <= 5200 && c.running);
   if (live) {
-    for (const r of [edgeGlow, edgeLine]) r.style.strokeDasharray = `${part} 1`;
+    time.style.setProperty('--p', part.toFixed(4));
+    time.style.setProperty('--k', `hsl(${timeHue(part)} 85% 48%)`);
     const s = Math.ceil(left / 1000);
     const hurry = s <= 5;
-    $('#edge').classList.toggle('hurry', hurry);
     if (s !== lastSecond) {
-      box.replaceChildren(h('span', {}, s));
+      // Chaque seconde lance une onde autour du chiffre.
+      $('b', box).replaceWith(h('b', {}, h('s'), h('s'), h('span', {}, s)));
       box.classList.toggle('hurry', hurry);
       if (hurry && s > 0 && c.running && lastSecond !== null) { play('tick'); play('heart'); world.pulse(0.5); }
       lastSecond = s;
@@ -218,8 +219,8 @@ function swap(s) {
   timers = [];
   const ask = stage.querySelector('.ask');
   const from = ask && { text: ask.textContent, box: ask.getBoundingClientRect() };
-  if (clip) { const c = clip; clip = null; clearTimeout(c.sleep); world.asleep = false; document.body.classList.remove('cinema'); setTimeout(() => { c.el.pause(); c.el.removeAttribute('src'); c.el.load(); }, 1100); }
-  stage.className = `s-${s.phase}`;
+  if (clip) { const c = clip; clip = null; setTimeout(() => { c.el.pause(); c.el.removeAttribute('src'); c.el.load(); }, 1100); }
+  stage.className = `s-${s.phase} ${withCard(s) ? 'side-card' : ''}`;
   stage.replaceChildren(...[VIEWS[s.phase](s)].flat().filter(Boolean));
   // L'énoncé glisse vers sa nouvelle place au lieu de réapparaître.
   const next = stage.querySelector('.ask');
@@ -299,10 +300,10 @@ function tidyClips(wanted) {
   }
 }
 
-/** Le clip s'ouvre en iris, sans le son : l'extrait continue au même volume, sans creux ni coupure. */
+/** La pochette et son disque, puis le clip s'ouvre par-dessus en iris, sans le son : l'extrait continue au même volume, sans creux ni coupure. */
 function clipView(r) {
   const art = r.cover ? instant(r.cover) : null;
-  const box = h('div', { class: 'clip' }, art && h('img', { class: 'wash', src: art, alt: '' }), h('div', { class: 'sleeve' }, crystal(), art && h('img', { src: art, alt: '' })));
+  const box = h('div', { class: 'clip' }, h('div', { class: 'disc' }, h('i'), art ? h('img', { src: art, alt: '' }) : h('span', {}, '🎵')));
   if (r.clip) {
     prepare(r);
     const el = h('video', { playsInline: true, loop: true, preload: 'auto' });
@@ -316,8 +317,6 @@ function clipView(r) {
       box.classList.add('playing');
       play('iris');
       world.pulse(1);
-      // Le décor caché derrière le clip se repose : toute la carte graphique est pour l'image.
-      me.sleep = setTimeout(() => { if (clip === me) { world.asleep = true; document.body.classList.add('cinema'); } }, 1300);
     };
     el.addEventListener('playing', () => setTimeout(open, 900), { once: true });
     box.append(el);
@@ -347,7 +346,7 @@ function kin(text, cls = '', tag = 'h1') {
 /** Un nom tient toujours sur une ligne, quelle que soit sa longueur. */
 const bigName = (name) => { const el = kin(name, 'name'); el.style.setProperty('--len', Math.max(5, name.length)); return el; };
 
-const heading = (s) => h('p', { class: 'where' }, h('span', {}, `${s.round.themeIcon} ${s.round.theme}`), h('i', {}, `${s.round.q} / ${s.round.count}`), s.question?.mult > 1 && h('b', {}, 'Points doublés'));
+const heading = (s) => h('p', { class: 'where' }, h('span', {}, `${s.round.themeIcon} ${s.round.theme}`), h('i', {}, `${s.round.q} / ${s.round.count}`), s.question?.mult > 1 && h('b', {}, `Points ×${s.question.mult}`));
 
 const answers = (q, r) => h('ol', { class: `opts n${q.options.length} ${r ? 'done' : ''}` }, q.options.map((o, i) => {
   const c = colorOf(q.type, i);
@@ -489,7 +488,7 @@ const VIEWS = {
       return [heading(s), kin(r.winner ? `${r.winner.name} l'emporte !` : 'Personne n\'a couru !', 'ask small', 'h2'), track(s, r)];
     }
     if (q.type === 'blindtest' || q.type === 'quizson') {
-      return [clipView(r), h('section', { class: 'credits' }, kin(r.answer, 'answer'), h('p', { class: 'artist' }, r.detail), win)];
+      return [heading(s), clipView(r), h('section', { class: 'credits' }, h('div', {}, kin(r.answer, 'answer'), h('p', { class: 'artist' }, r.detail)), win)];
     }
     if (q.cups) {
       const box = cups(q, 'open', r.correct);
@@ -630,41 +629,49 @@ function lobbyPlayers(s) {
     alone.length ? h('section', {}, h('h3', {}, 'Sans équipe'), h('ul', {}, alone.map(make))) : '');
 }
 
-/** Bandeau du bas : qui a déjà répondu, qui est bloqué. */
-function drawCrowd(s) {
-  if (s.phase === 'reveal') { results(s); return; }
-  const on = s.phase === 'wager' || (s.phase === 'question' && s.question.kind !== 'tap');
-  crowd.hidden = !on;
-  crowd.className = '';
-  if (!on) { crowd.replaceChildren(); return; }
-  const buzzer = s.question?.kind === 'buzzer';
-  const list = s.players.filter((p) => p.on || p.done);
-  let ul = $('ul', crowd);
-  if (!ul || ul.children.length !== list.length) { ul = h('ul', {}, list.map((p) => h('li', { style: { '--h': hue(p.pid) } }, p.avatar))); crowd.replaceChildren(ul, h('p')); }
-  list.forEach((p, i) => {
-    const li = ul.children[i];
-    li.className = `${p.done ? 'done' : ''} ${p.blocked ? 'blocked' : ''} ${buzzer ? 'free' : ''}`;
-    // Les points en jeu s'affichent sur l'icône dès la réponse ; on saura lesquels à la révélation.
-    if (p.lose && !li.querySelector('.stake')) li.append(h('span', { class: 'stake' }, p.win && h('b', {}, points(p.win)), h('i', {}, points(p.lose))));
-  });
-  $('p', crowd).textContent = buzzer ? '' : `${s.players.filter((p) => p.done).length} / ${list.length}`;
-}
-
+/** La carte « En direct » accompagne les mises, les questions et les réponses. La course a déjà sa piste. */
+const withCard = (s) => ['wager', 'reveal'].includes(s.phase) || (s.phase === 'question' && s.question.kind !== 'tap');
 const mark = (p) => (p.ok ? 1 : p.ok === false ? -1 : 0);
-/** À la réponse, le même bandeau montre qui a juste, qui s'est trompé, et les points de chacun. */
-function results(s) {
-  const list = s.players.filter((p) => p.on || p.delta);
-  const key = `${s.step}-${list.length}`;
-  crowd.hidden = false;
-  if (crowd.className === 'results' && crowd.dataset.key === key) return;
-  crowd.className = 'results';
-  crowd.dataset.key = key;
-  crowd.replaceChildren(h('ul', { style: { '--n': Math.max(16, list.length) } }, [...list].sort((a, b) => b.delta - a.delta || mark(b) - mark(a)).map((p, i) => h('li', { class: p.delta > 0 || p.ok ? 'ok' : p.ok === false ? 'ko' : '', style: { '--h': hue(p.pid), '--i': i } },
-    h('span', {}, p.avatar), h('b', {}, p.delta ? points(p.delta) : '0')))));
-  // Les points tombent un par un, avec leur pièce.
-  const won = list.filter((p) => p.delta > 0).length;
-  for (let i = 0; i < Math.min(8, won); i++) soon(700 + i * 90, () => play('coin', i));
-  if (list.some((p) => p.delta < 0)) soon(700 + Math.min(8, won) * 90 + 150, () => play('lose'));
+
+/** Qui a répondu et ce qu'il a mis en jeu ; à la réponse, les points de chacun, du plus gros gain à la plus grosse perte. */
+function drawCrowd(s) {
+  const on = withCard(s);
+  crowd.hidden = !on;
+  if (!on) { crowd.replaceChildren(); return; }
+  const shownNow = s.phase === 'reveal';
+  const buzzer = s.phase === 'question' && s.question.kind === 'buzzer';
+  const list = s.players.filter((p) => p.on || p.done || p.delta);
+  if (!crowd.firstChild) crowd.replaceChildren(h('h2', {}, 'En direct', h('b')), h('ul'));
+  const ul = $('ul', crowd);
+  crowd.style.setProperty('--n', Math.max(1, list.length));
+  crowd.classList.toggle('dense', list.length > 12);
+  crowd.classList.toggle('results', shownNow);
+  $('h2 b', crowd).textContent = shownNow || buzzer ? '' : `${list.filter((p) => p.done).length} / ${list.length}`;
+  const rows = new Map([...ul.children].map((li) => [li.dataset.pid, li]));
+  const order = [...list].sort((a, b) => (shownNow ? b.delta - a.delta || mark(b) - mark(a) : (b.win ?? 0) - (a.win ?? 0) || !!b.done - !!a.done || !!a.blocked - !!b.blocked));
+  order.forEach((p, i) => {
+    let li = rows.get(p.pid);
+    rows.delete(p.pid);
+    if (!li) {
+      li = h('li', { style: { '--h': hue(p.pid) } }, h('span', {}, p.avatar), h('b', {}, p.name), h('p'));
+      li.dataset.pid = p.pid;
+      ul.append(li);
+    }
+    li.style.setProperty('--i', i);
+    li.className = shownNow ? (p.delta > 0 || p.ok ? 'ok' : p.ok === false ? 'ko' : 'none') : `${p.done ? 'done' : ''} ${p.blocked ? 'blocked' : ''} ${buzzer ? 'free' : ''}`;
+    // Pendant la question, les points en jeu, sans dire si la réponse est bonne.
+    const say = shownNow ? [h('strong', {}, p.delta ? points(p.delta) : '0')] : p.lose ? [p.win && h('em', {}, points(p.win)), h('i', {}, points(p.lose))].filter(Boolean) : p.done ? [h('em', {}, '✓')] : [];
+    const text = `${s.step} ${say.map((x) => x.textContent).join(' ')}`;
+    if (li.said !== text) { li.said = text; li.lastChild.replaceChildren(...say); }
+  });
+  rows.forEach((li) => li.remove());
+  if (shownNow && drawCrowd.rung !== s.step) {
+    drawCrowd.rung = s.step;
+    // Les points tombent un par un, avec leur pièce.
+    const won = list.filter((p) => p.delta > 0).length;
+    for (let i = 0; i < Math.min(8, won); i++) soon(700 + i * 90, () => play('coin', i));
+    if (list.some((p) => p.delta < 0)) soon(700 + Math.min(8, won) * 90 + 150, () => play('lose'));
+  }
 }
 
 function drawOverlay(s) {
