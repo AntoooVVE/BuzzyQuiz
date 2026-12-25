@@ -71,10 +71,12 @@ function header() {
   $('#me').hidden = !m;
   if (!m) return;
   const t = state.teams[m.team];
+  // Le rang final reste secret jusqu'au podium du grand écran.
+  const secret = state.phase === 'podium' || (state.phase === 'reveal' && state.round.index === state.round.all);
   $('#me').replaceChildren(
     h('span', { class: 'face' }, m.avatar),
     h('span', { class: 'who' }, h('b', {}, m.name), t && h('small', { style: { '--c': t.couleur } }, `${t.icone} ${t.nom}`)),
-    h('span', { class: 'score' }, h('b', {}, nb(m.score)), h('small', {}, m.score || state.phase !== 'lobby' ? `${rang(m.rank)} sur ${m.players}` : 'points')),
+    h('span', { class: 'score' }, h('b', {}, nb(m.score)), h('small', {}, !secret && state.phase !== 'lobby' ? `${rang(m.rank)} sur ${m.players}` : 'points')),
   );
 }
 

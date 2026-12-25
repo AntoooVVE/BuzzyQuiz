@@ -175,7 +175,7 @@ const VIEWS = {
   question(s) {
     const q = s.question;
     if (q.kind === 'choice') return [heading(s), h('h1', { class: 'ask top' }, q.text), answers(q)];
-    if (q.kind === 'number') return [heading(s), h('section', { class: 'center' }, h('h1', { class: 'ask' }, q.text), h('p', { class: 'sub' }, `Réponds sur ton téléphone${q.unit ? `, en ${q.unit}` : ''}.`))];
+    if (q.kind === 'number') return [heading(s), h('section', { class: 'center' }, h('h1', { class: 'ask' }, q.text), h('p', { class: 'sub' }, `Réponds sur ton téléphone${['mètres', 'km'].includes(q.unit) ? `, en ${q.unit}` : ''}.`))];
     return [heading(s), h('section', { class: 'center' },
       q.type === 'celebrite' ? photo(q, true) : q.type === 'emojis' ? h('p', { class: 'emojis' }, q.emojis) : record(q),
       h('h2', {}, q.text), q.speed && h('p', { class: 'sub' }, SPEED[q.speed]))];

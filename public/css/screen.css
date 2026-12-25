@@ -23,7 +23,7 @@ h1 { font-size: 8vh; }
 
 /* Accueil */
 .s-lobby { flex-direction: row !important; gap: 6vh; }
-.invite { flex: none; width: 62vh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 2vh; }
+.invite { flex: none; width: min(62vh, 44vw); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 2vh; }
 .invite h1 { color: var(--or); font-size: 9.5vh; }
 .invite p { font-size: 3.2vh; font-weight: 600; }
 .invite strong { font: 400 4vh/1.1 var(--titre); overflow-wrap: anywhere; }
@@ -69,11 +69,11 @@ h1 { font-size: 8vh; }
 .champion { display: flex; align-items: center; justify-content: center; gap: 1.6vh; font-size: 4.2vh; font-weight: 600; animation: pop .6s .25s backwards cubic-bezier(.2, 1.5, .4, 1); }
 .champion span { font-size: 7vh; line-height: 1; } .champion b { font: 400 5.6vh/1 var(--titre); } .champion em { font: 400 5vh/1 var(--titre); color: var(--or); }
 .info { font-size: 3.4vh; font-weight: 500; max-width: 40em; text-align: center; }
-.emojis { font-size: 27vh; line-height: 1.15; letter-spacing: .04em; }
+.emojis { font-size: min(27vh, 14vw); line-height: 1.15; letter-spacing: .04em; }
 .emojis.small { font-size: 16vh; }
 .center h2 { font-size: 6.4vh; }
 .answer { font-size: 12vh; color: var(--or); animation: pop .6s cubic-bezier(.2, 1.5, .4, 1); }
-.center > div { display: flex; flex-direction: column; align-items: center; gap: 3vh; }
+.center > div:not([class]) { display: flex; flex-direction: column; align-items: center; gap: 3vh; }
 
 .photo { height: 58vh; aspect-ratio: 4 / 5; overflow: hidden; border-radius: 2vh; border: 1vh solid var(--neige); background: #16453a; }
 .photo img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; display: block; }
@@ -84,10 +84,10 @@ figcaption { font-size: 2vh; margin-top: 1.2vh; max-width: 54vh; }
 
 .vinyl { width: 40vh; height: 40vh; border-radius: 50%; display: grid; place-items: center; background: repeating-radial-gradient(circle, #10100f 0 .5vh, #2a2927 .5vh .8vh); animation: spin var(--t) linear infinite; position: relative; }
 .vinyl::before { content: ''; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(#fff0 0 8%, #fff3 12%, #fff0 16% 58%, #fff3 62%, #fff0 66%); }
-.vinyl i { width: 14vh; height: 14vh; border-radius: 50%; background: radial-gradient(circle, var(--neige) 0 8%, #0000 9%), conic-gradient(var(--velours) 0 25%, var(--or) 0 50%, var(--velours) 0 75%, var(--or) 0); }
+.vinyl i { position: absolute; inset: 0; margin: auto; width: 14vh; height: 14vh; border-radius: 50%; background: radial-gradient(circle, var(--neige) 0 8%, #0000 9%), conic-gradient(var(--velours) 0 25%, var(--or) 0 50%, var(--velours) 0 75%, var(--or) 0); }
 .s-reveal .vinyl { width: 26vh; height: 26vh; } .s-reveal .vinyl i { width: 9vh; height: 9vh; }
 
-.closest { display: grid; gap: 1vh; min-width: 100vh; }
+.closest { display: grid; gap: 1vh; width: min(100%, 100vh); }
 .closest li { display: flex; align-items: center; gap: 2vh; padding: 1vh 2.5vh; border-radius: 1.4vh; background: var(--aiguille); font-size: 3.8vh; font-weight: 700; animation: pop .5s calc(var(--i) * .15s + .3s) backwards; }
 .closest i { font: 400 4vh/1 var(--titre); color: var(--or); width: 2.4em; text-align: left; } .closest b { flex: 1; text-align: left; } .closest em { color: var(--or); font-style: normal; }
 
@@ -123,7 +123,7 @@ figcaption { font-size: 2vh; margin-top: 1.2vh; max-width: 54vh; }
 .spot h1 { font-size: 17vh; animation: pop .6s .6s backwards cubic-bezier(.2, 1.5, .4, 1); } .spot em { font: 400 7vh/1 var(--titre); color: var(--or); animation: pop .5s 1s backwards; }
 
 /* Podium */
-.podium { flex: 1; display: grid; grid-template-columns: repeat(3, 44vh); justify-content: center; align-items: end; gap: 3vh; min-height: 0; }
+.podium { flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 44vh)); justify-content: center; align-items: end; gap: 3vh; min-height: 0; }
 .gift { text-align: center; }
 .gift .face, .gift h2, .gift p { opacity: 0; transform: translateY(8vh); transition: opacity .3s, transform .6s cubic-bezier(.2, 1.6, .4, 1); display: block; }
 .gift .face { font-size: 13vh; line-height: 1.15; } .gift h2 { font-size: 5.6vh; } .gift p { font-size: 3.4vh; font-weight: 700; margin-bottom: 1.5vh; }

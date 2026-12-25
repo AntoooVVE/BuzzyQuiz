@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: quiz-de-noel
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: ADMIN_CODE
+        sync: false # demandé par Render à la création
+      - key: NODE_VERSION
+        value: "22"
