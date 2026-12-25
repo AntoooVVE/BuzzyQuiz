@@ -7,6 +7,7 @@ import QRCode from 'qrcode';
 import { Server } from 'socket.io';
 import { createAuth } from './auth.js';
 import { ROOT, loadContent } from './content.js';
+import { Essai } from './essai.js';
 import { Game } from './game.js';
 import { Media } from './media.js';
 import { attachSockets } from './sockets.js';
@@ -19,8 +20,10 @@ const { content, problems } = loadContent();
 problems.forEach((p) => console.warn(`Question ignorée : ${p}`));
 
 let broadcast = () => {};
-const media = new Media(content, { onChange: () => broadcast(), ...(TEST && { dir: process.env.QUIZ_CACHE }) });
+let broadcastEssai = () => {};
+const media = new Media(content, { onChange: () => { broadcast(); broadcastEssai(); }, ...(TEST && { dir: process.env.QUIZ_CACHE }) });
 const game = new Game({ content, media, onChange: () => broadcast(), timeScale: Number(process.env.TIME_SCALE) || 1 });
+const essai = new Essai({ content, media, onChange: () => broadcastEssai(), timeScale: Number(process.env.TIME_SCALE) || 1 });
 
 const app = express();
 app.set('trust proxy', 1);
@@ -28,7 +31,10 @@ app.disable('x-powered-by');
 const server = http.createServer(app);
 // Battement de cœur rapproché : un téléphone en veille est repéré en une quinzaine de secondes.
 const io = new Server(server, { pingInterval: 8000, pingTimeout: 8000, maxHttpBufferSize: 1e5 });
-broadcast = attachSockets(io, { game, media, auth });
+broadcast = attachSockets(io.of('/'), { game, media, auth });
+// Sur ce PC, la page de test s'ouvre sans code : elle ne touche jamais à la vraie partie.
+const open = { check: () => ({ ok: true }) };
+broadcastEssai = attachSockets(io.of('/essai'), { game: essai, media, auth: process.env.RENDER || TEST ? auth : open, essai: true });
 
 // --- Pages ---
 const pub = path.join(ROOT, 'public');
@@ -36,6 +42,7 @@ const page = (file) => (req, res) => res.sendFile(file, { root: pub, headers: { 
 app.get('/', page('index.html'));
 app.get('/ecran', page('ecran.html'));
 app.get('/admin', page('admin.html'));
+app.get('/test', page('test.html'));
 const fonts = { immutable: true, maxAge: '30d' };
 app.use('/fonts', express.static(path.join(ROOT, 'node_modules/@fontsource-variable/anybody/files'), fonts));
 app.use('/fonts', express.static(path.join(ROOT, 'node_modules/@fontsource-variable/figtree/files'), fonts));
@@ -109,6 +116,7 @@ server.listen(PORT, () => {
   if (!process.env.RENDER) {
     console.log(`  Écran :      http://localhost:${port}/ecran`);
     console.log(`  Admin :      http://localhost:${port}/admin`);
+    console.log(`  Test des jeux : http://localhost:${port}/test`);
     console.log(`  Téléphones : http://${lanAddress() ?? 'localhost'}:${port}`);
   }
   if (auth.generated) console.log(`  Code admin provisoire : ${auth.secret} (à définir avec ADMIN_CODE)`);

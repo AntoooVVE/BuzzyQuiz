@@ -1,7 +1,9 @@
 // Grand écran : affichage, sons et animations. Aucune décision de jeu ici.
-import { $, colorOf, connect, h, keepAwake, nb, points, rang, shape, timeLeft } from './common.js';
+import { $, ESSAI, colorOf, connect, h, keepAwake, nb, points, rang, shape, timeLeft } from './common.js';
 import { crystal } from './crystal.js';
-import { fadeOut, instant, local, preload, spectrum, syncMusic } from './music.js';
+import { focusLayers, softPhoto } from './defocus.js';
+import { fadeOut, glideTo, instant, local, preload, spectrum, syncMusic } from './music.js';
+import { played, speedAt } from './progression.js';
 import { beat, bed, play, setBedRate, unlock } from './sounds.js';
 import { createConfetti, createWorld } from './world.js';
 
@@ -11,6 +13,7 @@ const overlay = $('#overlay');
 const world = createWorld(() => Math.max(spectrum().energy, beat()));
 const confetti = createConfetti();
 let state = null; let shown = null; let fx = null; let started = false; let joinInfo = null; let lastSecond = null;
+let lastPart = 0; // flou et zoom au moment où la question s'arrête
 let timers = []; let swapTimer = null; let clip = null;
 const later = (ms, fn) => timers.push(setTimeout(fn, ms));
 
@@ -33,7 +36,7 @@ setInterval(() => fetch('/healthz').catch(() => {}), 4 * 60 * 1000);
 
 $('#go').addEventListener('click', async () => {
   await unlock();
-  document.documentElement.requestFullscreen?.().catch(() => {});
+  if (!ESSAI) document.documentElement.requestFullscreen?.().catch(() => {});
   keepAwake();
   started = true;
   world.pulse(1);
@@ -65,8 +68,14 @@ function tick() {
     }
   } else lastSecond = null;
   if (c && state.phase === 'question') {
-    const blur = $('.photo.live img');
-    if (blur) blur.style.filter = `blur(${(7 * part ** 1.25).toFixed(2)}vh) saturate(${1 + part})`;
+    lastPart = part;
+    $('.photo.live canvas')?.paint(part);
+    if (state.question.speed > 0 && state.question.speed !== 1 && started) {
+      const speed = speedAt(state.question.speed, part);
+      glideTo(speed);
+      const rate = $('.rate');
+      if (rate) rate.textContent = `×${speed.toFixed(2).replace('.', ',')}`;
+    }
     // Recul régulier à l'œil : l'échelle décroît de façon exponentielle.
     if (state.question.kind === 'sing' && started) singing();
     const zoom = $('.lens.live img');
@@ -218,9 +227,10 @@ function music(s) {
     return;
   }
   const live = s.phase === 'question';
-  const at = live && s.clock ? ((s.clock.total - timeLeft(s.clock)) / 1000) * q.speed : 0;
+  const part = live && s.clock ? timeLeft(s.clock) / s.clock.total : 0;
+  const at = live && s.clock ? (s.clock.total / 1000) * played(q.speed, part) : 0;
   if (clip?.on) { if (s.paused) clip.el.pause(); else clip.el.play().catch(() => {}); }
-  syncMusic({ token: q.media, playing: !s.paused && !s.buzz && !clip?.on, speed: live ? q.speed : 1, natural: !live, at });
+  syncMusic({ token: q.media, playing: !s.paused && !s.buzz && !clip?.on, speed: live ? speedAt(q.speed, part) : 1, natural: !live, at });
 }
 
 /** Commence à charger le clip pendant que l'on cherche. */
@@ -261,7 +271,8 @@ function clipView(r) {
 }
 
 // ---------- Petits composants ----------
-const SPEED = { 1: 'Vitesse normale', 0.5: 'Au ralenti', 0.6: 'Version ronchon', 1.7: 'Version écureuil', 2: 'En accéléré' };
+const SPEED = { 1: 'Vitesse normale', 0.5: 'De plus en plus vite', 2: 'De moins en moins vite' };
+const pace = (q) => h('p', { class: 'speed' }, SPEED[q.speed], q.speed !== 1 && h('b', { class: 'rate' }));
 
 /** Titre cinétique : chaque mot surgit et s'élargit. */
 function kin(text, cls = '', tag = 'h1') {
@@ -283,13 +294,24 @@ const answers = (q, r) => h('ol', { class: `opts n${q.options.length} ${r ? 'don
 }));
 
 function photo(q, live) {
-  const img = h('img', { alt: '' });
-  local(q.media).then((u) => { img.src = u; });
-  return h('div', { class: `photo ${live ? 'live' : ''}` }, img);
+  const from = live ? 1 : lastPart;
+  const pic = softPhoto(q.media, from);
+  // Réponse trouvée avant la fin : la mise au point se termine en douceur au lieu de sauter.
+  if (!live && from > 0) settle((x) => pic.paint(from * x));
+  return h('div', { class: `photo ${live ? 'live' : ''}` }, pic);
+}
+function settle(draw, ms = 1100) {
+  const start = performance.now();
+  (function frame(now) {
+    const t = Math.min(1, Math.max(0, now - start) / ms);
+    draw((1 - t) ** 3);
+    if (t < 1) requestAnimationFrame(frame);
+  }(start));
 }
 function lens(q, live) {
   const img = h('img', { alt: '', style: { 'object-position': q.focus ?? '50% 50%', 'transform-origin': q.focus ?? '50% 50%' } });
   local(q.media).then((u) => { img.src = u; });
+  if (!live && lastPart > 0) { const from = lastPart; settle((x) => { img.style.transform = `scale(${11 ** (from * x)})`; }); }
   return h('div', { class: `lens ${live ? 'live' : ''}` }, img);
 }
 
@@ -314,6 +336,7 @@ const VIEWS = {
   ready(s) {
     const q = s.question;
     if (s.actor) return [heading(s), h('section', { class: 'center' }, roulette(s), h('p', { class: 'sub' }, q.type === 'mime' ? 'Regarde ton téléphone : un mot secret t\'attend. Viens devant tout le monde !' : `Prends le micro ! ${q.song.titre}, ${q.song.artiste}`))];
+    if (q.type === 'celebrite') focusLayers(q.media);
     if (q.kind === 'tap') return [heading(s), h('section', { class: 'center' }, h('span', { class: 'icon' }, q.sled), kin(q.text, 'ask'), h('p', { class: 'sub' }, 'Tape sur ton téléphone le plus vite possible !')), h('div', { class: 'count' })];
     return [heading(s), h('section', { class: 'center' }, kin(q.text, 'ask'), q.kind === 'buzzer' && h('p', { class: 'sub' }, q.speed ? `${SPEED[q.speed]}. Pouce sur le buzzer !` : 'Pouce sur le buzzer !'))];
   },
@@ -324,11 +347,11 @@ const VIEWS = {
     if (q.kind === 'tap') { play('go'); return [heading(s), kin(q.text, 'ask small', 'h2'), track(s)]; }
     if (q.people) return [heading(s), kin(q.text, 'ask top'), h('ul', { class: 'faces' }, q.people.map((p, i) => h('li', { style: { '--h': hue(p.pid), '--i': i } }, h('span', {}, p.avatar), h('b', {}, p.name))))];
     const beside = { mime: () => h('div', { class: 'mimer' }, h('span', {}, s.actor?.avatar ?? '🤹'), h('b', {}, s.actor?.name ?? '')), quizson: () => crystal(), emojis: () => emojis(q.emojis), celebrite: () => photo(q, true) }[q.type];
-    if (beside) return [heading(s), h('section', { class: `duo d-${q.type}` }, h('div', { class: 'show' }, beside()), h('div', { class: 'pick' }, kin(q.type === 'mime' ? 'Que mime-t-on ?' : q.text, 'ask small', 'h2'), q.speed && q.speed !== 1 && h('p', { class: 'speed' }, SPEED[q.speed]), answers(q)))];
+    if (beside) return [heading(s), h('section', { class: `duo d-${q.type}` }, h('div', { class: 'show' }, beside()), h('div', { class: 'pick' }, kin(q.type === 'mime' ? 'Que mime-t-on ?' : q.text, 'ask small', 'h2'), q.speed && q.speed !== 1 && pace(q), answers(q)))];
     if (q.kind === 'choice') return [heading(s), kin(q.text, 'ask top'), answers(q)];
     if (q.kind === 'number') return [heading(s), h('section', { class: 'center' }, kin(q.text, 'ask'), h('p', { class: 'sub' }, `Réponds sur ton téléphone${['mètres', 'km'].includes(q.unit) ? `, en ${q.unit}` : ''}.`))];
     const visual = { zoom: () => lens(q, true), blindtest: () => crystal() }[q.type]();
-    return [heading(s), h('section', { class: `center v-${q.type}` }, visual, q.type !== 'blindtest' && kin(q.text, 'ask small', 'h2'), q.speed && h('p', { class: 'speed' }, SPEED[q.speed]))];
+    return [heading(s), h('section', { class: `center v-${q.type}` }, visual, q.type !== 'blindtest' && kin(q.text, 'ask small', 'h2'), q.speed && pace(q))];
   },
 
   reveal(s) {

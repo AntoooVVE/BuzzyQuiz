@@ -1,13 +1,14 @@
 // Télécommande du joueur.
-import { $, colorOf, connect, h, keepAwake, nb, points, rang, shape, timeLeft } from './common.js';
+import { $, ESSAI, colorOf, connect, h, keepAwake, nb, points, rang, shape, timeLeft } from './common.js';
 import { play, tapSound, unlock } from './sounds.js';
 
 addEventListener('pointerdown', () => { unlock().catch(() => {}); }, { once: true });
 
 const AVATARS = ['🎅', '🤶', '🧝', '🦌', '⛄', '🎄', '🎁', '🔔', '⭐', '🍪', '🦊', '🐧', '🐻', '🦉', '🐿️', '🐰', '❄️', '🕯️', '🧦', '🧣', '🍫', '🍊', '🛷', '🐺'];
+const PREFIX = ESSAI ? 'essai' : 'quiz';
 const store = {
-  get(k) { try { return localStorage.getItem(`quiz-${k}`); } catch { return null; } },
-  set(k, v) { try { localStorage.setItem(`quiz-${k}`, v); } catch { /* navigation privée */ } },
+  get(k) { try { return localStorage.getItem(`${PREFIX}-${k}`); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(`${PREFIX}-${k}`, v); } catch { /* navigation privée */ } },
 };
 const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
 let id = store.get('id');

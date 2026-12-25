@@ -11,7 +11,7 @@
   "scripts": {
     "start": "node server/index.js",
     "verifier": "node scripts/verifier-questions.js",
-    "test": "node --test test/solo.test.js test/equipes.test.js test/soiree.test.js test/melange.test.js test/fete.test.js"
+    "test": "node --test test/solo.test.js test/equipes.test.js test/soiree.test.js test/melange.test.js test/fete.test.js test/essai.test.js"
   },
   "dependencies": {
     "@fontsource-variable/anybody": "^5.3.1",

@@ -5,7 +5,8 @@ import { adminView, playerView, screenView } from './views.js';
 export const REACTIONS = ['😂', '👏', '🔥', '😱', '❤️'];
 const SNOW_PHASES = new Set(['lobby', 'intro', 'reveal', 'board', 'roundwin', 'podium']);
 
-export function attachSockets(io, { game, media, auth }) {
+/** Branche une partie sur un espace réseau : la vraie sur « / », l'essai sur « /essai ». */
+export function attachSockets(io, { game, media, auth, essai = false }) {
   const bootId = randomUUID();
   let queued = false;
 
@@ -15,7 +16,7 @@ export function attachSockets(io, { game, media, auth }) {
     else if (role === 'admin') socket.emit('state', adminView(game, { bootId, screens: count('screen'), media: mediaStatus() }));
     else socket.emit('state', playerView(game, playerId));
   };
-  const count = (role) => [...io.sockets.sockets.values()].filter((s) => s.data.role === role).length;
+  const count = (role) => [...io.sockets.values()].filter((s) => s.data.role === role).length;
   const mediaStatus = () => {
     const all = media.items;
     return { total: all.length, ready: all.filter((m) => m.status === 'ready').length, failed: all.filter((m) => m.status === 'error').length };
@@ -27,14 +28,14 @@ export function attachSockets(io, { game, media, auth }) {
     queued = true;
     setImmediate(() => {
       queued = false;
-      for (const s of io.sockets.sockets.values()) {
+      for (const s of io.sockets.values()) {
         try { send(s); } catch (e) { console.error('Envoi impossible', e); }
       }
     });
   };
 
   const toScreens = (event, data) => {
-    for (const s of io.sockets.sockets.values()) if (s.data.role === 'screen') s.volatile.emit(event, data);
+    for (const s of io.sockets.values()) if (s.data.role === 'screen') s.volatile.emit(event, data);
   };
   let racing = false;
   const race = () => {
@@ -129,13 +130,21 @@ export function attachSockets(io, { game, media, auth }) {
     admin('admin:kick', ({ pid }) => {
       const p = game.kick(pid);
       if (p) for (const id of p.sockets) {
-        const s = io.sockets.sockets.get(id);
+        const s = io.sockets.get(id);
         if (s) { s.data.playerId = null; s.emit('kicked'); }
       }
     });
     admin('admin:newGame', (d) => { game.newGame({ removePlayers: !!d.removePlayers }); });
     admin('admin:restore', ({ players }) => game.restore(players));
+    if (essai) {
+      admin('admin:essai', (d) => game.launch(d));
+      admin('admin:robotBuzz', () => { game.robotBuzz(); });
+    }
   });
 
+  if (essai) {
+    game.watched = () => count('admin') > 0;
+    game.onRace = race;
+  }
   return broadcast;
 }

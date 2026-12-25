@@ -12,7 +12,7 @@ export const ROUNDS = {
   },
   blindtest: {
     nom: 'Blindtest', icone: '🎵', kind: 'buzzer', source: 'musiques', duree: 30, lecture: 4,
-    regle: 'Buzze dès que tu reconnais le morceau et réponds à voix haute. Vitesse normale, puis au ralenti, puis en accéléré !',
+    regle: 'Buzze dès que tu reconnais le morceau et réponds à voix haute. Parti au ralenti ou en accéléré, il revient peu à peu à la vitesse normale.',
   },
   quidenous: {
     nom: 'Qui de nous ?', icone: '👀', kind: 'choice', source: 'quidenous', duree: 20, lecture: 4, poll: true,
@@ -86,6 +86,7 @@ export const TEAMS = [
 ];
 
 export const WAGERS = [0, 10, 25, 50];
+/** Vitesse de départ des musiques ; elle glisse ensuite jusqu'à la vitesse normale. */
 export const SPEEDS = [1, 0.5, 2];
 
 /** Part du temps écoulé, entre 0 (tout de suite) et 1 (dernière seconde). */

@@ -7,6 +7,7 @@ Quiz façon buzzer : chaque joueur répond sur son téléphone, le vidéoproject
 | `/ecran` | PC du vidéoprojecteur. Cliquer sur « Démarrer » pour activer le son. |
 | `/` | Téléphones des joueurs (QR code affiché sur l'écran). |
 | `/admin` | Animateur, avec le code `ADMIN_CODE`. |
+| `/test` | Essayer chaque mini-jeu seul, contre des robots, et noter ses remarques. Partie séparée : la vraie n'est jamais touchée. Sans code sur le PC, avec `ADMIN_CODE` en ligne. |
 
 ## Mettre en ligne sur Render (gratuit)
 
@@ -53,7 +54,7 @@ Par défaut, le jeu enchaîne seul après chaque réponse. La case « Enchaîner
 | 🐑 Tous pareils ? | Il faut choisir comme la majorité. |
 | 🛷 Traîneau turbo | Taper le plus vite possible pendant 10 secondes. |
 | 🤹 Mime mystère | Un joueur mime le mot reçu sur son téléphone, les autres choisissent parmi quatre réponses. |
-| 🎧 C'est quoi, ce tube ? | Reconnaître une chanson, parfois ralentie ou accélérée. |
+| 🎧 C'est quoi, ce tube ? | Reconnaître une chanson, qui démarre parfois au ralenti ou en accéléré puis glisse vers la vitesse normale. |
 | 🎵 Blindtest, 🔎 Zoom mystère | Au buzzer, réponse à voix haute. |
 | 🕵️ Emojis, 📸 Célébrité floue, 🧠 Question insolite | Quatre choix. |
 

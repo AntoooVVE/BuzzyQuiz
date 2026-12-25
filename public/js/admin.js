@@ -112,7 +112,7 @@ function live(s) {
     s.actor && h('p', {}, `Sur scène : ${s.actor.avatar} ${s.actor.name}`),
     q.answer && h('p', { class: 'answer' }, h('small', {}, q.kind === 'sing' ? 'Chanson' : 'Bonne réponse'), q.answer, q.detail && `, ${q.detail}`),
     q.info && h('p', { class: 'info' }, q.info),
-    q.speed && h('p', {}, `Vitesse : ${nbx(q.speed)}×`),
+    q.speed && h('p', {}, q.speed === 1 ? 'Vitesse normale' : `Départ à ${nbx(q.speed)}×, puis retour progressif à la vitesse normale`),
     q.options && h('ul', { class: 'opts' }, q.options.map((o, i) => h('li', { class: i === q.correct ? 'yes' : '' }, o))),
     !['buzzer', 'tap'].includes(q.kind) && ['question', 'reveal'].includes(s.phase) && h('details', { open: s.phase === 'reveal' }, h('summary', {}, `Réponses reçues : ${s.players.filter((p) => p.answered).length} sur ${s.players.length}`),
       h('ul', { class: 'given' }, s.players.filter((p) => p.answered).map((p) => h('li', {}, `${p.avatar} ${p.name} : ${p.answer}`, s.phase === 'reveal' && h('b', {}, points(p.delta)))))),

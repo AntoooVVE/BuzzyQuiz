@@ -414,7 +414,7 @@ export class Game {
       const near = others.filter((x) => (x.categorie === 'Noël') === (src.categorie === 'Noël'));
       const who = src.categorie !== 'Dessins animés' && randomInt(2) === 0;
       q.text = who ? 'Qui chante ?' : 'Quel est ce titre ?';
-      q.speed = [1, 1, 0.6, 1.7][randomInt(4)];
+      q.speed = SPEEDS[randomInt(SPEEDS.length)];
       q.media = src.token;
       if (who) among(src.artiste, near.filter((x) => x.categorie !== 'Dessins animés').map((x) => x.artiste)); else among(src.titre, near.map((x) => x.titre));
       q.secret = { ...q.secret, answer: src.titre, detail: src.artiste };

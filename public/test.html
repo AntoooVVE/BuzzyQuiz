@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Test des mini-jeux</title>
+  <link rel="icon" href="/icone.svg">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/test.css">
+</head>
+<body>
+  <p id="link" role="status" hidden>Connexion perdue, reconnexion en cours…</p>
+  <form id="login" hidden>
+    <h1>Test des mini-jeux</h1>
+    <label for="code">Code admin</label>
+    <input id="code" type="password" autocomplete="current-password" required>
+    <p class="error" role="alert"></p>
+    <button class="gold">Entrer</button>
+  </form>
+  <div id="app" hidden>
+    <nav aria-label="Mini-jeux">
+      <h1>Test des mini-jeux</h1>
+      <div id="games"></div>
+    </nav>
+    <main>
+      <div class="frame"><iframe id="screen" title="Grand écran" allow="autoplay; fullscreen"></iframe></div>
+      <div id="controls"></div>
+      <div id="info"></div>
+      <section class="notes">
+        <label for="note" id="noteLabel">Mes remarques</label>
+        <textarea id="note" rows="3" placeholder="Trop long, trop facile, son trop fort…"></textarea>
+        <button type="button" id="copy">Copier toutes mes remarques</button>
+      </section>
+    </main>
+    <aside>
+      <iframe id="phone" title="Ton téléphone"></iframe>
+      <p id="real"></p>
+    </aside>
+  </div>
+  <p id="toast" role="status" hidden></p>
+  <script type="module" src="/js/test.js"></script>
+</body>
+</html>

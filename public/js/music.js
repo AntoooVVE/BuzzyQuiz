@@ -78,6 +78,11 @@ function apply(el, speed, natural) {
   el.defaultPlaybackRate = speed;
 }
 
+/** Fait glisser la vitesse pendant la lecture ; un écart de 0,2 % ne s'entend pas. */
+export function glideTo(speed) {
+  if (audio && Math.abs(audio.playbackRate - speed) > (speed === 1 ? 0 : speed * 0.002)) apply(audio, speed, false);
+}
+
 function stop(now = false) {
   if (!audio) return;
   const el = audio;

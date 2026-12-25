@@ -43,9 +43,12 @@ export function shape(i) {
 /** Vrai = vert (1), faux = rouge (0) ; sinon l'ordre des couleurs. */
 export const colorOf = (type, i) => (type === 'vraifaux' ? 1 - i : i);
 
+/** La page de test et ses deux aperçus parlent à une partie séparée de la vraie. */
+export const ESSAI = location.pathname === '/test' || new URLSearchParams(location.search).has('essai');
+
 /** Connexion qui se rétablit seule, y compris au réveil du téléphone. */
 export function connect({ hello, onState, onLink = () => {} }) {
-  const socket = io({ reconnectionDelay: 400, reconnectionDelayMax: 2500, timeout: 8000 });
+  const socket = io(ESSAI ? '/essai' : '/', { reconnectionDelay: 400, reconnectionDelayMax: 2500, timeout: 8000 });
   socket.on('connect', () => { hello(socket); onLink(true); });
   socket.on('disconnect', (reason) => {
     onLink(false);
