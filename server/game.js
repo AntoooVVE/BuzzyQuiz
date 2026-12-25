@@ -4,7 +4,7 @@ import { randomBytes, randomInt } from 'node:crypto';
 import { songSeconds } from '../public/js/chant.js';
 import { cupsAt } from '../public/js/progression.js';
 import { draw, shuffle } from './content.js';
-import { AUTO, DEFAULT_THEMES, EXPLAIN, LETTERS, MIX, MIX_NAMES, MIX_ROUND, ONE_ROUND, REVEAL, ROUNDS, RYTHMES, SPEEDS, TEAMS, WAGERS, answerPoints, rankPoints, streakBonus, swapsFor } from './rounds.js';
+import { AUTO, DEFAULT_THEMES, EXPLAIN, GUIDE, LETTERS, MIX, MIX_NAMES, MIX_ROUND, ONE_ROUND, REVEAL, ROUNDS, RYTHMES, SPEEDS, TEAMS, WAGERS, answerPoints, rankPoints, streakBonus, swapsFor } from './rounds.js';
 
 const uid = () => randomBytes(6).toString('hex');
 const GRACE_MS = 5000; // un téléphone coupé depuis moins de 5 s est encore attendu
@@ -251,6 +251,7 @@ export class Game {
   }
 
   autoDelay() {
+    if (this.showsGuide()) return this.pace * GUIDE;
     return this.pace * ((this.phase === 'reveal' && REVEAL[this.question.type]) || AUTO[this.phase]);
   }
 
@@ -360,12 +361,9 @@ export class Game {
       if (!list.length) return;
       const def = mixed ? { ...MIX_ROUND, nom: rounds.length === 1 ? ONE_ROUND : r === rounds.length - 1 ? 'La grande finale' : MIX_NAMES[r % MIX_NAMES.length] } : ROUNDS[type];
       const music = list.filter((x) => x.type === 'blindtest');
-      // Une question en or pour quinze questions environ.
-      const gold = mixed ? shuffle(list.filter((x) => x.type !== 'finale').slice(2)).slice(0, Math.max(1, Math.round(count / 15))) : [];
       list.forEach((x, i) => {
         const speed = SPEEDS[Math.min(2, Math.floor((music.indexOf(x) * 3) / Math.max(3, music.length)))];
         const q = this.makeQuestion(x.type, ROUNDS[x.type], x.src, i, list.length, round, speed);
-        if (gold.includes(x)) Object.assign(q, { gold: true, mult: 2 });
         Object.assign(q, { roundName: def.nom, roundIcon: def.icone, roundRule: def.regle, mixed });
         plan.push(q);
       });
@@ -414,7 +412,7 @@ export class Game {
       q.options = shuffle([good, ...shuffle([...new Set(all)].filter((x) => x !== good)).slice(0, 3)]);
       q.secret = { ...q.secret, correct: q.options.indexOf(good), answer: good };
     };
-    if (['qcm', 'culture', 'finale'].includes(type)) {
+    if (['qcm', 'culture', 'difficile', 'finale'].includes(type)) {
       q.options = shuffle([src.bonne, ...src.mauvaises]);
       q.secret = { correct: q.options.indexOf(src.bonne), answer: src.bonne };
     } else if (type === 'vraifaux') {
@@ -508,6 +506,11 @@ export class Game {
     this.rules = wanted;
     this.rule = -1;
     return this.nextRule();
+  }
+
+  /** La toute première présentation d'une partie mélangée explique le jeu et les points. */
+  showsGuide() {
+    return this.phase === 'intro' && !this.told && !!this.question?.mixed;
   }
 
   /** Une manche à thème unique donne déjà sa règle dans sa présentation. */

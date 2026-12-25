@@ -46,6 +46,12 @@ export const ROUNDS = {
     consigne: 'Lis bien, puis choisis parmi quatre réponses.',
     etapes: [['👀', 'Lis la question sur l\'écran'], ['📱', 'Choisis parmi quatre réponses']],
   },
+  difficile: {
+    nom: 'Question difficile', icone: '🔥', kind: 'choice', source: 'difficiles', lecture: 7, mult: 2,
+    regle: 'Des questions corsées, et les points comptent double ! Une erreur ne coûte pas plus cher que d\'habitude.',
+    consigne: 'Difficile, mais les points comptent double !',
+    etapes: [['🔥', 'Une question plus difficile que les autres'], ['✌️', 'Bonne réponse : tes points sont doublés']],
+  },
   vraifaux: {
     nom: 'Vrai ou faux', icone: '🤔', kind: 'choice', source: 'vraifaux', lecture: 6,
     regle: 'On te dit quelque chose d\'étonnant. À toi de décider : vrai ou faux ? Une erreur trop rapide coûte plus cher : de 300 à 100 points.',
@@ -59,7 +65,7 @@ export const ROUNDS = {
     etapes: [['👀', 'Lis la question sur l\'écran'], ['🎯', 'Écris un nombre : le plus proche gagne']],
   },
   gobelets: {
-    nom: 'Le jeu des gobelets', icone: '🥤', kind: 'choice', source: 'gobelets', lecture: 11,
+    nom: 'Le jeu des gobelets', icone: '🥤', kind: 'choice', source: 'gobelets', lecture: 8,
     regle: 'Un cadeau est caché sous un gobelet, puis les gobelets se mélangent. Ne le quitte pas des yeux !',
     consigne: 'Ne le quitte pas des yeux !',
     etapes: [['🎁', 'Repère le gobelet qui cache le cadeau'], ['👀', 'Suis-le des yeux, puis choisis le bon']],
@@ -91,7 +97,7 @@ export const ROUNDS = {
 };
 
 /** Manche mélangée : poids de chaque thème pour 15 questions. */
-export const MIX = { quizson: 3, blindtest: 1, paroles: 1, gobelets: 1, expression: 1, plusmoins: 1, celebrite: 1, zoom: 1, turbo: 1, qcm: 1, vraifaux: 1, proche: 1, culture: 1 };
+export const MIX = { quizson: 3, blindtest: 1, paroles: 1, gobelets: 1, expression: 1, plusmoins: 1, celebrite: 1, zoom: 1, turbo: 1, qcm: 1, vraifaux: 1, proche: 1, culture: 1, difficile: 2 };
 /** Trop scolaire pour une fête : décoché au départ, l'admin peut le remettre. */
 export const DEFAULT_THEMES = Object.keys(MIX);
 export const MIX_ROUND = {
@@ -104,6 +110,8 @@ export const MIX_NAMES = ['L\'échauffement', 'Ça commence à glisser', 'La tem
 
 /** Durée des étapes où l'on regarde sans jouer, quand l'enchaînement automatique est actif. */
 export const AUTO = { intro: 8, reveal: 6, board: 5, roundwin: 7 };
+/** La page qui explique le jeu et les points, avant les règles des épreuves. */
+export const GUIDE = 15;
 /** Le clip et la fin de la chanson méritent bien plus de temps ; la musique continue ensuite pendant le classement. */
 export const REVEAL = { blindtest: 15, quizson: 15, paroles: 12 };
 /** Avant la première question, les règles de toutes les épreuves s'enchaînent : durée de chacune. */
@@ -112,7 +120,7 @@ export const EXPLAIN = 8;
 export const RYTHMES = { tranquille: 1.35, normal: 1, rapide: 0.65 };
 
 /** Nombre d'échanges des gobelets : le mélange s'accélère au fil de la partie. `at` va de 0 à 1. */
-export const swapsFor = (at) => 9 + Math.round(5 * at);
+export const swapsFor = (at) => 12 + Math.round(6 * at);
 /** Expression mystère : part du temps où toutes les lettres prévues sont sorties, et moment de l'indice. */
 export const LETTERS = { until: 0.85, shown: 0.75, hint: 0.45 };
 

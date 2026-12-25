@@ -5,7 +5,7 @@ import { focusLayers, softPhoto } from './defocus.js';
 import { glideTo, instant, local, preload, singAlong, singingAt, songOn, spectrum, syncMusic } from './music.js';
 import { songBack, songFrom, words } from './chant.js';
 import { alarm, lightning, pulse, scenery, shake, visitor } from './motion.js';
-import { cupsAt, penalty, played, speedAt, worth } from './progression.js';
+import { cupsAt, guide, penalty, played, speedAt, worth } from './progression.js';
 import { festive, ornaments } from './noel.js';
 import { beat, bed, calm, play, setBedRate, setLevels, unlock } from './sounds.js';
 import { createConfetti, createWorld } from './world.js';
@@ -142,9 +142,9 @@ function render(old) {
   s.ahead?.forEach(prepare);
   tidyClips([s.soon, s.reveal, ...(s.ahead ?? [])]);
 
-  const theme = s.phase === 'lobby' ? 'accueil' : s.phase === 'podium' ? 'finale' : ['explain', 'wager', 'ready', 'question', 'reveal'].includes(s.phase) ? (s.question?.gold ? 'gold' : s.round.type) : '';
+  const theme = s.phase === 'lobby' ? 'accueil' : s.phase === 'podium' ? 'finale' : ['explain', 'wager', 'ready', 'question', 'reveal'].includes(s.phase) ? s.round.type : '';
   document.body.dataset.theme = theme;
-  world.dim = { lobby: 0.15, intro: 0, roundwin: 0.2, podium: 0.1, board: 0.6, explain: 0.3 }[s.phase] ?? 0.55;
+  world.dim = { lobby: 0.15, intro: s.round?.guide ? 0.5 : 0, roundwin: 0.2, podium: 0.1, board: 0.6, explain: 0.3 }[s.phase] ?? 0.55;
   document.body.classList.toggle('home', s.phase === 'lobby');
 
   const key = `${s.step}-${s.phase === 'lobby' ? `${s.mode}${s.teams.length}` : ''}`;
@@ -167,7 +167,7 @@ function render(old) {
 function entrance(s, old) {
   if (s.phase === 'explain') play('whoosh');
   const fresh = ['wager', 'ready', 'question'].includes(s.phase) && !['wager', 'ready'].includes(old?.phase);
-  if (fresh) play(s.question?.gold ? 'gold' : 'whoosh');
+  if (fresh) play(s.question?.mult > 1 ? 'gold' : 'whoosh');
   if (s.phase === 'question' && s.question.kind === 'tap') play('crowd');
   // Chaque réponse tombe avec son petit coup.
   if (s.phase === 'question' && s.question.options) s.question.options.forEach((_, i) => soon(230 + i * 90, () => play('tile', i)));
@@ -404,7 +404,7 @@ function shuffleCups(box, t, sound) {
 
 /** Paroles de karaoké : chaque syllabe se remplit pendant qu'on la chante, la fin reste à trouver. */
 const lyrics = (q, end) => h('p', { class: `lyrics live ${end ? 'full' : ''} ${q.start.length > 78 ? 'long' : q.start.length > 46 ? 'mid' : ''}` },
-  words(q.start).flatMap((w) => [h('span', { class: 'word' }, w.map((x) => h('span', { class: 'syl', style: { '--p': end ? '100%' : '0%' } }, x))), ' ']), h('b', {}, end ?? '?'));
+  words(q.start).flatMap((w) => [h('span', { class: 'word' }, w.map((x) => h('span', { class: 'syl', style: { '--p': end ? '100%' : '0%' } }, x))), ' ']), h('b', {}, end ?? '\u00a0'));
 function sing(line) {
   const song = state.phase === 'reveal' ? state.reveal?.tune : state.question?.tune; // pendant un fondu, l'ancienne vue est encore là
   if (!song || state.paused) return;
@@ -446,6 +446,12 @@ const VIEWS = {
 
   intro(s) {
     world.pulse(1);
+    if (s.round.guide) {
+      const { jeu, points: rows } = guide(s.round.count);
+      return [h('section', { class: 'guide' }, kin('Comment on joue ?'),
+        h('ol', {}, jeu.map(([icon, text], i) => h('li', { style: { '--i': i } }, h('span', {}, icon), h('p', {}, text)))),
+        h('ul', {}, rows.map(([kind, icon, name, value, why], i) => h('li', { class: kind, style: { '--i': i } }, h('span', {}, icon), h('b', {}, name), h('strong', {}, value), h('p', {}, why)))))];
+    }
     return [h('section', { class: 'intro' }, s.round.total > 1 ? h('span', { class: 'giant' }, s.round.n) : h('span', { class: 'icon tree' }, '🎄'), h('div', {}, h('p', {}, `${s.round.total > 1 ? `Manche ${s.round.n} sur ${s.round.total}, ` : ''}${s.round.count} question${s.round.count > 1 ? 's' : ''}`), kin(s.round.nom), h('p', { class: 'rule' }, s.round.regle),
       s.round.mixed && h('ul', { class: 'menu' }, s.round.themes.map((t, i) => h('li', { 'data-theme': t.type, style: { '--i': i } }, `${t.icone} ${t.nom}`)))))];
   },
@@ -461,7 +467,7 @@ const VIEWS = {
     if (q.kind === 'tap') return [heading(s), h('section', { class: 'center' }, h('span', { class: 'icon' }, q.sled), kin(q.text, 'ask'), h('p', { class: 'sub' }, s.round.consigne))];
     if (q.cups) return [heading(s), kin(q.text, 'ask small', 'h2'), cups(q, 'live', q.cups.start), h('p', { class: 'sub mid' }, s.round.consigne)];
     if (q.type === 'paroles') return [heading(s), h('section', { class: 'center' }, kin(q.text, 'ask small', 'h2'), lyrics(q), h('p', { class: 'sub' }, 'Tout le monde chante !'))];
-    return [heading(s), h('section', { class: 'center' }, kin(q.text, 'ask'))];
+    return [heading(s), h('section', { class: 'center' }, q.type === 'difficile' && h('p', { class: 'double' }, '🔥 Question difficile ', h('b', {}, 'Points ×2')), kin(q.text, 'ask'))];
   },
 
   question(s) {
@@ -482,36 +488,35 @@ const VIEWS = {
   reveal(s) {
     const q = s.question; const r = s.reveal;
     if (r.winner) later(350, () => { burst(110); play(r.winner.streak || q.mult > 1 ? 'ovation' : 'applause'); }); else later(300, () => play('aww'));
-    const win = winner(s);
     const info = r.info && h('p', { class: 'info' }, r.info);
     if (q.kind === 'tap') {
       if (r.winner) later(900, () => { burst(200); play('ovation'); });
       return [heading(s), kin(r.winner ? `${r.winner.name} l'emporte !` : 'Personne n\'a couru !', 'ask small', 'h2'), track(s, r)];
     }
     if (q.type === 'blindtest' || q.type === 'quizson') {
-      return [heading(s), clipView(r), h('section', { class: 'credits' }, h('div', {}, kin(r.answer, 'answer'), h('p', { class: 'artist' }, r.detail)), win)];
+      return [heading(s), clipView(r), h('section', { class: 'credits' }, h('div', {}, kin(r.answer, 'answer'), h('p', { class: 'artist' }, r.detail)))];
     }
     if (q.cups) {
       const box = cups(q, 'open', r.correct);
       placeCups(box, 1);
       const found = cupsAt(q.cups.swaps, 1).cups.findIndex((c) => c.x === r.correct);
       later(500, () => { box.querySelectorAll('.cup')[found].style.setProperty('--lift', 1); play('star'); });
-      return [heading(s), kin('C\'était là !', 'ask small', 'h2'), box, h('div', { class: 'under' }, win)];
+      return [heading(s), kin('C\'était là !', 'ask small', 'h2'), box];
     }
-    if (q.type === 'paroles') return [heading(s), h('section', { class: 'center' }, kin(q.text, 'ask small', 'h2'), lyrics(q, r.answer), h('p', { class: 'by' }, r.detail), win)];
-    if (q.type === 'expression') return [heading(s), h('section', { class: 'center' }, tiles(r.answer), h('p', { class: 'hint on' }, r.info), win)];
-    if (q.type === 'plusmoins') return [heading(s), h('section', { class: 'center' }, kin(q.text, 'ask small', 'h2'), roll(q, r), h('p', { class: 'sub' }, `C'est ${r.correct === 0 ? 'plus' : 'moins'} que ${q.repere} !`), win)];
+    if (q.type === 'paroles') return [heading(s), h('section', { class: 'center' }, kin(q.text, 'ask small', 'h2'), lyrics(q, r.answer), h('p', { class: 'by' }, r.detail))];
+    if (q.type === 'expression') return [heading(s), h('section', { class: 'center' }, tiles(r.answer), h('p', { class: 'hint on' }, r.info))];
+    if (q.type === 'plusmoins') return [heading(s), h('section', { class: 'center' }, kin(q.text, 'ask small', 'h2'), roll(q, r), h('p', { class: 'sub' }, `C'est ${r.correct === 0 ? 'plus' : 'moins'} que ${q.repere} !`))];
     if (q.kind === 'choice' && q.type !== 'celebrite') {
       later(120, () => play('drop'));
       const list = answers(q, r);
       later(620, () => takeOver(list));
       const found = r.answered ? h('p', { class: 'found' }, `${r.good} sur ${r.answered} ${r.good > 1 ? 'ont' : 'a'} la bonne réponse`) : null;
-      return [heading(s), kin(q.text, 'ask top'), list, h('div', { class: 'under' }, win, info ?? found)];
+      return [heading(s), kin(q.text, 'ask top'), list, h('div', { class: 'under' }, info ?? found)];
     }
     if (q.kind === 'number') {
       return [heading(s), h('section', { class: 'center' }, kin(q.text, 'ask small', 'h2'), roll(q, r), info)];
     }
-    return [heading(s), h('section', { class: 'side' }, h('figure', {}, q.type === 'zoom' ? lens(q) : photo(q), h('figcaption', {}, r.credit)), h('div', {}, kin(r.answer, 'answer'), win))];
+    return [heading(s), h('section', { class: 'side' }, h('figure', {}, q.type === 'zoom' ? lens(q) : photo(q), h('figcaption', {}, r.credit)), h('div', {}, kin(r.answer, 'answer')))];
   },
 
   board(s) {
@@ -532,18 +537,6 @@ const VIEWS = {
 
   podium,
 };
-
-/** Qui a gagné la question. Là où la vitesse compte, le plus rapide a droit à son éclair et à son temps. */
-function winner({ question: q, reveal: r }) {
-  const w = r.winner;
-  // Sans gagnant, c'est la carte « Résultats » qui le dit.
-  if (!w) return null;
-  const face = h('span', { style: { '--h': hue(w.pid) } }, w.avatar);
-  const more = [h('em', {}, points(w.delta)), w.streak && h('strong', { class: 'streak' }, `🔥 ${w.streak} d'affilée`)];
-  if (w.time === undefined) return h('p', { class: 'champion' }, face, h('b', {}, w.name), ' a trouvé', more);
-  return h('div', { class: 'fastest' },
-    h('p', { class: 'champion' }, h('i', {}, '⚡'), face, h('span', { class: 'id' }, h('small', {}, q.kind === 'choice' ? 'Le plus rapide' : 'A trouvé en premier'), h('b', {}, w.name)), h('strong', { class: 'time' }, seconds(w.time)), more));
-}
 
 /** Le titre du classement raconte la partie. */
 function boardTitle(s) {
@@ -665,7 +658,7 @@ function drawCrowd(s) {
   rows.forEach((li) => li.remove());
 }
 
-/** Les gagnants : ceux qui ont trouvé, du plus rapide au plus lent, ou le trio de tête quand la question classe les joueurs. */
+/** Le gagnant de l'épreuve en grand, puis les autres : du plus rapide au plus lent, ou le trio de tête quand la question classe les joueurs. */
 function results(s) {
   if (results.step === s.step && crowd.className) return;
   results.step = s.step;
@@ -674,12 +667,20 @@ function results(s) {
   const list = s.players.filter((p) => (ranked ? p.rank <= 3 && p.delta > 0 : p.ok))
     .sort((a, b) => (ranked ? a.rank - b.rank : (a.time ?? 0) - (b.time ?? 0) || b.delta - a.delta));
   const note = (p) => (p.guess !== undefined ? (q.annee ? p.guess : exact(p.guess)) : p.time !== undefined ? seconds(p.time) : null);
-  crowd.className = `results ${list.length > 9 ? 'dense' : ''}`;
-  crowd.style.setProperty('--n', Math.max(1, list.length));
-  crowd.replaceChildren(h('h2', {}, 'Résultats'), list.length
-    ? h('ul', {}, list.map((p, i) => h('li', { class: 'ok', style: { '--h': hue(p.pid), '--i': i } }, h('span', {}, p.avatar),
-      h('b', {}, p.name, note(p) !== null && h('small', {}, ranked ? `${rang(p.rank)}, ${note(p)}` : note(p))), h('p', {}, h('strong', {}, points(p.delta))))))
-    : h('p', { class: 'nobody' }, h('span', {}, '🙈'), h('b', {}, 'Aucun gagnant'), q.kind === 'tap' ? 'Personne n\'a couru.' : q.kind === 'number' ? 'Personne n\'a répondu.' : 'Personne n\'a trouvé la bonne réponse.'));
+  const [first, ...others] = list;
+  crowd.className = `results ${others.length > 6 ? 'dense' : ''}`;
+  crowd.style.setProperty('--n', others.length);
+  if (!first) {
+    crowd.replaceChildren(h('h2', {}, 'Résultats'), h('p', { class: 'nobody' }, h('span', {}, '🙈'), h('b', {}, 'Aucun gagnant'), q.kind === 'tap' ? 'Personne n\'a couru.' : q.kind === 'number' ? 'Personne n\'a répondu.' : 'Personne n\'a trouvé la bonne réponse.'));
+  } else {
+    const title = { number: 'Le plus proche', tap: 'Le plus rapide', buzzer: 'A trouvé' }[q.kind] ?? 'Le plus rapide';
+    const streak = s.reveal.winner?.pid === first.pid && s.reveal.winner.streak;
+    crowd.replaceChildren(h('h2', {}, 'Résultats'),
+      h('div', { class: 'hero', style: { '--h': hue(first.pid) } }, h('span', {}, first.avatar, h('i', {}, '👑')),
+        h('div', {}, h('small', {}, note(first) !== null ? `${title} : ` : title, note(first) !== null && h('b', {}, note(first))), h('h3', { style: { '--len': Math.max(8, first.name.length) } }, first.name), h('strong', {}, points(first.delta)), streak && h('em', {}, `🔥 ${streak} d'affilée`))),
+      h('ul', {}, others.map((p, i) => h('li', { class: 'ok', style: { '--h': hue(p.pid), '--i': i } }, h('span', {}, p.avatar),
+        h('b', {}, p.name, note(p) !== null && h('small', {}, ranked ? `${rang(p.rank)}, ${note(p)}` : note(p))), h('p', {}, h('strong', {}, points(p.delta)))))));
+  }
   // Les points tombent un par un, avec leur pièce.
   const won = Math.min(8, list.length);
   for (let i = 0; i < won; i++) soon(700 + i * 90, () => play('coin', i));

@@ -26,8 +26,10 @@ test('50 questions variées, sans doublon, finale à la fin', () => {
     assert.equal(plan.length, 50);
     assert.equal(new Set(plan.map((q) => q.src.id)).size, 50);
     assert.deepEqual(plan.slice(-3).map((q) => q.type), ['finale', 'finale', 'finale']);
-    assert.equal(plan.filter((q) => q.gold).length, 3);
-    assert.equal(new Set(plan.map((q) => q.type)).size, 14, 'tous les jeux sortent');
+    const hard = plan.filter((q) => q.type === 'difficile');
+    assert.ok(hard.length >= 4 && hard.length <= 8, `${hard.length} questions difficiles`);
+    assert.ok(plan.every((q) => q.mult === (['difficile', 'finale'].includes(q.type) ? 2 : 1)), 'seules les difficiles et la finale comptent double');
+    assert.equal(new Set(plan.map((q) => q.type)).size, 15, 'tous les jeux sortent');
     assert.ok(plan.filter((q) => q.kind === 'buzzer').length <= 11, 'le buzzer reste minoritaire');
     for (let i = 1; i < 47; i++) assert.notEqual(plan[i].type, plan[i - 1].type, 'deux thèmes identiques à la suite');
   }
@@ -46,6 +48,9 @@ test('toutes les règles s\'enchaînent avant la première question, puis plus j
   g.join('joueur-un', { name: 'A' });
   g.settings.auto = false;
   g.start();
+  assert.equal(g.phase, 'intro');
+  assert.ok(screenView(g).round.guide && playerView(g, 'joueur-un').round.guide, 'le jeu et les points sont expliqués d\'abord, partout');
+  assert.equal(g.autoDelay(), 15);
   const seen = []; let boards = 0;
   for (let k = 0; k < 900 && g.phase !== 'podium'; k++) {
     if (g.phase === 'explain') {

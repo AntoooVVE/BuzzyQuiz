@@ -1,5 +1,405 @@
 {
   "_aide": "Niveaux : enfant, adulte ou tous. qcm/finale : 1 bonne réponse + 3 mauvaises (l'ordre est mélangé). Champ info facultatif, affiché avec la réponse. Après modification : npm run verifier Paroles : « chant » coupe les mots en syllabes avec |, et « air » donne une note par syllabe (C = do, « , » octave du dessous, « ' » du dessus, :2 = durée) ; « airFin » est la mélodie de la bonne réponse.",
+  "difficiles": [
+    {
+      "question": "Quelle est la capitale du Kazakhstan ?",
+      "bonne": "Astana",
+      "mauvaises": [
+        "Almaty",
+        "Tachkent",
+        "Bichkek"
+      ]
+    },
+    {
+      "question": "Quel pays compte le plus d'îles au monde ?",
+      "bonne": "La Suède",
+      "mauvaises": [
+        "L'Indonésie",
+        "Les Philippines",
+        "La Grèce"
+      ],
+      "info": "Plus de 200 000 îles, presque toutes inhabitées."
+    },
+    {
+      "question": "Qui a peint Le Jardin des délices ?",
+      "bonne": "Jérôme Bosch",
+      "mauvaises": [
+        "Albrecht Dürer",
+        "Pieter Brueghel",
+        "Johannes Vermeer"
+      ]
+    },
+    {
+      "question": "Quelle est la capitale du Bhoutan ?",
+      "bonne": "Thimphou",
+      "mauvaises": [
+        "Katmandou",
+        "Dacca",
+        "Vientiane"
+      ]
+    },
+    {
+      "question": "Quel métal a pour symbole chimique W ?",
+      "bonne": "Le tungstène",
+      "mauvaises": [
+        "Le vanadium",
+        "Le zirconium",
+        "Le titane"
+      ],
+      "info": "Le W vient de son autre nom, wolfram."
+    },
+    {
+      "question": "En quelle année François Ier a-t-il gagné la bataille de Marignan ?",
+      "bonne": "1515",
+      "mauvaises": [
+        "1492",
+        "1534",
+        "1610"
+      ]
+    },
+    {
+      "question": "Quel roi a signé l'édit de Nantes ?",
+      "bonne": "Henri IV",
+      "mauvaises": [
+        "Louis XIII",
+        "François Ier",
+        "Henri III"
+      ],
+      "info": "En 1598."
+    },
+    {
+      "question": "Qui fut le premier empereur romain ?",
+      "bonne": "Auguste",
+      "mauvaises": [
+        "Jules César",
+        "Néron",
+        "Trajan"
+      ]
+    },
+    {
+      "question": "Quelle est la plus grande lune du système solaire ?",
+      "bonne": "Ganymède",
+      "mauvaises": [
+        "Titan",
+        "Europe",
+        "Callisto"
+      ],
+      "info": "Elle tourne autour de Jupiter."
+    },
+    {
+      "question": "Combien de temps met Neptune pour faire le tour du Soleil ?",
+      "bonne": "Environ 165 ans",
+      "mauvaises": [
+        "Environ 12 ans",
+        "Environ 29 ans",
+        "Environ 84 ans"
+      ]
+    },
+    {
+      "question": "Quel os du corps humain ne touche aucun autre os ?",
+      "bonne": "L'os hyoïde",
+      "mauvaises": [
+        "La clavicule",
+        "Le coccyx",
+        "Le radius"
+      ],
+      "info": "Il se trouve dans le cou, sous la langue."
+    },
+    {
+      "question": "Qui a écrit Cent ans de solitude ?",
+      "bonne": "Gabriel García Márquez",
+      "mauvaises": [
+        "Pablo Neruda",
+        "Jorge Luis Borges",
+        "Mario Vargas Llosa"
+      ]
+    },
+    {
+      "question": "Qui a composé le Boléro, en 1928 ?",
+      "bonne": "Maurice Ravel",
+      "mauvaises": [
+        "Claude Debussy",
+        "Georges Bizet",
+        "Erik Satie"
+      ]
+    },
+    {
+      "question": "Quel philosophe a écrit « Je pense, donc je suis » ?",
+      "bonne": "René Descartes",
+      "mauvaises": [
+        "Blaise Pascal",
+        "Voltaire",
+        "Montaigne"
+      ]
+    },
+    {
+      "question": "Quelle est la capitale de la Birmanie ?",
+      "bonne": "Naypyidaw",
+      "mauvaises": [
+        "Rangoun",
+        "Mandalay",
+        "Phnom Penh"
+      ],
+      "info": "Elle a remplacé Rangoun au milieu des années 2000."
+    },
+    {
+      "question": "De quel gaz le Soleil est-il surtout composé ?",
+      "bonne": "D'hydrogène",
+      "mauvaises": [
+        "D'hélium",
+        "D'oxygène",
+        "D'azote"
+      ]
+    },
+    {
+      "question": "Dans quelle ville se trouve le musée de l'Ermitage ?",
+      "bonne": "Saint-Pétersbourg",
+      "mauvaises": [
+        "Moscou",
+        "Vienne",
+        "Prague"
+      ]
+    },
+    {
+      "question": "Quelle est la monnaie de la Pologne ?",
+      "bonne": "Le zloty",
+      "mauvaises": [
+        "Le forint",
+        "Le leu",
+        "La couronne"
+      ]
+    },
+    {
+      "question": "Quel fleuve se jette dans la mer Caspienne ?",
+      "bonne": "La Volga",
+      "mauvaises": [
+        "Le Danube",
+        "Le Don",
+        "Le Dniepr"
+      ]
+    },
+    {
+      "question": "Lequel de ces nombres est premier ?",
+      "bonne": "97",
+      "mauvaises": [
+        "91",
+        "93",
+        "95"
+      ],
+      "info": "91 est égal à 7 × 13."
+    },
+    {
+      "question": "Combien font 17 × 13 ?",
+      "bonne": "221",
+      "mauvaises": [
+        "211",
+        "231",
+        "219"
+      ]
+    },
+    {
+      "question": "Quelle femme a été pharaon bien avant Cléopâtre ?",
+      "bonne": "Hatchepsout",
+      "mauvaises": [
+        "Néfertari",
+        "Isis",
+        "Théodora"
+      ]
+    },
+    {
+      "question": "Quel traité de 1919 a mis fin à la guerre avec l'Allemagne ?",
+      "bonne": "Le traité de Versailles",
+      "mauvaises": [
+        "Le traité de Rome",
+        "Le traité de Vienne",
+        "Le traité de Maastricht"
+      ]
+    },
+    {
+      "question": "Au bord de quelle mer se trouve la ville d'Odessa ?",
+      "bonne": "La mer Noire",
+      "mauvaises": [
+        "La mer Baltique",
+        "La mer Caspienne",
+        "La mer Égée"
+      ]
+    },
+    {
+      "question": "Que fait le chameau quand il crie ?",
+      "bonne": "Il blatère",
+      "mauvaises": [
+        "Il barrit",
+        "Il glapit",
+        "Il brame"
+      ]
+    },
+    {
+      "question": "Que veut dire « procrastiner » ?",
+      "bonne": "Remettre à plus tard",
+      "mauvaises": [
+        "Parler trop fort",
+        "Marcher de travers",
+        "Compter sans cesse"
+      ]
+    },
+    {
+      "question": "De quoi a peur un coulrophobe ?",
+      "bonne": "Des clowns",
+      "mauvaises": [
+        "Des serpents",
+        "Des coqs",
+        "Des orages"
+      ]
+    },
+    {
+      "question": "Comment s'appelle l'étude des champignons ?",
+      "bonne": "La mycologie",
+      "mauvaises": [
+        "La myologie",
+        "L'ornithologie",
+        "La malacologie"
+      ]
+    },
+    {
+      "question": "Quel pays a gagné la toute première Coupe du monde de football ?",
+      "bonne": "L'Uruguay",
+      "mauvaises": [
+        "Le Brésil",
+        "L'Argentine",
+        "L'Italie"
+      ]
+    },
+    {
+      "question": "Combien de fois Rafael Nadal a-t-il gagné Roland-Garros en simple ?",
+      "bonne": "14",
+      "mauvaises": [
+        "9",
+        "11",
+        "12"
+      ]
+    },
+    {
+      "question": "Quelle est la plus haute chute d'eau du monde ?",
+      "bonne": "Le Salto Ángel",
+      "mauvaises": [
+        "Les chutes du Niagara",
+        "Les chutes d'Iguazú",
+        "Les chutes Victoria"
+      ],
+      "info": "Au Venezuela, près d'un kilomètre de haut."
+    },
+    {
+      "question": "Dans quel pays se trouve la ville de Tombouctou ?",
+      "bonne": "Le Mali",
+      "mauvaises": [
+        "Le Niger",
+        "Le Sénégal",
+        "Le Tchad"
+      ]
+    },
+    {
+      "question": "Quel est le plus grand désert du monde, déserts froids compris ?",
+      "bonne": "L'Antarctique",
+      "mauvaises": [
+        "Le Sahara",
+        "Le désert de Gobi",
+        "Le désert d'Arabie"
+      ],
+      "info": "Un désert est un endroit où il tombe très peu d'eau."
+    },
+    {
+      "question": "Qui a composé le ballet Casse-Noisette ?",
+      "bonne": "Tchaïkovski",
+      "mauvaises": [
+        "Prokofiev",
+        "Stravinsky",
+        "Chopin"
+      ]
+    },
+    {
+      "question": "De quelle ville saint Nicolas était-il l'évêque ?",
+      "bonne": "Myre",
+      "mauvaises": [
+        "Rome",
+        "Strasbourg",
+        "Athènes"
+      ],
+      "info": "Dans l'actuelle Turquie."
+    },
+    {
+      "question": "La myrrhe offerte par les Rois mages, qu'est-ce que c'est ?",
+      "bonne": "Une résine parfumée",
+      "mauvaises": [
+        "Un métal précieux",
+        "Une fleur séchée",
+        "Une étoffe"
+      ]
+    },
+    {
+      "question": "À quel pays appartient l'île de Pâques ?",
+      "bonne": "Le Chili",
+      "mauvaises": [
+        "Le Pérou",
+        "La France",
+        "L'Équateur"
+      ]
+    },
+    {
+      "question": "À quel pays appartient l'île Christmas, dans l'océan Indien ?",
+      "bonne": "L'Australie",
+      "mauvaises": [
+        "Le Royaume-Uni",
+        "L'Indonésie",
+        "La Nouvelle-Zélande"
+      ]
+    },
+    {
+      "question": "Quelle ville offre chaque année un grand sapin de Noël à Londres ?",
+      "bonne": "Oslo",
+      "mauvaises": [
+        "Stockholm",
+        "Helsinki",
+        "Copenhague"
+      ],
+      "info": "Pour remercier les Britanniques de leur aide pendant la guerre."
+    },
+    {
+      "question": "En quelle année les Françaises ont-elles obtenu le droit de vote ?",
+      "bonne": "1944",
+      "mauvaises": [
+        "1918",
+        "1936",
+        "1958"
+      ]
+    },
+    {
+      "question": "Qui a découvert que les planètes tournent en suivant des ellipses ?",
+      "bonne": "Johannes Kepler",
+      "mauvaises": [
+        "Isaac Newton",
+        "Galilée",
+        "Nicolas Copernic"
+      ]
+    },
+    {
+      "question": "Dans quelle unité mesure-t-on la résistance électrique ?",
+      "bonne": "En ohms",
+      "mauvaises": [
+        "En volts",
+        "En ampères",
+        "En watts"
+      ]
+    },
+    {
+      "question": "À quelle vitesse environ le son se déplace-t-il dans l'air ?",
+      "bonne": "1 200 km/h",
+      "mauvaises": [
+        "300 km/h",
+        "10 000 km/h",
+        "300 000 km/h"
+      ]
+    }
+  ],
   "qcm": [
     {
       "niveau": "enfant",

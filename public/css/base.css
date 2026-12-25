@@ -1,5 +1,5 @@
 @font-face { font-family: 'Anybody'; src: url('/fonts/anybody-latin-ext-standard-normal.woff2') format('woff2'); font-weight: 100 900; font-stretch: 50% 150%; font-display: swap; unicode-range: U+0100-02BA, U+1E00-1E9F; }
-@font-face { font-family: 'Anybody'; src: url('/fonts/anybody-latin-standard-normal.woff2') format('woff2'); font-weight: 100 900; font-stretch: 50% 150%; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F, U+20AC, U+2122; }
+@font-face { font-family: 'Anybody'; src: url('/fonts/anybody-latin-standard-normal.woff2') format('woff2'); font-weight: 100 900; font-stretch: 50% 150%; font-display: swap; unicode-range: U+0000-002A, U+002C-00D6, U+00D8-00FF, U+0131, U+0152-0153, U+2000-206F, U+20AC, U+2122; }
 @font-face { font-family: 'Figtree'; src: url('/fonts/figtree-latin-ext-wght-normal.woff2') format('woff2'); font-weight: 300 900; font-display: swap; unicode-range: U+0100-02BA, U+1E00-1E9F; }
 @font-face { font-family: 'Figtree'; src: url('/fonts/figtree-latin-wght-normal.woff2') format('woff2'); font-weight: 300 900; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F, U+20AC, U+2122; }
 
@@ -18,7 +18,8 @@
   --rep-2: #ffc02e;
   --rep-3: #2f6bff;
 
-  --titre: 'Anybody', 'Arial Black', sans-serif;
+  /* Les signes + et × d'Anybody sont trop petits pour des points : Figtree les dessine. */
+  --titre: 'Anybody', 'Figtree', 'Arial Black', sans-serif;
   --texte: 'Figtree', system-ui, sans-serif;
   --ressort: linear(0, .009, .035 2.1%, .141, .281 6.7%, .723 12.9%, .938 16.7%, 1.017, 1.077, 1.121, 1.149 24.3%, 1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%, 1.051 39.6%, 1.017 43.1%, .991, .977 51%, .974 53.8%, .975 57.1%, .997 69.8%, 1.003 76.9%, 1.004 83.8%, 1);
 }
@@ -35,8 +36,9 @@
 [data-theme=plusmoins] { --a: #22c98a; --b: #ff5470; }
 [data-theme=expression] { --a: #3fa9ff; --b: #a45bff; }
 [data-theme=paroles] { --a: #ff3da8; --b: #ffb300; }
+[data-theme=difficile] { --a: #ff5a1f; --b: #c4103f; }
 [data-theme=culture] { --a: #7c5cff; --b: #22d3ee; }
-[data-theme=finale], [data-theme=gold] { --a: #ffc93c; --b: #e5173f; }
+[data-theme=finale] { --a: #ffc93c; --b: #e5173f; }
 
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }

@@ -23,6 +23,7 @@ const RULES = {
   qcm: choice,
   insolite: choice,
   finale: choice,
+  difficiles: choice,
   vraifaux: (q) => text(q.question) && typeof q.reponse === 'boolean',
   proche: (q) => text(q.question) && Number.isFinite(q.reponse),
   musiques: (q) => text(q.titre) && text(q.artiste),

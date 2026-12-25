@@ -20,6 +20,7 @@ function roundView(q, g) {
   const { nom, icone, kind, consigne, etapes } = ROUNDS[type];
   return {
     ...(g.phase === 'explain' && { rule: g.rule + 1, rules: g.rules.length }),
+    ...(g.showsGuide() && { guide: true }),
     type, kind, theme: nom, themeIcon: icone, consigne, etapes, nom: q.roundName, icone: q.roundIcon, regle: q.roundRule, mixed: q.mixed,
     themes: [...new Set(g.plan.filter((x) => x.round === q.round).map((x) => x.type))].map((t) => ({ type: t, nom: ROUNDS[t].nom, icone: ROUNDS[t].icone })),
     n: q.round + 1, total: q.rounds, q: q.n, count: q.count, index: g.index + 1, all: g.plan.length,
@@ -34,7 +35,6 @@ function questionView(q, { withOptions }) {
   if (q.options) v.options = withOptions ? q.options : null;
   if (q.unit) v.unit = q.unit;
   if (q.annee) v.annee = true;
-  if (q.gold) v.gold = true;
   if (q.sled) v.sled = q.sled;
   return v;
 }

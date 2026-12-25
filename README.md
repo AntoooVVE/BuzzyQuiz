@@ -37,11 +37,11 @@ Ouvrir `http://localhost:3000/ecran`. Le QR code donne l'adresse du PC : les té
 3. Cliquer sur « Lancer la partie ». Ensuite, le gros bouton doré passe toujours à l'étape suivante.
 4. Aux manches à buzzer, écouter la réponse puis toucher « Valider » ou « Refuser ».
 
-Par défaut : une seule manche de 50 questions où tous les thèmes se mélangent (voir plus bas). Le tirage change à chaque partie et aucune question ne revient dans une même partie. Trois questions en or, aux points doublés, sont cachées dans la partie, qui se termine par trois questions de finale avec mise. La réponse reste 6 secondes à l'écran (9 en musique) et le classement 5 secondes. Le plus rapide est mis en avant avec son temps. Le résultat puis le classement s'affichent après chaque question, sauf la dernière, qui mène directement au podium.
+Par défaut : une seule manche de 50 questions où tous les thèmes se mélangent (voir plus bas). Le tirage change à chaque partie et aucune question ne revient dans une même partie. Environ six questions difficiles, annoncées et aux points doublés, sont réparties dans la partie, qui se termine par trois questions de finale avec mise. La réponse reste 6 secondes à l'écran (9 en musique) et le classement 5 secondes. La carte « Résultats » couronne le gagnant avec son temps, puis liste les autres. Le résultat puis le classement s'affichent après chaque question, sauf la dernière, qui mène directement au podium.
 
 Pour une soirée plus courte, réduire le nombre de questions dans `/admin`. Les thèmes se décochent au même endroit. On y règle aussi le rythme (tranquille, normal, rapide) et le volume de la musique, de l'ambiance et des effets.
 
-Avant la première question, les règles de toutes les épreuves de la partie s'enchaînent, 8 secondes chacune, sur l'écran et les téléphones en même temps. Elles ne reviennent plus ensuite. Dans `/admin`, « Règle suivante » en passe une et « Passer toutes les règles » lance le jeu.
+Une page de 15 secondes explique d'abord le jeu et les points, sur l'écran et les téléphones. Ensuite, avant la première question, les règles de toutes les épreuves de la partie s'enchaînent, 8 secondes chacune, sur l'écran et les téléphones en même temps. Elles ne reviennent plus ensuite. Dans `/admin`, « Règle suivante » en passe une et « Passer toutes les règles » lance le jeu.
 
 Chaque question laisse 20 secondes pour répondre (réglable dans `/admin`), sauf le Traîneau turbo : 10 secondes de course.
 
@@ -55,6 +55,7 @@ Par défaut, le jeu enchaîne seul après chaque réponse. La case « Enchaîner
 | --- | --- |
 | 🎧 C'est quoi, ce tube ? | Reconnaître une chanson, qui démarre parfois au ralenti ou en accéléré puis glisse vers la vitesse normale. |
 | 🎤 N'oubliez pas les paroles | Karaoké : la vraie chanson joue, les paroles se colorent syllabe par syllabe, puis il faut choisir la suite. |
+| 🔥 Question difficile | Une question corsée à quatre réponses, points doublés. |
 | 🥤 Le jeu des gobelets | Suivre des yeux le gobelet qui cache le cadeau. |
 | ⚖️ Plus ou moins | La vraie réponse est-elle au-dessus ou au-dessous du nombre affiché ? |
 | 💬 Expression mystère | Une expression se dévoile lettre par lettre. Au buzzer. |
@@ -73,7 +74,7 @@ Tous les jeux sont cochés au départ ; ils se décochent dans `/admin`.
 | Finale | Points gagnés doublés, plus ou moins la mise. Faux : de −300 à −100, et la mise en plus. Sans réponse, la mise est perdue. |
 | Traîneau turbo, le plus proche | 1000, 800, 650, 500, 400… et au moins 100 pour toute réponse. |
 
-Ne pas répondre ne coûte rien, sauf en finale. Les points gagnés à une question en or sont doublés, jamais la perte. À partir de trois bonnes réponses d'affilée, un bonus de 100, puis 200, puis 300 s'ajoute.
+Ne pas répondre ne coûte rien, sauf en finale. Les points gagnés à une question difficile ou en finale sont doublés, jamais la perte. À partir de trois bonnes réponses d'affilée, un bonus de 100, puis 200, puis 300 s'ajoute.
 
 Un score ne descend jamais sous zéro. En équipes, le score est la moyenne des membres ; un retardataire arrive à la moyenne de son équipe.
 

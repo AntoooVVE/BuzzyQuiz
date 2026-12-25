@@ -117,7 +117,7 @@ function live(s) {
   if (s.phase === 'explain') return [noScreen(s), h('p', { class: 'where' }, `Règles des épreuves, ${s.round.rule} sur ${s.round.rules}`), h('h2', {}, `${s.round.themeIcon} ${s.round.theme}`)];
   return [
     noScreen(s),
-    h('p', { class: 'where' }, `${s.round.themeIcon} ${s.round.theme}, manche ${s.round.n} sur ${s.round.total}, question ${s.round.q} sur ${s.round.count}`, q.gold && h('b', {}, ' Question en or, points doublés')),
+    h('p', { class: 'where' }, `${s.round.themeIcon} ${s.round.theme}, manche ${s.round.n} sur ${s.round.total}, question ${s.round.q} sur ${s.round.count}`, q.mult > 1 && h('b', {}, ' Points doublés')),
     h('h2', {}, q.text),
     q.answer && h('p', { class: 'answer' }, h('small', {}, 'Bonne réponse'), q.answer, q.detail && `, ${q.detail}`),
     q.info && h('p', { class: 'info' }, q.info),

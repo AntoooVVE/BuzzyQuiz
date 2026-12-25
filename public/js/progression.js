@@ -38,3 +38,15 @@ export function cupsAt(swaps, t) {
   }
   return { cups, done };
 }
+
+/** La page de présentation : comment on joue, puis ce que rapporte et coûte une réponse. La même sur l'écran et les téléphones. */
+export const guide = (count) => ({
+  jeu: [['📺', 'Regarde la question sur le grand écran'], ['📱', 'Réponds sur ton téléphone'], ['🏆', `Après ${count} questions, le plus de points gagne`]],
+  points: [
+    ['ok', '✅', 'Bonne réponse', `+${worth(1)} à +${worth(0)}`, 'Plus tu es rapide, plus tu gagnes'],
+    ['ko', '❌', 'Mauvaise réponse', `−${penalty(1)} à −${penalty(0)}`, 'Répondre trop vite au hasard coûte cher'],
+    ['nul', '🤷', 'Pas de réponse', '0', 'Tu ne perds rien, sauf ta mise en finale'],
+    ['bis', '🔥', 'Question difficile et finale', 'Points ×2', 'Les gains doublent, jamais la perte'],
+    ['plus', '⚡', '3 bonnes réponses de suite', '+100', 'Puis +200, et +300 ensuite'],
+  ],
+});

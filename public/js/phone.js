@@ -1,4 +1,5 @@
 // Télécommande du joueur.
+import { guide } from './progression.js';
 import { $, ESSAI, colorOf, connect, h, keepAwake, nb, points, rang, seconds, shape, timeLeft } from './common.js';
 import { play, setLevels, tapSound, unlock } from './sounds.js';
 
@@ -65,7 +66,7 @@ function keyOf(s) {
 
 function render() {
   const key = keyOf(state);
-  document.body.dataset.theme = ['explain', 'wager', 'ready', 'question', 'reveal'].includes(state.phase) ? (state.question?.gold ? 'gold' : state.round.type) : '';
+  document.body.dataset.theme = ['explain', 'wager', 'ready', 'question', 'reveal'].includes(state.phase) ? state.round.type : '';
   header();
   if (key === shown) return;
   const before = shown;
@@ -158,7 +159,14 @@ const VIEWS = {
     return message(t?.icone ?? s.me.avatar, t ? `Tu joues avec ${t.nom}` : 'Tu es dans la partie !', 'Regarde le grand écran, le jeu va bientôt commencer.');
   },
 
-  intro: (s) => h('section', { class: 'msg' }, h('div', { class: 'big', 'aria-hidden': 'true' }, s.round.icone), h('h1', {}, s.round.nom), h('p', {}, s.round.regle)),
+  intro(s) {
+    if (s.round.guide) {
+      const { jeu, points: rows } = guide(s.round.count);
+      return h('section', { class: 'guide' }, h('h1', {}, 'Comment on joue ?'), h('ol', {}, jeu.map(([icon, text]) => h('li', {}, h('span', {}, icon), text))),
+        h('ul', {}, rows.map(([kind, icon, name, value, why]) => h('li', { class: kind }, h('span', {}, icon), h('p', {}, h('b', {}, name), why), h('strong', {}, value)))));
+    }
+    return h('section', { class: 'msg' }, h('div', { class: 'big', 'aria-hidden': 'true' }, s.round.icone), h('h1', {}, s.round.nom), h('p', {}, s.round.regle));
+  },
 
   explain: (s) => h('section', { class: 'steps' }, h('h1', {}, `${s.round.themeIcon} ${s.round.theme}`), h('ol', {}, s.round.etapes.map(([icon, text]) => h('li', {}, h('span', {}, icon), text)))),
 
@@ -172,7 +180,7 @@ const VIEWS = {
   ready(s) {
     const q = s.question;
     if (q.kind === 'buzzer') return h('section', { class: 'buzz' }, h('p', {}, 'Prépare-toi à buzzer !'), h('button', { class: 'buzzer', disabled: true }, 'Buzz'));
-    return h('section', { class: 'msg' }, h('div', { class: 'big', 'aria-hidden': 'true' }, q.type === 'paroles' ? '🎤' : '👀'), h('h1', {}, q.type === 'paroles' ? 'Chante avec le grand écran !' : 'Regarde le grand écran'));
+    return h('section', { class: 'msg' }, h('div', { class: 'big', 'aria-hidden': 'true' }, q.type === 'paroles' ? '🎤' : '👀'), h('h1', {}, q.type === 'paroles' ? 'Chante avec le grand écran !' : 'Regarde le grand écran'), q.mult > 1 && h('p', { class: 'fast' }, 'Points ×2'));
   },
 
   question(s, before) {
