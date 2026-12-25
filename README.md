@@ -37,9 +37,9 @@ Ouvrir `http://localhost:3000/ecran`. Le QR code donne l'adresse du PC : les té
 3. Cliquer sur « Lancer la partie ». Ensuite, le gros bouton doré passe toujours à l'étape suivante.
 4. Aux manches à buzzer, écouter la réponse puis toucher « Valider » ou « Refuser ».
 
-Par défaut : 5 manches de 15 questions où tous les thèmes se mélangent (voir plus bas). Le tirage change à chaque partie et aucune question ne revient dans une même partie. Chaque manche cache une question en or, aux points doublés, et la dernière se termine par trois questions de finale avec mise. Le résultat puis le classement s'affichent après chaque question, sauf la dernière, qui mène directement au podium.
+Par défaut : une seule manche de 50 questions où tous les thèmes se mélangent (voir plus bas). Le tirage change à chaque partie et aucune question ne revient dans une même partie. Trois questions en or, aux points doublés, sont cachées dans la partie, qui se termine par trois questions de finale avec mise. La réponse reste 6 secondes à l'écran (9 en musique) et le classement 5 secondes. Le plus rapide est mis en avant avec son temps. Le résultat puis le classement s'affichent après chaque question, sauf la dernière, qui mène directement au podium.
 
-Pour une soirée plus courte, réduire le nombre de manches ou de questions dans `/admin`. Les thèmes se décochent au même endroit. On y règle aussi le rythme (tranquille, normal, rapide) et le volume de la musique, de l'ambiance et des effets.
+Pour une soirée plus courte, réduire le nombre de questions dans `/admin`. Les thèmes se décochent au même endroit. On y règle aussi le rythme (tranquille, normal, rapide) et le volume de la musique, de l'ambiance et des effets.
 
 La première fois qu'un jeu apparaît dans une manche, sa règle s'affiche en trois étapes, pendant 10 secondes, sur l'écran et les téléphones en même temps, avec un chrono avant le départ.
 
@@ -54,17 +54,16 @@ Par défaut, le jeu enchaîne seul après chaque réponse. La case « Enchaîner
 | Jeu | Principe |
 | --- | --- |
 | 🎧 C'est quoi, ce tube ? | Reconnaître une chanson, qui démarre parfois au ralenti ou en accéléré puis glisse vers la vitesse normale. |
-| 🎤 N'oubliez pas les paroles | Le début d'une chanson traditionnelle s'affiche, il faut choisir la suite. |
+| 🎤 N'oubliez pas les paroles | Karaoké : la chanson joue, les paroles se colorent syllabe par syllabe, puis il faut choisir la suite. |
 | 🥤 Le jeu des gobelets | Suivre des yeux le gobelet qui cache le cadeau. |
 | ⚖️ Plus ou moins | La vraie réponse est-elle au-dessus ou au-dessous du nombre affiché ? |
 | 💬 Expression mystère | Une expression se dévoile lettre par lettre. Au buzzer. |
 | 🎵 Blindtest, 🔎 Zoom mystère | Au buzzer, réponse à voix haute. |
 | 🛷 Traîneau turbo | Taper le plus vite possible pendant 10 secondes. |
-| 🤹 Mime mystère | Un joueur mime le mot reçu sur son téléphone, les autres choisissent parmi quatre réponses. |
 | 📸 Célébrité floue, 🧠 Question insolite | Quatre choix. |
 | 🤔 Vrai ou faux, 🎯 Le plus proche | Affirmations étonnantes et estimations. |
 
-La culture générale est décochée au départ ; elle se remet dans `/admin`. Un joueur appelé sur scène peut toucher « Passer mon tour ».
+Tous les jeux sont cochés au départ ; ils se décochent dans `/admin`.
 
 ## Points
 
@@ -73,7 +72,6 @@ La culture générale est décochée au départ ; elle se remet dans `/admin`. U
 | Choix et buzzer | Juste : de 1000 à 200, de moins en moins avec le temps. Faux : −300. |
 | Vrai ou faux, plus ou moins | Juste : de 1000 à 200. Faux : −500. |
 | Finale | Points et pénalités doublés, plus ou moins la mise. Sans réponse, la mise est perdue. |
-| Mime mystère | Barème des choix. Le mime gagne jusqu'à 1000, selon le nombre de joueurs qui trouvent. |
 | Traîneau turbo, le plus proche | 1000, 800, 650, 500, 400… et au moins 100 pour toute réponse. |
 
 Ne pas répondre ne coûte rien, sauf en finale. Les points d'une question en or sont doublés. À partir de trois bonnes réponses d'affilée, un bonus de 100, puis 200, puis 300 s'ajoute.
@@ -92,7 +90,7 @@ Une musique peut n'avoir que `titre` et `artiste` : l'extrait est alors cherché
 
 Les nouveaux jeux :
 
-- `paroles` : `titre`, `debut`, `bonne` et trois `mauvaises`. `air` et `airFin` sont facultatifs : ce sont les notes jouées (`C` à `B`, `,` pour l'octave du dessous, `'` pour celle du dessus, `:2` pour la durée en temps).
+- `paroles` : `titre`, `chant` (le début, avec `|` pour couper les mots en syllabes), `bonne` et trois `mauvaises`. `air` donne une note par syllabe et `airFin` la mélodie de la bonne réponse (`C` à `B`, `#`, `,` pour l'octave du dessous, `'` pour celle du dessus, `:2` pour la durée). Facultatifs : `temps` (2, 3, 4 ou 6 par mesure), `levee` (temps chantés avant le premier temps fort), `pas` (durée d'un temps en secondes), `mineur`.
 - `expressions` : `reponse` et `sens`, qui sert d'indice.
 - `plusmoins` : `question`, `reponse` (la vraie valeur) et `repere` (le nombre affiché).
 - `gobelets` : `question` et `icone`, l'objet caché.

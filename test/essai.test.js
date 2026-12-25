@@ -37,7 +37,7 @@ test('chaque mini-jeu se lance et va jusqu\'à la réponse sans toucher à la vr
   assert.deepEqual(server.errors(), []);
 });
 
-test('réglages : vitesse choisie, même question, testeur sur scène, buzz d\'un robot', async () => {
+test('réglages : vitesse choisie, même question, buzz d\'un robot', async () => {
   await admin.ask('admin:essai', { type: 'blindtest', vitesse: 0.5 });
   const { question: a } = await admin.phase('question');
   assert.equal(a.speed, 0.5);
@@ -47,8 +47,6 @@ test('réglages : vitesse choisie, même question, testeur sur scène, buzz d\'u
   const { question: b } = await admin.until((s) => s.question?.qid !== a.qid && s.phase === 'question', 'même question');
   assert.equal(b.answer, a.answer);
   assert.equal(b.speed, 0.5);
-  await admin.ask('admin:essai', { type: 'mime', scene: 'moi' });
-  assert.ok((await me.until((s) => s.actor, 'acteur')).actor.mine);
 });
 
 test('vitesse et flou évoluent en continu jusqu\'à la normale', () => {

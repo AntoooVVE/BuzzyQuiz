@@ -3,12 +3,12 @@
 import { randomBytes, randomInt } from 'node:crypto';
 import { cupsAt } from '../public/js/progression.js';
 import { draw, shuffle } from './content.js';
-import { AUTO, DEFAULT_THEMES, EXPLAIN, LETTERS, MIX, MIX_NAMES, MIX_ROUND, REVEAL, ROUNDS, RYTHMES, SPEEDS, TEAMS, WAGERS, answerPoints, rankPoints, streakBonus, swapsFor } from './rounds.js';
+import { AUTO, DEFAULT_THEMES, EXPLAIN, LETTERS, MIX, MIX_NAMES, MIX_ROUND, ONE_ROUND, REVEAL, ROUNDS, RYTHMES, SPEEDS, TEAMS, WAGERS, answerPoints, rankPoints, streakBonus, swapsFor } from './rounds.js';
 
 const uid = () => randomBytes(6).toString('hex');
 const GRACE_MS = 5000; // un téléphone coupé depuis moins de 5 s est encore attendu
-const QUESTIONS_PER_ROUND = 15;
-const ROUND_COUNT = 5;
+const QUESTIONS_PER_ROUND = 50;
+const ROUND_COUNT = 1;
 const TAPS_PER_SECOND = 16; // au-delà, ce n'est plus un doigt
 
 export class Game {
@@ -46,7 +46,7 @@ export class Game {
       if (this.players.size >= 60) return { error: 'La partie est complète.' };
       p = {
         id, pid: uid(), name: clean, avatar: face, team: null, score: 0, roundPts: 0, prevScore: 0, prevRank: 0,
-        result: null, streak: 0, stage: 0, sockets: new Set(), leftAt: 0,
+        result: null, streak: 0, sockets: new Set(), leftAt: 0,
       };
       this.assignTeam(p, team);
       // En équipe, un retardataire arrive à la moyenne de son équipe pour ne pas la pénaliser.
@@ -130,7 +130,6 @@ export class Game {
     this.banned.add(p.id);
     this.answers.delete(p.id);
     if (this.buzz?.id === p.id) { this.buzz = null; this.thaw(); }
-    if (this.actor === p.id) this.castActor();
     this.checkComplete();
     this.changed();
     return p;
@@ -184,7 +183,7 @@ export class Game {
     if (s.rounds === 'default') cur.rounds = this.mixedRounds();
     else if (Array.isArray(s.rounds)) {
       cur.rounds = s.rounds.filter((r) => r && (r.type === 'mix' || Object.hasOwn(ROUNDS, r.type))).slice(0, 20)
-        .map((r) => ({ type: r.type, count: Math.min(20, Math.max(1, Math.floor(r.count) || QUESTIONS_PER_ROUND)) }));
+        .map((r) => ({ type: r.type, count: Math.min(50, Math.max(1, Math.floor(r.count) || QUESTIONS_PER_ROUND)) }));
     }
     if (before !== `${cur.mode}${cur.teamCount}${cur.teamAssign}`) {
       for (const p of this.players.values()) {
@@ -306,8 +305,6 @@ export class Game {
     this.blocked = new Set();
     this.buzz = null;
     this.reveal = null;
-    this.actor = null;
-    this.passed = new Set();
     this.taps = new Map();
   }
 
@@ -325,7 +322,7 @@ export class Game {
     if (removePlayers) this.players.clear();
     this.banned.clear();
     this.keepScores = false;
-    for (const p of this.players.values()) Object.assign(p, { score: 0, prevScore: 0, prevRank: 0, roundPts: 0, result: null, streak: 0, stage: 0 });
+    for (const p of this.players.values()) Object.assign(p, { score: 0, prevScore: 0, prevRank: 0, roundPts: 0, result: null, streak: 0 });
     this.toLobby();
   }
 
@@ -336,7 +333,7 @@ export class Game {
     this.plan = plan;
     for (const p of this.players.values()) {
       if (!this.keepScores) p.score = 0;
-      Object.assign(p, { prevScore: p.score, prevRank: 0, roundPts: 0, result: null, streak: 0, stage: 0 });
+      Object.assign(p, { prevScore: p.score, prevRank: 0, roundPts: 0, result: null, streak: 0 });
       if (this.settings.mode === 'teams' && p.team === null) p.team = this.smallestTeam(p);
     }
     this.keepScores = false;
@@ -354,13 +351,14 @@ export class Game {
       const mixed = type === 'mix';
       const list = mixed ? this.mixRound(count, r === rounds.length - 1, current) : this.pick(type, count, current);
       if (!list.length) return;
-      const def = mixed ? { ...MIX_ROUND, nom: r === rounds.length - 1 && r > 0 ? 'La grande finale' : MIX_NAMES[r % MIX_NAMES.length] } : ROUNDS[type];
+      const def = mixed ? { ...MIX_ROUND, nom: rounds.length === 1 ? ONE_ROUND : r === rounds.length - 1 ? 'La grande finale' : MIX_NAMES[r % MIX_NAMES.length] } : ROUNDS[type];
       const music = list.filter((x) => x.type === 'blindtest');
-      const gold = mixed ? shuffle(list.filter((x) => x.type !== 'finale').slice(2))[0] : null;
+      // Une question en or pour quinze questions environ.
+      const gold = mixed ? shuffle(list.filter((x) => x.type !== 'finale').slice(2)).slice(0, Math.max(1, Math.round(count / 15))) : [];
       list.forEach((x, i) => {
         const speed = SPEEDS[Math.min(2, Math.floor((music.indexOf(x) * 3) / Math.max(3, music.length)))];
         const q = this.makeQuestion(x.type, ROUNDS[x.type], x.src, i, list.length, round, speed);
-        if (x === gold) Object.assign(q, { gold: true, mult: 2 });
+        if (gold.includes(x)) Object.assign(q, { gold: true, mult: 2 });
         Object.assign(q, { roundName: def.nom, roundIcon: def.icone, roundRule: def.regle, mixed });
         plan.push(q);
       });
@@ -400,7 +398,7 @@ export class Game {
   makeQuestion(type, def, src, i, count, round, speed) {
     const q = {
       qid: uid(), type, kind: def.kind, round, n: i + 1, count, mult: def.mult ?? 1, info: src.info ?? '',
-      duration: def.duree ?? this.settings.dureeQcm, text: src.question ?? '', secret: {}, src, acteur: !!def.acteur,
+      duration: def.duree ?? this.settings.dureeQcm, text: src.question ?? '', secret: {}, src,
     };
     // Trois mauvaises réponses prises dans le même thème, donc toujours plausibles.
     const among = (good, all) => {
@@ -417,7 +415,8 @@ export class Game {
       q.options = ['Gauche', 'Milieu', 'Droite'];
       q.sled = src.icone;
       const swaps = [];
-      while (swaps.length < swapsFor(round)) {
+      const wanted = swapsFor(count > 1 ? i / (count - 1) : 0.5);
+      while (swaps.length < wanted) {
         const pair = [[0, 1], [1, 2], [0, 2]][randomInt(3)];
         // Jamais deux fois le même échange : il s'annulerait.
         if (pair.join() !== swaps.at(-1)?.join()) swaps.push(pair);
@@ -437,10 +436,11 @@ export class Game {
       q.info = src.sens;
     } else if (type === 'paroles') {
       q.text = src.titre;
-      q.start = src.debut;
-      q.tune = src.air;
+      q.start = src.chant;
+      const song = { temps: src.temps, levee: src.levee, pas: src.pas, mineur: src.mineur };
+      q.tune = { ...song, air: src.air };
       q.options = shuffle([src.bonne, ...src.mauvaises]);
-      q.secret = { correct: q.options.indexOf(src.bonne), answer: src.bonne, tune: src.airFin };
+      q.secret = { correct: q.options.indexOf(src.bonne), answer: src.bonne, tune: { ...song, air: src.air, fin: src.airFin } };
     } else if (type === 'proche') {
       q.annee = !!src.annee;
       q.unit = src.unite ?? '';
@@ -466,9 +466,6 @@ export class Game {
       q.secret = { ...q.secret, answer: src.titre, detail: src.artiste };
     } else if (type === 'turbo') {
       q.sled = src.icone;
-    } else if (type === 'mime') {
-      q.text = 'Que mime-t-on ?';
-      among(shuffle(src.mots)[0], src.mots);
     } else if (type === 'zoom') {
       q.text = 'Qu\'est-ce que c\'est ?';
       q.focus = src.centre;
@@ -490,7 +487,6 @@ export class Game {
     this.resetQuestion();
     this.wagers = new Map();
     for (const p of this.players.values()) p.result = null;
-    if (this.question.acteur) this.castActor();
     if (!this.needsRule()) return this.enterQuestion();
     this.told.add(this.question.type);
     this.setPhase('explain');
@@ -613,37 +609,9 @@ export class Game {
     return Array.from({ length: this.settings.teamCount }, (_, t) => t).filter((t) => this.members(t).length);
   }
 
-  // ---------- Joueur sur scène ----------
-
-  /** Appelle sur scène un joueur présent, en commençant par ceux qui y sont le moins allés. */
-  castActor() {
-    const here = [...this.players.values()].filter((p) => this.expected(p) && !this.passed.has(p.id) && p.id !== this.actor);
-    const least = Math.min(...here.map((p) => p.stage));
-    const p = shuffle(here.filter((x) => x.stage === least))[0];
-    if (p) p.stage++;
-    this.actor = p?.id ?? null;
-  }
-
-  /** « Passer le micro » : personne n'est obligé de monter sur scène. */
-  passStage(id = this.actor) {
-    if (!id || id !== this.actor || !['ready', 'question'].includes(this.phase) || this.paused || this.answers.size) return;
-    const before = this.actor;
-    const others = [...this.players.values()].filter((p) => this.expected(p) && !this.passed.has(p.id) && p.id !== id);
-    if (!others.length) return;
-    this.passed.add(before);
-    this.castActor();
-    this.effect('swap');
-    this.changed();
-  }
-
   /** Secondes écoulées depuis l'ouverture de la question. */
   seconds() {
     return this.elapsedPart() * this.question.duration;
-  }
-
-  /** Celui qui connaît le mot ne peut pas répondre. */
-  offstage(p) {
-    return p.id !== this.actor && !this.passed.has(p.id);
   }
 
   // ---------- Actions des joueurs ----------
@@ -667,7 +635,6 @@ export class Game {
   answer(id, qid, value) {
     const q = this.question;
     if (!this.players.has(id) || this.phase !== 'question' || this.paused || q.qid !== qid || this.answers.has(id)) return;
-    if (!this.offstage(this.players.get(id))) return;
     if (q.kind === 'choice') {
       if (!Number.isInteger(value) || value < 0 || value >= q.options.length) return;
     } else if (q.kind !== 'number' || !Number.isFinite(value) || Math.abs(value) > 1e12) return;
@@ -711,7 +678,7 @@ export class Game {
   }
 
   everyone(test) {
-    const waited = [...this.players.values()].filter((p) => this.expected(p) && (this.phase !== 'question' || this.offstage(p)));
+    const waited = [...this.players.values()].filter((p) => this.expected(p));
     return waited.length > 0 && waited.every(test);
   }
 
@@ -741,7 +708,7 @@ export class Game {
     for (const [id, r] of results) {
       const p = this.players.get(id);
       const score = Math.max(0, p.score + r.delta);
-      p.result = { ok: r.ok, delta: score - p.score, rank: r.rank, streak: r.streak };
+      p.result = { ok: r.ok, delta: score - p.score, rank: r.rank, streak: r.streak, time: this.timeOf(q, r) };
       p.roundPts += score - p.score;
       p.score = score;
     }
@@ -751,16 +718,15 @@ export class Game {
     this.setPhase('reveal');
   }
 
+  /** Temps de réponse en secondes, là où la rapidité compte. */
+  timeOf(q, r) {
+    return r.ok && ['choice', 'buzzer'].includes(q.kind) ? Math.round(r.part * q.duration * 10) / 10 : undefined;
+  }
+
   results(q) {
     if (q.kind === 'number') return this.scoreNumbers(q);
     if (q.kind === 'tap') return this.scoreTaps(q);
-    const out = this.scoreOthers(q);
-    // Le mime gagne d'autant plus que la salle a compris.
-    if (this.players.has(this.actor) && out.size) {
-      const good = [...out.values()].filter((r) => r.ok).length;
-      out.set(this.actor, { ok: good > 0, delta: q.mult * Math.round((1000 * good) / out.size), part: 2 });
-    }
-    return out;
+    return this.scoreOthers(q);
   }
 
   /** Bonnes réponses d'affilée : la série ne compte que là où il y a une bonne réponse. */
@@ -768,7 +734,6 @@ export class Game {
     if (!['choice', 'buzzer'].includes(q.kind)) return;
     for (const p of this.players.values()) {
       const r = results.get(p.id);
-      if (p.id === this.actor) continue;
       // Au buzzer, on ne perd pas sa série parce qu'un autre a été plus rapide.
       if (q.kind === 'buzzer' && !r) continue;
       p.streak = r?.ok ? p.streak + 1 : 0;
@@ -813,17 +778,17 @@ export class Game {
   }
 
   summary(q, results, timeout) {
-    const who = (id) => { const p = this.players.get(id); return { pid: p.pid, name: p.name, avatar: p.avatar, team: p.team, delta: p.result.delta }; };
+    const who = (id) => { const p = this.players.get(id); return { pid: p.pid, name: p.name, avatar: p.avatar, team: p.team, delta: p.result.delta, time: p.result.time }; };
     const good = [...results].filter(([, r]) => r.ok).sort((a, b) => (a[1].part ?? 0) - (b[1].part ?? 0));
     const r = { ...q.secret, info: q.info, timeout, good: good.length, answered: this.answers.size, winner: good[0] ? who(good[0][0]) : null };
+    if (good[0]) this.players.get(good[0][0]).result.first = q.kind === 'choice';
+    if (q.kind === 'choice') r.next = good.slice(1, 3).map(([id]) => who(id));
     if (q.type === 'blindtest' || q.type === 'quizson') Object.assign(r, this.media.extras(q.src));
-    if (q.type === 'mime') r.winner = good.find(([id]) => id !== this.actor) ? who(good.find(([id]) => id !== this.actor)[0]) : null;
-    if (q.type === 'mime') r.good = good.filter(([id]) => id !== this.actor).length;
     if (q.kind === 'tap') {
       r.race = Object.fromEntries([...this.taps].filter(([id]) => this.players.has(id)).map(([id, n]) => [this.players.get(id).pid, n]));
       r.answer = r.winner?.name ?? 'Personne n\'a couru';
     }
-    if (r.winner && results.get(good[0]?.[0])?.streak && !q.acteur) r.winner.streak = results.get(good[0][0]).streak;
+    if (r.winner && results.get(good[0]?.[0])?.streak) r.winner.streak = results.get(good[0][0]).streak;
     if (q.kind === 'choice') r.counts = q.options.map((_, i) => [...this.answers.values()].filter((a) => a.value === i).length);
     if (q.kind === 'number') {
       r.closest = [...results].sort((a, b) => a[1].rank - b[1].rank).slice(0, 5)

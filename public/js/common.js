@@ -84,3 +84,6 @@ export async function keepAwake() {
   document.addEventListener('visibilitychange', ask);
   await ask();
 }
+
+/** Un temps de réponse, à la française : « 2,4 s ». */
+export const seconds = (n) => `${n.toLocaleString('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} s`;

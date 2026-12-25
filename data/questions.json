@@ -1,5 +1,5 @@
 {
-  "_aide": "Niveaux : enfant, adulte ou tous. qcm/finale : 1 bonne réponse + 3 mauvaises (l'ordre est mélangé). Champ info facultatif, affiché avec la réponse. Après modification : npm run verifier",
+  "_aide": "Niveaux : enfant, adulte ou tous. qcm/finale : 1 bonne réponse + 3 mauvaises (l'ordre est mélangé). Champ info facultatif, affiché avec la réponse. Après modification : npm run verifier Paroles : « chant » coupe les mots en syllabes avec |, et « air » donne une note par syllabe (C = do, « , » octave du dessous, « ' » du dessus, :2 = durée) ; « airFin » est la mélodie de la bonne réponse.",
   "qcm": [
     {
       "niveau": "enfant",
@@ -466,6 +466,286 @@
         "Joan Miró",
         "Francisco de Goya"
       ]
+    },
+    {
+      "niveau": "enfant",
+      "question": "Quelle couleur obtient-on en mélangeant du rouge et du jaune ?",
+      "bonne": "Orange",
+      "mauvaises": [
+        "Vert",
+        "Violet",
+        "Marron"
+      ]
+    },
+    {
+      "niveau": "enfant",
+      "question": "Combien de jours y a-t-il en décembre ?",
+      "bonne": "31",
+      "mauvaises": [
+        "30",
+        "29",
+        "28"
+      ]
+    },
+    {
+      "niveau": "enfant",
+      "question": "Comment s'appelle le petit de la vache ?",
+      "bonne": "Le veau",
+      "mauvaises": [
+        "Le poulain",
+        "L'agneau",
+        "Le chevreau"
+      ]
+    },
+    {
+      "niveau": "enfant",
+      "question": "Quel insecte fabrique le miel ?",
+      "bonne": "L'abeille",
+      "mauvaises": [
+        "La guêpe",
+        "La fourmi",
+        "Le papillon"
+      ]
+    },
+    {
+      "niveau": "enfant",
+      "question": "Quel légume fait pleurer quand on le coupe ?",
+      "bonne": "L'oignon",
+      "mauvaises": [
+        "La carotte",
+        "Le poireau",
+        "Le concombre"
+      ]
+    },
+    {
+      "niveau": "enfant",
+      "question": "Dans quel sport marque-t-on des paniers ?",
+      "bonne": "Le basket",
+      "mauvaises": [
+        "Le handball",
+        "Le hockey",
+        "Le rugby"
+      ]
+    },
+    {
+      "niveau": "enfant",
+      "question": "Quelle saison vient après l'automne ?",
+      "bonne": "L'hiver",
+      "mauvaises": [
+        "Le printemps",
+        "L'été",
+        "Aucune"
+      ]
+    },
+    {
+      "niveau": "enfant",
+      "question": "Quel animal est le plus rapide à la course ?",
+      "bonne": "Le guépard",
+      "mauvaises": [
+        "Le lion",
+        "Le lièvre",
+        "L'autruche"
+      ]
+    },
+    {
+      "niveau": "enfant",
+      "question": "Quel pays a la forme d'une botte ?",
+      "bonne": "L'Italie",
+      "mauvaises": [
+        "L'Espagne",
+        "La Grèce",
+        "La Norvège"
+      ]
+    },
+    {
+      "niveau": "enfant",
+      "question": "Combien de cordes a une guitare classique ?",
+      "bonne": "6",
+      "mauvaises": [
+        "4",
+        "5",
+        "8"
+      ]
+    },
+    {
+      "niveau": "enfant",
+      "question": "Quelle planète est surnommée la planète rouge ?",
+      "bonne": "Mars",
+      "mauvaises": [
+        "Vénus",
+        "Jupiter",
+        "Neptune"
+      ]
+    },
+    {
+      "niveau": "tous",
+      "question": "Quelle est la capitale de l'Espagne ?",
+      "bonne": "Madrid",
+      "mauvaises": [
+        "Barcelone",
+        "Séville",
+        "Valence"
+      ]
+    },
+    {
+      "niveau": "tous",
+      "question": "De quel pays vient la paella ?",
+      "bonne": "L'Espagne",
+      "mauvaises": [
+        "Le Portugal",
+        "L'Italie",
+        "Le Mexique"
+      ]
+    },
+    {
+      "niveau": "tous",
+      "question": "Quel est le plus grand pays d'Amérique du Sud ?",
+      "bonne": "Le Brésil",
+      "mauvaises": [
+        "L'Argentine",
+        "Le Pérou",
+        "La Colombie"
+      ]
+    },
+    {
+      "niveau": "tous",
+      "question": "Quelle est la capitale du Portugal ?",
+      "bonne": "Lisbonne",
+      "mauvaises": [
+        "Porto",
+        "Faro",
+        "Braga"
+      ]
+    },
+    {
+      "niveau": "tous",
+      "question": "Qui a peint La Joconde ?",
+      "bonne": "Léonard de Vinci",
+      "mauvaises": [
+        "Michel-Ange",
+        "Raphaël",
+        "Botticelli"
+      ]
+    },
+    {
+      "niveau": "tous",
+      "question": "Qui a écrit Les Misérables ?",
+      "bonne": "Victor Hugo",
+      "mauvaises": [
+        "Émile Zola",
+        "Honoré de Balzac",
+        "Alexandre Dumas"
+      ]
+    },
+    {
+      "niveau": "tous",
+      "question": "Quelle est la formule chimique de l'eau ?",
+      "bonne": "H2O",
+      "mauvaises": [
+        "CO2",
+        "O2",
+        "NaCl"
+      ]
+    },
+    {
+      "niveau": "tous",
+      "question": "Quel océan sépare la France des États-Unis ?",
+      "bonne": "L'océan Atlantique",
+      "mauvaises": [
+        "L'océan Pacifique",
+        "L'océan Indien",
+        "L'océan Arctique"
+      ]
+    },
+    {
+      "niveau": "tous",
+      "question": "Quelle ville est surnommée la Ville rose ?",
+      "bonne": "Toulouse",
+      "mauvaises": [
+        "Bordeaux",
+        "Montpellier",
+        "Nice"
+      ]
+    },
+    {
+      "niveau": "tous",
+      "question": "En quelle année la Bastille a-t-elle été prise ?",
+      "bonne": "1789",
+      "mauvaises": [
+        "1815",
+        "1715",
+        "1848"
+      ]
+    },
+    {
+      "niveau": "adulte",
+      "question": "Qui a composé La Flûte enchantée ?",
+      "bonne": "Mozart",
+      "mauvaises": [
+        "Beethoven",
+        "Bach",
+        "Chopin"
+      ]
+    },
+    {
+      "niveau": "adulte",
+      "question": "Quels organes filtrent le sang et fabriquent l'urine ?",
+      "bonne": "Les reins",
+      "mauvaises": [
+        "Les poumons",
+        "Les intestins",
+        "Les amygdales"
+      ]
+    },
+    {
+      "niveau": "adulte",
+      "question": "Quel est le plus grand désert chaud du monde ?",
+      "bonne": "Le Sahara",
+      "mauvaises": [
+        "Le désert de Gobi",
+        "Le Kalahari",
+        "L'Atacama"
+      ]
+    },
+    {
+      "niveau": "adulte",
+      "question": "Qui a découvert la pénicilline en 1928 ?",
+      "bonne": "Alexander Fleming",
+      "mauvaises": [
+        "Louis Pasteur",
+        "Marie Curie",
+        "Robert Koch"
+      ]
+    },
+    {
+      "niveau": "adulte",
+      "question": "Quelle est la capitale du Maroc ?",
+      "bonne": "Rabat",
+      "mauvaises": [
+        "Casablanca",
+        "Marrakech",
+        "Fès"
+      ]
+    },
+    {
+      "niveau": "adulte",
+      "question": "Quelle langue parle-t-on principalement en Autriche ?",
+      "bonne": "L'allemand",
+      "mauvaises": [
+        "Le hongrois",
+        "Le tchèque",
+        "L'italien"
+      ]
+    },
+    {
+      "niveau": "adulte",
+      "question": "Quel écrivain a créé Sherlock Holmes ?",
+      "bonne": "Arthur Conan Doyle",
+      "mauvaises": [
+        "Agatha Christie",
+        "Charles Dickens",
+        "Edgar Allan Poe"
+      ]
     }
   ],
   "vraifaux": [
@@ -723,6 +1003,134 @@
       "question": "Istanbul s'étend sur deux continents.",
       "reponse": true,
       "info": "L'Europe et l'Asie, séparées par le Bosphore."
+    },
+    {
+      "niveau": "enfant",
+      "question": "L'escargot est un mollusque.",
+      "reponse": true
+    },
+    {
+      "niveau": "enfant",
+      "question": "Les manchots vivent au pôle Nord.",
+      "reponse": false,
+      "info": "Ils vivent dans l'hémisphère Sud."
+    },
+    {
+      "niveau": "enfant",
+      "question": "La Lune est plus petite que la Terre.",
+      "reponse": true
+    },
+    {
+      "niveau": "enfant",
+      "question": "La baleine est un mammifère.",
+      "reponse": true
+    },
+    {
+      "niveau": "enfant",
+      "question": "Les fourmis ont six pattes.",
+      "reponse": true
+    },
+    {
+      "niveau": "enfant",
+      "question": "Un triangle a quatre côtés.",
+      "reponse": false
+    },
+    {
+      "niveau": "enfant",
+      "question": "Une pieuvre a dix bras.",
+      "reponse": false,
+      "info": "Elle en a huit."
+    },
+    {
+      "niveau": "enfant",
+      "question": "Une tortue peut sortir de sa carapace.",
+      "reponse": false,
+      "info": "Sa carapace fait partie de son squelette."
+    },
+    {
+      "niveau": "enfant",
+      "question": "Un flamant rose naît tout rose.",
+      "reponse": false,
+      "info": "Il naît gris ou blanc."
+    },
+    {
+      "niveau": "enfant",
+      "question": "Le Nil coule en Afrique.",
+      "reponse": true
+    },
+    {
+      "niveau": "tous",
+      "question": "Le Japon est formé de plusieurs îles.",
+      "reponse": true
+    },
+    {
+      "niveau": "tous",
+      "question": "Le diamant est fait de carbone.",
+      "reponse": true
+    },
+    {
+      "niveau": "tous",
+      "question": "Londres est la capitale de l'Écosse.",
+      "reponse": false,
+      "info": "C'est Édimbourg."
+    },
+    {
+      "niveau": "tous",
+      "question": "La Terre met 24 heures à faire le tour du Soleil.",
+      "reponse": false,
+      "info": "Elle met un an."
+    },
+    {
+      "niveau": "tous",
+      "question": "Un litre d'eau pèse environ un kilo.",
+      "reponse": true
+    },
+    {
+      "niveau": "tous",
+      "question": "Mozart est né à Salzbourg.",
+      "reponse": true
+    },
+    {
+      "niveau": "tous",
+      "question": "Les serpents ont des paupières.",
+      "reponse": false,
+      "info": "Une écaille transparente protège leurs yeux."
+    },
+    {
+      "niveau": "tous",
+      "question": "Les requins existaient déjà avant les dinosaures.",
+      "reponse": true
+    },
+    {
+      "niveau": "adulte",
+      "question": "Nous n'utilisons que 10 % de notre cerveau.",
+      "reponse": false
+    },
+    {
+      "niveau": "adulte",
+      "question": "L'or pur rouille avec le temps.",
+      "reponse": false
+    },
+    {
+      "niveau": "adulte",
+      "question": "Au sommet de l'Everest, l'eau bout à 100 °C.",
+      "reponse": false,
+      "info": "Elle bout vers 70 °C, car la pression est plus faible."
+    },
+    {
+      "niveau": "adulte",
+      "question": "Cléopâtre a vécu plus près de notre époque que de la construction de la pyramide de Khéops.",
+      "reponse": true
+    },
+    {
+      "niveau": "adulte",
+      "question": "Le Groenland fait partie du royaume du Danemark.",
+      "reponse": true
+    },
+    {
+      "niveau": "adulte",
+      "question": "Nos cheveux continuent de pousser après la mort.",
+      "reponse": false
     }
   ],
   "proche": [
@@ -841,6 +1249,109 @@
       "reponse": 364,
       "unite": "cadeaux",
       "info": "Presque un par jour de l'année !"
+    },
+    {
+      "niveau": "enfant",
+      "question": "Combien de pattes ont douze araignées, en tout ?",
+      "reponse": 96,
+      "unite": "pattes",
+      "info": "12 × 8"
+    },
+    {
+      "niveau": "enfant",
+      "question": "Combien de lettres y a-t-il dans « anticonstitutionnellement » ?",
+      "reponse": 25,
+      "unite": "lettres"
+    },
+    {
+      "niveau": "enfant",
+      "question": "Combien de mètres de long mesure une piscine olympique ?",
+      "reponse": 50,
+      "unite": "mètres"
+    },
+    {
+      "niveau": "enfant",
+      "question": "Combien de touches blanches a un piano classique ?",
+      "reponse": 52,
+      "unite": "touches",
+      "info": "Et 36 touches noires"
+    },
+    {
+      "niveau": "tous",
+      "question": "En quelle année a-t-on marché sur la Lune pour la première fois ?",
+      "reponse": 1969,
+      "info": "Le 21 juillet, heure française",
+      "annee": true
+    },
+    {
+      "niveau": "tous",
+      "question": "En quelle année a eu lieu la première Coupe du monde de football ?",
+      "reponse": 1930,
+      "info": "En Uruguay",
+      "annee": true
+    },
+    {
+      "niveau": "tous",
+      "question": "En quelle année le métro de Paris a-t-il ouvert ?",
+      "reponse": 1900,
+      "annee": true
+    },
+    {
+      "niveau": "tous",
+      "question": "En quelle année la statue de la Liberté a-t-elle été inaugurée à New York ?",
+      "reponse": 1886,
+      "annee": true
+    },
+    {
+      "niveau": "tous",
+      "question": "Combien de secondes y a-t-il dans une journée ?",
+      "reponse": 86400,
+      "unite": "secondes",
+      "info": "24 × 3 600"
+    },
+    {
+      "niveau": "tous",
+      "question": "Combien de marches mènent au sommet de la tour Eiffel ?",
+      "reponse": 1665,
+      "unite": "marches"
+    },
+    {
+      "niveau": "adulte",
+      "question": "En quelle année Napoléon a-t-il été sacré empereur ?",
+      "reponse": 1804,
+      "info": "À Notre-Dame de Paris",
+      "annee": true
+    },
+    {
+      "niveau": "adulte",
+      "question": "En quelle année Mozart est-il né ?",
+      "reponse": 1756,
+      "annee": true
+    },
+    {
+      "niveau": "adulte",
+      "question": "À quel âge Victor Hugo est-il mort ?",
+      "reponse": 83,
+      "unite": "ans",
+      "info": "1802-1885"
+    },
+    {
+      "niveau": "adulte",
+      "question": "Combien de kilomètres mesure la Seine ?",
+      "reponse": 777,
+      "unite": "kilomètres"
+    },
+    {
+      "niveau": "adulte",
+      "question": "Quelle était la hauteur de la pyramide de Khéops à l'origine ?",
+      "reponse": 147,
+      "unite": "mètres"
+    },
+    {
+      "niveau": "adulte",
+      "question": "Combien de communes comptait la France au 1er janvier 2025 ?",
+      "reponse": 34875,
+      "unite": "communes"
     }
   ],
   "finale": [
@@ -1004,6 +1515,126 @@
         "Uranus"
       ],
       "info": "Un tour complet dure environ 243 jours terrestres."
+    },
+    {
+      "niveau": "enfant",
+      "question": "Combien d'anneaux y a-t-il sur le drapeau olympique ?",
+      "bonne": "5",
+      "mauvaises": [
+        "4",
+        "6",
+        "7"
+      ]
+    },
+    {
+      "niveau": "enfant",
+      "question": "Quel est le seul mammifère capable de voler vraiment ?",
+      "bonne": "La chauve-souris",
+      "mauvaises": [
+        "L'écureuil volant",
+        "Le colibri",
+        "Le lémurien"
+      ]
+    },
+    {
+      "niveau": "tous",
+      "question": "Quel pays compte aujourd'hui le plus d'habitants ?",
+      "bonne": "L'Inde",
+      "mauvaises": [
+        "La Chine",
+        "Les États-Unis",
+        "L'Indonésie"
+      ]
+    },
+    {
+      "niveau": "tous",
+      "question": "En quelle année Christophe Colomb a-t-il atteint l'Amérique ?",
+      "bonne": "1492",
+      "mauvaises": [
+        "1515",
+        "1412",
+        "1592"
+      ]
+    },
+    {
+      "niveau": "tous",
+      "question": "Quel est le plus grand organe du corps humain ?",
+      "bonne": "La peau",
+      "mauvaises": [
+        "Le foie",
+        "Le cerveau",
+        "Le cœur"
+      ]
+    },
+    {
+      "niveau": "tous",
+      "question": "Quel métal a pour symbole chimique Fe ?",
+      "bonne": "Le fer",
+      "mauvaises": [
+        "Le cuivre",
+        "Le plomb",
+        "L'étain"
+      ]
+    },
+    {
+      "niveau": "adulte",
+      "question": "Quel est le plus petit os du corps humain ?",
+      "bonne": "L'étrier, dans l'oreille",
+      "mauvaises": [
+        "La rotule",
+        "Une phalange",
+        "Le coccyx"
+      ]
+    },
+    {
+      "niveau": "adulte",
+      "question": "Quel pays s'étend sur le plus de fuseaux horaires, outre-mer compris ?",
+      "bonne": "La France",
+      "mauvaises": [
+        "La Russie",
+        "Les États-Unis",
+        "Le Royaume-Uni"
+      ]
+    },
+    {
+      "niveau": "adulte",
+      "question": "Quel est le lac le plus profond du monde ?",
+      "bonne": "Le lac Baïkal",
+      "mauvaises": [
+        "Le lac Victoria",
+        "Le lac Supérieur",
+        "Le lac Titicaca"
+      ]
+    },
+    {
+      "niveau": "adulte",
+      "question": "Quelle est la capitale de la Mongolie ?",
+      "bonne": "Oulan-Bator",
+      "mauvaises": [
+        "Astana",
+        "Bichkek",
+        "Tachkent"
+      ]
+    },
+    {
+      "niveau": "adulte",
+      "question": "Qui a écrit Don Quichotte ?",
+      "bonne": "Miguel de Cervantès",
+      "mauvaises": [
+        "Dante Alighieri",
+        "Federico García Lorca",
+        "Gabriel García Márquez"
+      ]
+    },
+    {
+      "niveau": "adulte",
+      "question": "Quelle lettre n'apparaît dans le nom d'aucun État américain ?",
+      "bonne": "Q",
+      "mauvaises": [
+        "X",
+        "Z",
+        "J"
+      ]
     }
   ],
   "musiques": [
@@ -1301,6 +1932,302 @@
       "itunesId": 1820264150,
       "deezerId": 3412534581,
       "clipId": 1824325143
+    },
+    {
+      "categorie": "Années 80",
+      "titre": "Thriller",
+      "artiste": "Michael Jackson",
+      "itunesId": 269573303,
+      "deezerId": 555639,
+      "clipId": 273048822
+    },
+    {
+      "categorie": "Années 80",
+      "titre": "Girls Just Want to Have Fun",
+      "artiste": "Cyndi Lauper",
+      "itunesId": 187488205,
+      "deezerId": 72194071,
+      "clipId": 275614769
+    },
+    {
+      "categorie": "Années 80",
+      "titre": "Africa",
+      "artiste": "Toto",
+      "itunesId": 185717604,
+      "deezerId": 1079668,
+      "clipId": 1507570784
+    },
+    {
+      "categorie": "Années 80",
+      "titre": "Livin' on a Prayer",
+      "artiste": "Bon Jovi",
+      "itunesId": 1422955211,
+      "deezerId": 538660022,
+      "clipId": 1820025077
+    },
+    {
+      "categorie": "Années 80",
+      "titre": "Voyage voyage",
+      "artiste": "Desireless",
+      "itunesId": 322417717,
+      "deezerId": 290383
+    },
+    {
+      "categorie": "Années 80",
+      "titre": "Joe le taxi",
+      "artiste": "Vanessa Paradis",
+      "itunesId": 1444066523,
+      "deezerId": 2202840,
+      "clipId": 1444409879
+    },
+    {
+      "categorie": "Années 80",
+      "titre": "Eye of the Tiger",
+      "artiste": "Survivor",
+      "itunesId": 254685026,
+      "deezerId": 576431,
+      "clipId": 327466716
+    },
+    {
+      "categorie": "Années 80",
+      "titre": "Wake Me Up Before You Go-Go",
+      "artiste": "Wham!",
+      "itunesId": 193084947,
+      "deezerId": 15194531,
+      "clipId": 477441994
+    },
+    {
+      "categorie": "Années 80",
+      "titre": "Never Gonna Give You Up",
+      "artiste": "Rick Astley",
+      "itunesId": 1559523359,
+      "deezerId": 14408104
+    },
+    {
+      "categorie": "Années 90",
+      "titre": "Freed from Desire",
+      "artiste": "Gala",
+      "itunesId": 287592533,
+      "deezerId": 6907156,
+      "clipId": 1770554293
+    },
+    {
+      "categorie": "Années 90",
+      "titre": "Blue (Da Ba Dee)",
+      "artiste": "Eiffel 65",
+      "itunesId": 257425447,
+      "deezerId": 89629797
+    },
+    {
+      "categorie": "Années 90",
+      "titre": "What Is Love",
+      "artiste": "Haddaway",
+      "itunesId": 1731434189,
+      "deezerId": 3786149242,
+      "clipId": 1760378536
+    },
+    {
+      "categorie": "Années 90",
+      "titre": "Rhythm Is a Dancer",
+      "artiste": "Snap!",
+      "itunesId": 1437353056,
+      "deezerId": 3785942552,
+      "clipId": 1880357067
+    },
+    {
+      "categorie": "Années 90",
+      "titre": "...Baby One More Time",
+      "artiste": "Britney Spears",
+      "itunesId": 268284600,
+      "deezerId": 540175
+    },
+    {
+      "categorie": "Années 90",
+      "titre": "Everybody (Backstreet's Back)",
+      "artiste": "Backstreet Boys",
+      "itunesId": 533020725,
+      "deezerId": 15608663,
+      "clipId": 670191042
+    },
+    {
+      "categorie": "Années 2000",
+      "titre": "Crazy in Love",
+      "artiste": "Beyoncé",
+      "itunesId": 201274644,
+      "deezerId": 609244,
+      "clipId": 980687544
+    },
+    {
+      "categorie": "Années 2000",
+      "titre": "Hips Don't Lie",
+      "artiste": "Shakira",
+      "deezerId": 88897841,
+      "clipId": 1854293730
+    },
+    {
+      "categorie": "Années 2000",
+      "titre": "I Gotta Feeling",
+      "artiste": "The Black Eyed Peas",
+      "itunesId": 1440733919,
+      "deezerId": 4619466
+    },
+    {
+      "categorie": "Années 2000",
+      "titre": "Umbrella",
+      "artiste": "Rihanna",
+      "itunesId": 1441154437,
+      "deezerId": 925106,
+      "clipId": 1446733748
+    },
+    {
+      "categorie": "Années 2000",
+      "titre": "Poker Face",
+      "artiste": "Lady Gaga",
+      "deezerId": 2603558,
+      "clipId": 1501704532
+    },
+    {
+      "categorie": "Années 2000",
+      "titre": "Hung Up",
+      "artiste": "Madonna",
+      "itunesId": 91989806,
+      "deezerId": 679217,
+      "clipId": 278110330
+    },
+    {
+      "categorie": "Années 2010",
+      "titre": "Rolling in the Deep",
+      "artiste": "Adele",
+      "itunesId": 413623677,
+      "deezerId": 8086126,
+      "clipId": 1387584888
+    },
+    {
+      "categorie": "Années 2010",
+      "titre": "Gangnam Style",
+      "artiste": "PSY",
+      "itunesId": 1445144527,
+      "deezerId": 60726278,
+      "clipId": 1452862512
+    },
+    {
+      "categorie": "Années 2010",
+      "titre": "Papaoutai",
+      "artiste": "Stromae",
+      "deezerId": 69879250,
+      "clipId": 1445139153
+    },
+    {
+      "categorie": "Années 2010",
+      "titre": "Shake It Off",
+      "artiste": "Taylor Swift",
+      "deezerId": 89077555
+    },
+    {
+      "categorie": "Années 2010",
+      "titre": "Bad Guy",
+      "artiste": "Billie Eilish",
+      "itunesId": 1450695739,
+      "deezerId": 655095912,
+      "clipId": 1458003118
+    },
+    {
+      "categorie": "Années 2010",
+      "titre": "Djadja",
+      "artiste": "Aya Nakamura",
+      "itunesId": 1439806289,
+      "deezerId": 576851222,
+      "clipId": 1371412228
+    },
+    {
+      "categorie": "Années 2010",
+      "titre": "Roar",
+      "artiste": "Katy Perry",
+      "itunesId": 1440818897,
+      "deezerId": 71645431,
+      "clipId": 1445014544
+    },
+    {
+      "categorie": "Années 2020",
+      "titre": "Levitating",
+      "artiste": "Dua Lipa",
+      "itunesId": 1538003843,
+      "deezerId": 1124841682,
+      "clipId": 1534312182
+    },
+    {
+      "categorie": "Années 2020",
+      "titre": "As It Was",
+      "artiste": "Harry Styles",
+      "itunesId": 1615585008,
+      "deezerId": 1703487577,
+      "clipId": 1616896437
+    },
+    {
+      "categorie": "Années 2020",
+      "titre": "Espresso",
+      "artiste": "Sabrina Carpenter",
+      "deezerId": 2743578151
+    },
+    {
+      "categorie": "Classiques",
+      "titre": "YMCA",
+      "artiste": "Village People",
+      "itunesId": 1872720856,
+      "deezerId": 3809086042
+    },
+    {
+      "categorie": "Classiques",
+      "titre": "Stayin' Alive",
+      "artiste": "Bee Gees",
+      "itunesId": 1445669633,
+      "deezerId": 406815322
+    },
+    {
+      "categorie": "Classiques",
+      "titre": "Alexandrie Alexandra",
+      "artiste": "Claude François",
+      "itunesId": 272504451,
+      "deezerId": 793796
+    },
+    {
+      "categorie": "Classiques",
+      "titre": "Don't Stop Me Now",
+      "artiste": "Queen",
+      "itunesId": 6781080941,
+      "deezerId": 4092329741,
+      "clipId": 6783141563
+    },
+    {
+      "categorie": "Classiques",
+      "titre": "Allumer le feu",
+      "artiste": "Johnny Hallyday",
+      "itunesId": 1443797372,
+      "deezerId": 921379,
+      "clipId": 1445688814
+    },
+    {
+      "categorie": "Classiques",
+      "titre": "I Will Survive",
+      "artiste": "Gloria Gaynor",
+      "itunesId": 1443339597,
+      "deezerId": 1421635422
+    },
+    {
+      "categorie": "Noël",
+      "titre": "Santa Tell Me",
+      "artiste": "Ariana Grande",
+      "itunesId": 1444319982,
+      "deezerId": 90728983,
+      "clipId": 1445128989
+    },
+    {
+      "categorie": "Noël",
+      "titre": "Driving Home for Christmas",
+      "artiste": "Chris Rea",
+      "itunesId": 1309544023,
+      "deezerId": 425956912,
+      "clipId": 349741412
     }
   ],
   "celebrites": [
@@ -1591,6 +2518,182 @@
       "photo": "photo-36.jpg",
       "credit": "Photo : Mathis.aclr, CC0, via Wikimedia Commons",
       "genre": "f"
+    },
+    {
+      "niveau": "enfant",
+      "nom": "Gims",
+      "page": "Gims",
+      "photo": "photo-37.jpg",
+      "credit": "Photo : Selbymay, CC BY 4.0, via Wikimedia Commons",
+      "genre": "h"
+    },
+    {
+      "niveau": "enfant",
+      "nom": "Soprano",
+      "page": "Soprano (rappeur)",
+      "photo": "photo-38.jpg",
+      "credit": "Photo : Mickaël Schauli, CC BY-SA 4.0, via Wikimedia Commons",
+      "genre": "h"
+    },
+    {
+      "niveau": "adulte",
+      "nom": "Marion Cotillard",
+      "page": "Marion Cotillard",
+      "photo": "photo-39.jpg",
+      "credit": "Photo : Harald Krichel, CC BY-SA 4.0, via Wikimedia Commons",
+      "genre": "f"
+    },
+    {
+      "niveau": "adulte",
+      "nom": "Gad Elmaleh",
+      "page": "Gad Elmaleh",
+      "photo": "photo-40.jpg",
+      "credit": "Photo : Rinod, CC BY-SA 3.0, via Wikimedia Commons",
+      "genre": "h"
+    },
+    {
+      "niveau": "tous",
+      "nom": "Dany Boon",
+      "page": "Dany Boon",
+      "photo": "photo-41.jpg",
+      "credit": "Photo : Georges Biard, CC BY-SA 4.0, via Wikimedia Commons",
+      "genre": "h"
+    },
+    {
+      "niveau": "enfant",
+      "nom": "Shakira",
+      "page": "Shakira",
+      "photo": "photo-42.jpg",
+      "credit": "Photo : Junta de Andalucía, CC BY-SA 2.0, via Wikimedia Commons",
+      "genre": "f"
+    },
+    {
+      "niveau": "enfant",
+      "nom": "Bruno Mars",
+      "page": "Bruno Mars",
+      "photo": "photo-43.jpg",
+      "credit": "Photo : slgckgc, CC BY 2.0, via Wikimedia Commons",
+      "genre": "h"
+    },
+    {
+      "niveau": "enfant",
+      "nom": "Emma Watson",
+      "page": "Emma Watson",
+      "photo": "photo-44.jpg",
+      "credit": "Photo : ONU Brasil, CC BY 3.0, via Wikimedia Commons",
+      "genre": "f"
+    },
+    {
+      "niveau": "enfant",
+      "nom": "Daniel Radcliffe",
+      "page": "Daniel Radcliffe",
+      "photo": "photo-45.jpg",
+      "credit": "Photo : PhilipRomano, CC BY-SA 4.0, via Wikimedia Commons",
+      "genre": "h"
+    },
+    {
+      "niveau": "tous",
+      "nom": "Johnny Depp",
+      "page": "Johnny Depp",
+      "photo": "photo-46.jpg",
+      "credit": "Photo : Georges Biard, CC BY-SA 4.0, via Wikimedia Commons",
+      "genre": "h"
+    },
+    {
+      "niveau": "enfant",
+      "nom": "Tom Holland",
+      "page": "Tom Holland (acteur)",
+      "photo": "photo-47.jpg",
+      "credit": "Photo : PhilipRomano, CC BY-SA 4.0, via Wikimedia Commons",
+      "genre": "h"
+    },
+    {
+      "niveau": "enfant",
+      "nom": "Zendaya",
+      "page": "Zendaya",
+      "photo": "photo-48.jpg",
+      "credit": "Photo : PhilipRomano, CC BY-SA 4.0, via Wikimedia Commons",
+      "genre": "f"
+    },
+    {
+      "niveau": "enfant",
+      "nom": "Neymar",
+      "page": "Neymar",
+      "photo": "photo-49.jpg",
+      "credit": "Photo : Bryan Berlin, CC BY-SA 4.0, via Wikimedia Commons",
+      "genre": "h"
+    },
+    {
+      "niveau": "tous",
+      "nom": "Rafael Nadal",
+      "page": "Rafael Nadal",
+      "photo": "photo-50.jpg",
+      "credit": "Photo : Diario de Madrid, CC BY 4.0, via Wikimedia Commons",
+      "genre": "h"
+    },
+    {
+      "niveau": "tous",
+      "nom": "Serena Williams",
+      "page": "Serena Williams",
+      "photo": "photo-51.jpg",
+      "credit": "Photo : Vbrunophotog, CC BY-SA 4.0, via Wikimedia Commons",
+      "genre": "f"
+    },
+    {
+      "niveau": "tous",
+      "nom": "Ed Sheeran",
+      "page": "Ed Sheeran",
+      "photo": "photo-52.jpg",
+      "credit": "Photo : Eva Rinaldi from Sydney, Australia, CC BY-SA 2.0, via Wikimedia Commons",
+      "genre": "h"
+    },
+    {
+      "niveau": "tous",
+      "nom": "Dua Lipa",
+      "page": "Dua Lipa",
+      "photo": "photo-53.jpg",
+      "credit": "Photo : Harald Krichel, CC BY-SA 4.0, via Wikimedia Commons",
+      "genre": "f"
+    },
+    {
+      "niveau": "adulte",
+      "nom": "Jean Reno",
+      "page": "Jean Reno",
+      "photo": "photo-54.jpg",
+      "credit": "Photo : Georges Biard, CC BY-SA 3.0, via Wikimedia Commons",
+      "genre": "h"
+    },
+    {
+      "niveau": "adulte",
+      "nom": "Audrey Tautou",
+      "page": "Audrey Tautou",
+      "photo": "photo-55.jpg",
+      "credit": "Photo : Georges Biard, CC BY-SA 3.0, via Wikimedia Commons",
+      "genre": "f"
+    },
+    {
+      "niveau": "adulte",
+      "nom": "Julia Roberts",
+      "page": "Julia Roberts",
+      "photo": "photo-56.jpg",
+      "credit": "Photo : Colleen Sturtevant, CC BY-SA 4.0, via Wikimedia Commons",
+      "genre": "f"
+    },
+    {
+      "niveau": "tous",
+      "nom": "Billie Eilish",
+      "page": "Billie Eilish",
+      "photo": "photo-57.jpg",
+      "credit": "Photo : Raph_PH, CC BY 4.0, via Wikimedia Commons",
+      "genre": "f"
+    },
+    {
+      "niveau": "tous",
+      "nom": "Lewis Hamilton",
+      "page": "Lewis Hamilton",
+      "photo": "photo-58.jpg",
+      "credit": "Photo : Picture by Lauren Hurley / No 10 Downing Street, OGL 3, via Wikimedia Commons",
+      "genre": "h"
     }
   ],
   "zooms": [
@@ -1803,6 +2906,160 @@
       "centre": "45% 25%",
       "photo": "zoom-30.jpg",
       "credit": "Photo : Diliff, CC BY-SA 3.0, via Wikimedia Commons"
+    },
+    {
+      "niveau": "enfant",
+      "nom": "Un hibou",
+      "centre": "34% 22%",
+      "photo": "zoom-31.jpg",
+      "credit": "Photo : Martin Mecnarowski (http://www.photomecan.eu/), CC BY-SA 3.0, via Wikimedia Commons"
+    },
+    {
+      "niveau": "enfant",
+      "nom": "Une pastèque",
+      "centre": "35% 58%",
+      "photo": "zoom-32.jpg",
+      "credit": "Photo : Kumon, CC BY 2.0, via Wikimedia Commons"
+    },
+    {
+      "niveau": "enfant",
+      "nom": "Une tortue de mer",
+      "centre": "60% 40%",
+      "photo": "zoom-33.jpg",
+      "credit": "Photo : Brocken Inaglory, CC BY-SA 3.0, via Wikimedia Commons"
+    },
+    {
+      "niveau": "enfant",
+      "nom": "Un éléphant",
+      "centre": "49% 45%",
+      "photo": "zoom-34.jpg",
+      "credit": "Photo : Muhammad Mahdi Karim, GFDL 1.2, via Wikimedia Commons"
+    },
+    {
+      "niveau": "tous",
+      "nom": "Un saxophone",
+      "centre": "20% 60%",
+      "photo": "zoom-35.jpg",
+      "credit": "Photo : Ommeh at English Wikipedia, Public domain, via Wikimedia Commons"
+    },
+    {
+      "niveau": "enfant",
+      "nom": "Un papillon",
+      "centre": "40% 25%",
+      "photo": "zoom-36.jpg",
+      "credit": "Photo : Didier Descouens, CC BY-SA 4.0, via Wikimedia Commons"
+    },
+    {
+      "niveau": "adulte",
+      "nom": "Le château de Chambord",
+      "centre": "50% 45%",
+      "photo": "zoom-37.jpg",
+      "credit": "Photo : Benh LIEU SONG, CC BY-SA 3.0, via Wikimedia Commons"
+    },
+    {
+      "niveau": "adulte",
+      "nom": "Le mont Rushmore",
+      "centre": "31% 28%",
+      "photo": "zoom-38.jpg",
+      "credit": "Photo : Thomas Wolf, www.foto-tw.de, CC BY-SA 3.0, via Wikimedia Commons"
+    },
+    {
+      "niveau": "adulte",
+      "nom": "Le Machu Picchu",
+      "centre": "53% 70%",
+      "photo": "zoom-39.jpg",
+      "credit": "Photo : icelight from Boston, MA, US, CC BY 2.0, via Wikimedia Commons"
+    },
+    {
+      "niveau": "enfant",
+      "nom": "Un écureuil",
+      "centre": "37% 66%",
+      "photo": "zoom-40.jpg",
+      "credit": "Photo : Ray eye, CC BY-SA 2.0 de, via Wikimedia Commons"
+    },
+    {
+      "niveau": "enfant",
+      "nom": "Un crocodile",
+      "centre": "22% 78%",
+      "photo": "zoom-41.jpg",
+      "credit": "Photo : Dewet, CC BY-SA 2.0, via Wikimedia Commons"
+    },
+    {
+      "niveau": "tous",
+      "nom": "Une méduse",
+      "centre": "58% 62%",
+      "photo": "zoom-42.jpg",
+      "credit": "Photo : Mengqiu Chen, CC BY 3.0, via Wikimedia Commons"
+    },
+    {
+      "niveau": "enfant",
+      "nom": "Un Rubik's Cube",
+      "centre": "45% 50%",
+      "photo": "zoom-43.jpg",
+      "credit": "Photo : This image was created by me, Booyabazooka, CC BY-SA 3.0, via Wikimedia Commons"
+    },
+    {
+      "niveau": "enfant",
+      "nom": "Une gaufre",
+      "centre": "60% 50%",
+      "photo": "zoom-44.jpg",
+      "credit": "Photo : Pplc, CC BY-SA 4.0, via Wikimedia Commons"
+    },
+    {
+      "niveau": "enfant",
+      "nom": "Une framboise",
+      "centre": "53% 62%",
+      "photo": "zoom-45.jpg",
+      "credit": "Photo : Theo Crazzolara, CC BY-SA 2.0, via Wikimedia Commons"
+    },
+    {
+      "niveau": "enfant",
+      "nom": "Un lion",
+      "centre": "44% 33%",
+      "photo": "zoom-46.jpg",
+      "credit": "Photo : Giles Laurent, CC BY-SA 4.0, via Wikimedia Commons"
+    },
+    {
+      "niveau": "tous",
+      "nom": "Un hippocampe",
+      "centre": "48% 20%",
+      "photo": "zoom-47.jpg",
+      "credit": "Photo : H. Zell, CC BY-SA 3.0, via Wikimedia Commons"
+    },
+    {
+      "niveau": "tous",
+      "nom": "Un morse",
+      "centre": "60% 48%",
+      "photo": "zoom-48.jpg",
+      "credit": "Photo : Ansgar Walk, CC BY-SA 3.0, via Wikimedia Commons"
+    },
+    {
+      "niveau": "tous",
+      "nom": "Un moulin à vent",
+      "centre": "55% 50%",
+      "photo": "zoom-49.jpg",
+      "credit": "Photo : Matthieudunord, CC BY-SA 3.0, via Wikimedia Commons"
+    },
+    {
+      "niveau": "tous",
+      "nom": "Une montgolfière",
+      "centre": "15% 27%",
+      "photo": "zoom-50.jpg",
+      "credit": "Photo : Greg Goebel from Loveland CO, USA, CC BY-SA 2.0, via Wikimedia Commons"
+    },
+    {
+      "niveau": "tous",
+      "nom": "Un raton laveur",
+      "centre": "59% 30%",
+      "photo": "zoom-51.jpg",
+      "credit": "Photo : Rhododendrites, CC BY-SA 4.0, via Wikimedia Commons"
+    },
+    {
+      "niveau": "tous",
+      "nom": "Un guépard",
+      "centre": "68% 20%",
+      "photo": "zoom-52.jpg",
+      "credit": "Photo : James Temple, CC BY 2.0, via Wikimedia Commons"
     }
   ],
   "insolite": [
@@ -2030,199 +3287,181 @@
         "Des facteurs",
         "Des trains"
       ]
-    }
-  ],
-  "mimes": [
+    },
     {
-      "mots": [
-        "Un pingouin",
-        "Un kangourou",
-        "Un gorille",
-        "Un flamant rose"
+      "niveau": "enfant",
+      "question": "Quel oiseau sait voler à reculons ?",
+      "bonne": "Le colibri",
+      "mauvaises": [
+        "Le pigeon",
+        "Le canard",
+        "La mouette"
       ]
     },
     {
-      "mots": [
-        "Ouvrir un cadeau raté",
-        "Ouvrir un cadeau génial",
-        "Emballer un cadeau",
-        "Chercher un cadeau"
+      "niveau": "enfant",
+      "question": "Combien d'yeux ont la plupart des araignées ?",
+      "bonne": "Huit",
+      "mauvaises": [
+        "Deux",
+        "Quatre",
+        "Cent"
       ]
     },
     {
-      "mots": [
-        "Le père Noël coincé dans la cheminée",
-        "Un ramoneur",
-        "Un spéléologue",
-        "Un bébé qui sort du bain"
+      "niveau": "enfant",
+      "question": "De quelle couleur est la langue de la girafe ?",
+      "bonne": "Violette, presque noire",
+      "mauvaises": [
+        "Verte",
+        "Jaune",
+        "Blanche"
+      ],
+      "info": "Cette couleur la protégerait des coups de soleil."
+    },
+    {
+      "niveau": "enfant",
+      "question": "Que perd le renne mâle au début de l'hiver ?",
+      "bonne": "Ses bois",
+      "mauvaises": [
+        "Ses dents",
+        "Sa queue",
+        "Ses sabots"
+      ],
+      "info": "Les femelles, elles, gardent leurs bois tout l'hiver."
+    },
+    {
+      "niveau": "enfant",
+      "question": "Quel animal se tient debout au printemps pour boxer ses congénères ?",
+      "bonne": "Le lièvre",
+      "mauvaises": [
+        "Le hérisson",
+        "Le mouton",
+        "La taupe"
       ]
     },
     {
-      "mots": [
-        "Un chat",
-        "Un chien",
-        "Une poule",
-        "Un lapin"
+      "niveau": "tous",
+      "question": "Quel animal a des empreintes digitales presque pareilles aux nôtres ?",
+      "bonne": "Le koala",
+      "mauvaises": [
+        "Le chat",
+        "Le raton laveur",
+        "L'ours"
       ]
     },
     {
-      "mots": [
-        "Un chef d'orchestre",
-        "Un agent de la circulation",
-        "Un magicien",
-        "Un maître nageur"
+      "niveau": "tous",
+      "question": "De quelle couleur devient l'œil du renne en hiver ?",
+      "bonne": "Bleu",
+      "mauvaises": [
+        "Rouge",
+        "Vert",
+        "Rose"
+      ],
+      "info": "En été, il est doré."
+    },
+    {
+      "niveau": "tous",
+      "question": "Pour un botaniste, lequel de ces fruits est une baie ?",
+      "bonne": "La banane",
+      "mauvaises": [
+        "La fraise",
+        "La framboise",
+        "La cerise"
       ]
     },
     {
-      "mots": [
-        "Changer une couche",
-        "Faire une pizza",
-        "Plier du linge",
-        "Pétrir du pain"
+      "niveau": "tous",
+      "question": "Quel animal a été maire d'honneur d'un village d'Alaska pendant des années ?",
+      "bonne": "Un chat",
+      "mauvaises": [
+        "Un ours",
+        "Un élan",
+        "Un chien"
+      ],
+      "info": "Il s'appelait Stubbs et habitait à Talkeetna."
+    },
+    {
+      "niveau": "tous",
+      "question": "Quel animal du zoo d'Édimbourg a un grade dans la garde royale norvégienne ?",
+      "bonne": "Un manchot",
+      "mauvaises": [
+        "Un panda",
+        "Un lion",
+        "Une loutre"
+      ],
+      "info": "Il s'appelle Nils Olav."
+    },
+    {
+      "niveau": "tous",
+      "question": "De quelle couleur paraît la « sueur » de l'hippopotame ?",
+      "bonne": "Rouge",
+      "mauvaises": [
+        "Bleue",
+        "Jaune",
+        "Verte"
+      ],
+      "info": "Ce liquide protège sa peau du soleil."
+    },
+    {
+      "niveau": "tous",
+      "question": "Que veut dire « orang-outan » en malais ?",
+      "bonne": "Homme de la forêt",
+      "mauvaises": [
+        "Grand singe roux",
+        "Roi des arbres",
+        "Long bras"
       ]
     },
     {
-      "mots": [
-        "Marcher sur la Lune",
-        "Marcher sur des braises",
-        "Marcher sur une corde",
-        "Marcher dans la neige"
+      "niveau": "tous",
+      "question": "Avec quoi les Romains nettoyaient-ils parfois leurs vêtements ?",
+      "bonne": "De l'urine",
+      "mauvaises": [
+        "Du vin",
+        "Du lait",
+        "De l'huile d'olive"
       ]
     },
     {
-      "mots": [
-        "Un joueur de tennis",
-        "Un joueur de golf",
-        "Un joueur de basket",
-        "Un joueur de ping-pong"
+      "niveau": "tous",
+      "question": "Dans quel pays mange-t-on de la pizza à la banane et au curry ?",
+      "bonne": "La Suède",
+      "mauvaises": [
+        "L'Italie",
+        "Le Japon",
+        "Le Portugal"
       ]
     },
     {
-      "mots": [
-        "Une guitare électrique",
-        "Un violon",
-        "Une batterie",
-        "Un piano"
+      "niveau": "adulte",
+      "question": "Que collectionne un tyrosémiophile ?",
+      "bonne": "Les étiquettes de fromage",
+      "mauvaises": [
+        "Les tire-bouchons",
+        "Les timbres",
+        "Les sous-bocks"
       ]
     },
     {
-      "mots": [
-        "Un zombie",
-        "Un robot",
-        "Un vampire",
-        "Une momie"
+      "niveau": "adulte",
+      "question": "Quel pays a un drapeau différent au recto et au verso ?",
+      "bonne": "Le Paraguay",
+      "mauvaises": [
+        "La Suisse",
+        "Le Canada",
+        "Le Japon"
       ]
     },
     {
-      "mots": [
-        "Manger un piment",
-        "Manger des spaghettis",
-        "Manger un citron",
-        "Manger une glace"
-      ]
-    },
-    {
-      "mots": [
-        "Faire du ski",
-        "Faire du surf",
-        "Faire du cheval",
-        "Faire de la trottinette"
-      ]
-    },
-    {
-      "mots": [
-        "Un moustique qui t'embête",
-        "Une guêpe dans la voiture",
-        "Une araignée sur l'épaule",
-        "Une mouche dans la soupe"
-      ]
-    },
-    {
-      "mots": [
-        "Un selfie",
-        "Un photographe",
-        "Un mannequin",
-        "Un miroir"
-      ]
-    },
-    {
-      "mots": [
-        "Un coiffeur",
-        "Un dentiste",
-        "Un peintre",
-        "Un cuisinier"
-      ]
-    },
-    {
-      "mots": [
-        "Un sumo",
-        "Un boxeur",
-        "Un escrimeur",
-        "Un karatéka"
-      ]
-    },
-    {
-      "mots": [
-        "Un dinosaure",
-        "Un éléphant",
-        "Une girafe",
-        "Un crocodile"
-      ]
-    },
-    {
-      "mots": [
-        "Chercher ses clés",
-        "Chercher ses lunettes",
-        "Chercher du réseau",
-        "Chercher les toilettes"
-      ]
-    },
-    {
-      "mots": [
-        "Marcher avec un caillou dans la chaussure",
-        "Marcher sur un jouet pieds nus",
-        "Marcher dans une crotte",
-        "Marcher sur la glace"
-      ]
-    },
-    {
-      "mots": [
-        "Un parent réveillé à 5 heures",
-        "Un ado au réveil",
-        "Un bébé qui réclame",
-        "Un ronfleur"
-      ]
-    },
-    {
-      "mots": [
-        "Un lutin pressé",
-        "Un renne fatigué",
-        "Un bonhomme de neige qui fond",
-        "Un sapin qu'on décore"
-      ]
-    },
-    {
-      "mots": [
-        "Passer l'aspirateur",
-        "Laver les vitres",
-        "Passer la serpillière",
-        "Tondre la pelouse"
-      ]
-    },
-    {
-      "mots": [
-        "Une crevette",
-        "Un crabe",
-        "Un requin",
-        "Une pieuvre"
-      ]
-    },
-    {
-      "mots": [
-        "Danser un slow",
-        "Danser le rock",
-        "Danser la macarena",
-        "Danser le ballet"
+      "niveau": "adulte",
+      "question": "En Angleterre, comment des réveilleurs tiraient-ils les ouvriers du lit ?",
+      "bonne": "En tapant aux fenêtres",
+      "mauvaises": [
+        "En chantant",
+        "Avec un coq",
+        "Avec un tambour"
       ]
     }
   ],
@@ -2270,6 +3509,46 @@
     {
       "question": "Grand prix des mamies en trottinette !",
       "icone": "🛴"
+    },
+    {
+      "question": "Le lutin a raté le traîneau : rattrape-le !",
+      "icone": "🧝"
+    },
+    {
+      "question": "Bataille de boules de neige : fuis !",
+      "icone": "☃️"
+    },
+    {
+      "question": "Le sapin roule tout seul dans la pente !",
+      "icone": "🎄"
+    },
+    {
+      "question": "Course d'escargots, version turbo !",
+      "icone": "🐌"
+    },
+    {
+      "question": "Le chat a volé la guirlande !",
+      "icone": "🐈"
+    },
+    {
+      "question": "Fusée de Noël : décollage immédiat !",
+      "icone": "🚀"
+    },
+    {
+      "question": "Le dernier métro avant minuit !",
+      "icone": "🚇"
+    },
+    {
+      "question": "Grand prix des caddies de Noël !",
+      "icone": "🛒"
+    },
+    {
+      "question": "La raclette refroidit : fonce !",
+      "icone": "🧀"
+    },
+    {
+      "question": "Course de canards en plastique !",
+      "icone": "🦆"
     }
   ],
   "gobelets": [
@@ -2320,6 +3599,54 @@
     {
       "question": "Où est la pièce d'or ?",
       "icone": "🪙"
+    },
+    {
+      "question": "Où se cache le lutin ?",
+      "icone": "🧝"
+    },
+    {
+      "question": "Où est la clé du chalet ?",
+      "icone": "🗝️"
+    },
+    {
+      "question": "Où est passé le bonnet ?",
+      "icone": "🧢"
+    },
+    {
+      "question": "Où est la noix ?",
+      "icone": "🌰"
+    },
+    {
+      "question": "Où se cache la souris ?",
+      "icone": "🐭"
+    },
+    {
+      "question": "Où est le bonbon ?",
+      "icone": "🍬"
+    },
+    {
+      "question": "Où est la bague ?",
+      "icone": "💍"
+    },
+    {
+      "question": "Où est la bougie ?",
+      "icone": "🕯️"
+    },
+    {
+      "question": "Où est le dé ?",
+      "icone": "🎲"
+    },
+    {
+      "question": "Où se cache le hérisson ?",
+      "icone": "🦔"
+    },
+    {
+      "question": "Où est le flocon ?",
+      "icone": "❄️"
+    },
+    {
+      "question": "Où est le chausson perdu ?",
+      "icone": "🥿"
     }
   ],
   "plusmoins": [
@@ -2517,6 +3844,132 @@
       "reponse": 54,
       "repere": 40,
       "unite": "pays"
+    },
+    {
+      "niveau": "enfant",
+      "question": "Combien de pattes a une fourmi ?",
+      "reponse": 6,
+      "repere": 8
+    },
+    {
+      "niveau": "enfant",
+      "question": "Combien de lettres a l'alphabet français ?",
+      "reponse": 26,
+      "repere": 24
+    },
+    {
+      "niveau": "enfant",
+      "question": "Combien de jours y a-t-il en juillet et août réunis ?",
+      "reponse": 62,
+      "repere": 60
+    },
+    {
+      "niveau": "enfant",
+      "question": "Combien d'œufs y a-t-il dans deux douzaines ?",
+      "reponse": 24,
+      "repere": 20
+    },
+    {
+      "niveau": "enfant",
+      "question": "Combien de dents de lait a un enfant, au complet ?",
+      "reponse": 20,
+      "repere": 24
+    },
+    {
+      "niveau": "enfant",
+      "question": "Combien de minutes dure un match de football, sans les arrêts de jeu ?",
+      "reponse": 90,
+      "repere": 100
+    },
+    {
+      "niveau": "tous",
+      "question": "Combien de joueurs une équipe de handball aligne-t-elle sur le terrain ?",
+      "reponse": 7,
+      "repere": 9
+    },
+    {
+      "niveau": "tous",
+      "question": "Combien de cordes a un ukulélé ?",
+      "reponse": 4,
+      "repere": 6
+    },
+    {
+      "niveau": "tous",
+      "question": "Combien de trous compte un grand parcours de golf ?",
+      "reponse": 18,
+      "repere": 16
+    },
+    {
+      "niveau": "tous",
+      "question": "Combien de pièces y a-t-il sur un échiquier au début de la partie ?",
+      "reponse": 32,
+      "repere": 28
+    },
+    {
+      "niveau": "tous",
+      "question": "Combien d'arrondissements compte Paris ?",
+      "reponse": 20,
+      "repere": 22
+    },
+    {
+      "niveau": "tous",
+      "question": "Combien de jours environ dure la gestation d'une chatte ?",
+      "reponse": 65,
+      "repere": 90
+    },
+    {
+      "niveau": "adulte",
+      "question": "Combien de départements compte la France métropolitaine ?",
+      "reponse": 96,
+      "repere": 90
+    },
+    {
+      "niveau": "adulte",
+      "question": "Combien de provinces compte le Canada, sans les territoires ?",
+      "reponse": 10,
+      "repere": 12
+    },
+    {
+      "niveau": "adulte",
+      "question": "Combien de lettres a l'alphabet grec ?",
+      "reponse": 24,
+      "repere": 26
+    },
+    {
+      "niveau": "adulte",
+      "question": "Combien de chromosomes contient une cellule humaine ordinaire ?",
+      "reponse": 46,
+      "repere": 42
+    },
+    {
+      "niveau": "adulte",
+      "question": "Combien de mètres mesure la flèche de Notre-Dame de Paris, depuis le sol ?",
+      "reponse": 96,
+      "repere": 80
+    },
+    {
+      "niveau": "adulte",
+      "question": "Combien d'années a duré la guerre de Cent Ans ?",
+      "reponse": 116,
+      "repere": 100
+    },
+    {
+      "niveau": "adulte",
+      "question": "Combien de kilomètres mesure environ le canal de Suez ?",
+      "reponse": 193,
+      "repere": 150
+    },
+    {
+      "niveau": "adulte",
+      "question": "À quel âge Mozart est-il mort ?",
+      "reponse": 35,
+      "repere": 40
+    },
+    {
+      "niveau": "adulte",
+      "question": "Combien de mètres mesure environ la Grande Arche de la Défense ?",
+      "reponse": 110,
+      "repere": 130
     }
   ],
   "expressions": [
@@ -2694,13 +4147,128 @@
       "niveau": "adulte",
       "reponse": "Faire d'une pierre deux coups",
       "sens": "Obtenir deux résultats d'un seul geste"
+    },
+    {
+      "niveau": "enfant",
+      "reponse": "Avoir la tête dans les nuages",
+      "sens": "Être distrait, rêveur"
+    },
+    {
+      "niveau": "enfant",
+      "reponse": "Être rouge comme une tomate",
+      "sens": "Avoir le visage tout rouge"
+    },
+    {
+      "niveau": "enfant",
+      "reponse": "Avoir une mémoire d'éléphant",
+      "sens": "Se souvenir de tout"
+    },
+    {
+      "niveau": "enfant",
+      "reponse": "Être une poule mouillée",
+      "sens": "Être peureux"
+    },
+    {
+      "niveau": "enfant",
+      "reponse": "Pleurer comme une madeleine",
+      "sens": "Pleurer très fort"
+    },
+    {
+      "niveau": "enfant",
+      "reponse": "Faire la grasse matinée",
+      "sens": "Se lever très tard"
+    },
+    {
+      "niveau": "enfant",
+      "reponse": "Verser des larmes de crocodile",
+      "sens": "Faire semblant de pleurer"
+    },
+    {
+      "niveau": "enfant",
+      "reponse": "Avoir le cœur sur la main",
+      "sens": "Être très généreux"
+    },
+    {
+      "niveau": "tous",
+      "reponse": "Tourner autour du pot",
+      "sens": "Ne pas dire clairement les choses"
+    },
+    {
+      "niveau": "tous",
+      "reponse": "Avoir la main verte",
+      "sens": "Savoir s'occuper des plantes"
+    },
+    {
+      "niveau": "tous",
+      "reponse": "Passer du coq à l'âne",
+      "sens": "Changer brusquement de sujet"
+    },
+    {
+      "niveau": "tous",
+      "reponse": "Mettre la main à la pâte",
+      "sens": "Aider, participer au travail"
+    },
+    {
+      "niveau": "tous",
+      "reponse": "Avoir du pain sur la planche",
+      "sens": "Avoir beaucoup de travail"
+    },
+    {
+      "niveau": "tous",
+      "reponse": "Se jeter dans la gueule du loup",
+      "sens": "Aller droit vers le danger"
+    },
+    {
+      "niveau": "tous",
+      "reponse": "Couper les cheveux en quatre",
+      "sens": "Compliquer les choses pour rien"
+    },
+    {
+      "niveau": "tous",
+      "reponse": "Tirer les vers du nez",
+      "sens": "Faire parler quelqu'un malgré lui"
+    },
+    {
+      "niveau": "tous",
+      "reponse": "Ne pas être dans son assiette",
+      "sens": "Ne pas se sentir bien"
+    },
+    {
+      "niveau": "adulte",
+      "reponse": "Mettre la charrue avant les bœufs",
+      "sens": "Faire les choses dans le mauvais ordre"
+    },
+    {
+      "niveau": "adulte",
+      "reponse": "Être tiré à quatre épingles",
+      "sens": "Être habillé avec grand soin"
+    },
+    {
+      "niveau": "adulte",
+      "reponse": "Avoir les chevilles qui enflent",
+      "sens": "Devenir prétentieux"
+    },
+    {
+      "niveau": "adulte",
+      "reponse": "Mettre de l'eau dans son vin",
+      "sens": "Modérer ses exigences"
+    },
+    {
+      "niveau": "adulte",
+      "reponse": "Être au bout du rouleau",
+      "sens": "Être épuisé"
+    },
+    {
+      "niveau": "adulte",
+      "reponse": "C'est la goutte d'eau qui fait déborder le vase",
+      "sens": "C'est le détail de trop"
     }
   ],
   "paroles": [
     {
       "categorie": "Au clair de la lune",
       "titre": "Au clair de la lune",
-      "debut": "Au clair de la lune, mon ami",
+      "chant": "Au clair de la lu|ne, mon a|mi",
       "bonne": "Pierrot",
       "mauvaises": [
         "Colin",
@@ -2713,7 +4281,7 @@
     {
       "categorie": "Au clair de la lune",
       "titre": "Au clair de la lune",
-      "debut": "Prête-moi ta plume, pour écrire",
+      "chant": "Prê|te-|moi ta plu|me, pour é|crire",
       "bonne": "un mot",
       "mauvaises": [
         "un conte",
@@ -2726,7 +4294,7 @@
     {
       "categorie": "Au clair de la lune",
       "titre": "Au clair de la lune",
-      "debut": "Ma chandelle est morte, je n'ai plus",
+      "chant": "Ma chan|delle est mor|te, je n'ai plus",
       "bonne": "de feu",
       "mauvaises": [
         "de pain",
@@ -2739,7 +4307,7 @@
     {
       "categorie": "Au clair de la lune",
       "titre": "Au clair de la lune",
-      "debut": "Ouvre-moi ta porte, pour l'amour",
+      "chant": "Ou|vre-|moi ta por|te, pour l'a|mour",
       "bonne": "de Dieu",
       "mauvaises": [
         "du ciel",
@@ -2750,9 +4318,48 @@
       "airFin": "D C:4"
     },
     {
+      "categorie": "Au clair de la lune",
+      "titre": "Au clair de la lune",
+      "chant": "Je n'ai pas de plu|me, je suis dans",
+      "bonne": "mon lit",
+      "mauvaises": [
+        "mon bain",
+        "le noir",
+        "la lune"
+      ],
+      "air": "C C C D E:2 D:2 C E D",
+      "airFin": "D C:4"
+    },
+    {
+      "categorie": "Au clair de la lune",
+      "titre": "Au clair de la lune",
+      "chant": "Va chez la voi|si|ne, je crois qu'elle",
+      "bonne": "y est",
+      "mauvaises": [
+        "dort bien",
+        "écrit",
+        "t'attend"
+      ],
+      "air": "C C C D E:2 D:2 C E D",
+      "airFin": "D C:4"
+    },
+    {
+      "categorie": "Au clair de la lune",
+      "titre": "Au clair de la lune",
+      "chant": "Car dans sa cui|si|ne, on bat le",
+      "bonne": "briquet",
+      "mauvaises": [
+        "tambour",
+        "tapis",
+        "gâteau"
+      ],
+      "air": "C C C D E:2 D:2 C E D",
+      "airFin": "D C:4"
+    },
+    {
       "categorie": "Frère Jacques",
       "titre": "Frère Jacques",
-      "debut": "Frère Jacques, frère Jacques,",
+      "chant": "Frè|re Jac|ques, frè|re Jac|ques,",
       "bonne": "dormez-vous ?",
       "mauvaises": [
         "levez-vous !",
@@ -2765,7 +4372,7 @@
     {
       "categorie": "Frère Jacques",
       "titre": "Frère Jacques",
-      "debut": "Sonnez les matines, sonnez les matines,",
+      "chant": "Son|nez les ma|ti|nes, son|nez les ma|ti|nes,",
       "bonne": "ding, dingue, dong !",
       "mauvaises": [
         "cocorico !",
@@ -2778,7 +4385,7 @@
     {
       "categorie": "Ah ! vous dirai-je, maman",
       "titre": "Ah ! vous dirai-je, maman",
-      "debut": "Ah ! vous dirai-je, maman, ce qui cause",
+      "chant": "Ah ! vous di|rai-|je, ma|man, ce qui cau|se",
       "bonne": "mon tourment",
       "mauvaises": [
         "mon bonheur",
@@ -2791,7 +4398,7 @@
     {
       "categorie": "Sur le pont d'Avignon",
       "titre": "Sur le pont d'Avignon",
-      "debut": "Sur le pont d'Avignon, l'on y danse tous",
+      "chant": "Sur le pont d'A|vi|gnon, l'on y dan|se tous",
       "bonne": "en rond",
       "mauvaises": [
         "en chœur",
@@ -2802,9 +4409,23 @@
       "airFin": "B, C:2"
     },
     {
+      "categorie": "Sur le pont d'Avignon",
+      "titre": "Sur le pont d'Avignon",
+      "chant": "Les beaux mes|sieurs font comme ça, et puis en|core",
+      "bonne": "comme ça",
+      "mauvaises": [
+        "par là",
+        "un pas",
+        "tout bas"
+      ],
+      "air": "C C C C C D:2 C:2 C C C C",
+      "airFin": "D:2 C:2",
+      "levee": 1
+    },
+    {
       "categorie": "J'ai du bon tabac",
       "titre": "J'ai du bon tabac",
-      "debut": "J'ai du bon tabac dans ma",
+      "chant": "J'ai du bon ta|bac dans ma",
       "bonne": "tabatière",
       "mauvaises": [
         "cafetière",
@@ -2815,9 +4436,22 @@
       "airFin": "F:2 F:2 E:2 E:2"
     },
     {
+      "categorie": "J'ai du bon tabac",
+      "titre": "J'ai du bon tabac",
+      "chant": "J'ai du bon ta|bac, tu n'en",
+      "bonne": "auras pas",
+      "mauvaises": [
+        "voudras pas",
+        "verras pas",
+        "fumes pas"
+      ],
+      "air": "C D E C D:2 D E",
+      "airFin": "F:2 G:2 C:4"
+    },
+    {
       "categorie": "Mon beau sapin",
       "titre": "Mon beau sapin",
-      "debut": "Mon beau sapin, roi des forêts, que j'aime ta",
+      "chant": "Mon beau sa|pin, roi des fo|rêts, que j'ai|me ta",
       "bonne": "verdure",
       "mauvaises": [
         "parure",
@@ -2825,12 +4459,14 @@
         "fourrure"
       ],
       "air": "G, C:.75 C:.25 C D E:.75 E:.25 E:1.5 E:.5 D:.5 E:.5 F",
-      "airFin": "B, D C:2"
+      "airFin": "B, D C:2",
+      "temps": 3,
+      "levee": 1
     },
     {
       "categorie": "La Marseillaise",
       "titre": "La Marseillaise",
-      "debut": "Allons enfants de la Patrie, le jour de gloire",
+      "chant": "Al|lons en|fants de la Pa|tri|e, le jour de gloire",
       "bonne": "est arrivé",
       "mauvaises": [
         "va se lever",
@@ -2838,12 +4474,13 @@
         "va commencer"
       ],
       "air": "G,:.25 G,:.75 G,:.25 C C D D G:1.5 E:.5 C:.75 E:.25 C:.75 A,:.25",
-      "airFin": "F:2 D:.75 B,:.25 C:2"
+      "airFin": "F:2 D:.75 B,:.25 C:2",
+      "levee": 1.25
     },
     {
       "categorie": "Alouette",
       "titre": "Alouette",
-      "debut": "Alouette, gentille alouette, alouette, je te",
+      "chant": "A|lou|et|te, gen|tille a|lou|et|te, a|lou|et|te, je te",
       "bonne": "plumerai",
       "mauvaises": [
         "chanterai",
@@ -2854,180 +4491,295 @@
       "airFin": "D:.5 E:.5 C:2"
     },
     {
-      "categorie": "Une souris verte",
-      "titre": "Une souris verte",
-      "debut": "Une souris verte, qui courait dans l'herbe, je l'attrape par",
-      "bonne": "la queue",
-      "mauvaises": [
-        "les pieds",
-        "le cou",
-        "l'oreille"
-      ]
-    },
-    {
-      "categorie": "Il était un petit navire",
-      "titre": "Il était un petit navire",
-      "debut": "Il était un petit navire, qui n'avait ja-ja-jamais",
-      "bonne": "navigué",
-      "mauvaises": [
-        "chaviré",
-        "accosté",
-        "voyagé"
-      ]
-    },
-    {
       "categorie": "Savez-vous planter les choux ?",
       "titre": "Savez-vous planter les choux ?",
-      "debut": "Savez-vous planter les choux, à la mode, à la mode, savez-vous planter les choux, à la mode",
+      "chant": "Sa|vez-|vous plan|ter les choux, à la mo|de, à la mo|de, sa|vez-|vous plan|ter les choux, à la mo|de",
       "bonne": "de chez nous",
       "mauvaises": [
         "de Paris",
         "du bon roi",
         "des hiboux"
-      ]
-    },
-    {
-      "categorie": "Le bon roi Dagobert",
-      "titre": "Le bon roi Dagobert",
-      "debut": "Le bon roi Dagobert a mis sa culotte",
-      "bonne": "à l'envers",
-      "mauvaises": [
-        "de travers",
-        "en hiver",
-        "à l'endroit"
-      ]
+      ],
+      "air": "C:2 E G:2 C' G:2 E C:3 B,:2 C D:2 D C:2 D E:2 C C:2 E G:2 C' G:2 E C:3 B,:2 C D:2 F",
+      "airFin": "E:2 D C:3",
+      "temps": 6,
+      "pas": 0.2
     },
     {
       "categorie": "Malbrough s'en va-t-en guerre",
       "titre": "Malbrough s'en va-t-en guerre",
-      "debut": "Malbrough s'en va-t-en guerre, mironton, mironton,",
+      "chant": "Mal|brough s'en va-|t-en guer|re, mi|ron|ton, mi|ron|ton,",
       "bonne": "mirontaine",
       "mauvaises": [
         "mirontine",
         "tontaine",
         "ritournelle"
-      ]
+      ],
+      "air": "G, E:2 E E:2 D F:3 E F E D D D D",
+      "airFin": "C D E:3 C:2",
+      "temps": 6,
+      "levee": 1,
+      "pas": 0.24
     },
     {
-      "categorie": "Promenons-nous dans les bois",
-      "titre": "Promenons-nous dans les bois",
-      "debut": "Promenons-nous dans les bois, pendant que le loup",
-      "bonne": "n'y est pas",
+      "categorie": "Malbrough s'en va-t-en guerre",
+      "titre": "Malbrough s'en va-t-en guerre",
+      "chant": "Mal|brough s'en va-|t-en guer|re, ne sait quand",
+      "bonne": "reviendra",
       "mauvaises": [
-        "dort chez moi",
-        "a trop froid",
-        "ne voit pas"
-      ]
+        "gagnera",
+        "dormira",
+        "mangera"
+      ],
+      "air": "G, E:2 E E:2 D F:3 E:2 G E:2 C",
+      "airFin": "D:2 D C:3",
+      "temps": 6,
+      "levee": 1,
+      "pas": 0.24
     },
     {
       "categorie": "Nous n'irons plus au bois",
       "titre": "Nous n'irons plus au bois",
-      "debut": "Nous n'irons plus au bois, les lauriers",
+      "chant": "Nous n'i|rons plus au bois, les lau|riers",
       "bonne": "sont coupés",
       "mauvaises": [
         "sont fanés",
         "ont poussé",
         "sont gelés"
-      ]
+      ],
+      "air": "C:.5 E:.5 F:.5 G A G:.5 F:.5 E:.5 G:.5",
+      "airFin": "F E:.5 D:.5 C:2",
+      "temps": 2,
+      "levee": 1.5,
+      "pas": 0.5
     },
     {
-      "categorie": "Cadet Rousselle",
-      "titre": "Cadet Rousselle",
-      "debut": "Cadet Rousselle a trois maisons, qui n'ont ni poutres",
-      "bonne": "ni chevrons",
+      "categorie": "Nous n'irons plus au bois",
+      "titre": "Nous n'irons plus au bois",
+      "chant": "En|trez dans la dan|se, voy|ez comme on dan|se, sau|tez, dan|sez, em|bras|sez",
+      "bonne": "qui vous voudrez",
       "mauvaises": [
-        "ni cloisons",
-        "ni balcons",
-        "ni plafonds"
-      ]
+        "la mariée",
+        "vos bons amis",
+        "le jardinier"
+      ],
+      "air": "C:.75 C:.25 C:.5 D:.5 C G, C:.75 C:.25 C:.5 D:.5 C G, G E G E F:.5 G:.5 F:.5",
+      "airFin": "D:.5 C:.5 B,:.5 C",
+      "temps": 2,
+      "pas": 0.5
     },
     {
       "categorie": "Il court, il court, le furet",
       "titre": "Il court, il court, le furet",
-      "debut": "Il court, il court, le furet, le furet du bois,",
+      "chant": "Il court, il court, le fu|ret, le fu|ret du bois,",
       "bonne": "mesdames",
       "mauvaises": [
         "ma belle",
         "bergère",
         "madame"
-      ]
+      ],
+      "air": "G,:.5 C:.5 D:.5 E D:.5 D:.5 A, C:.5 B,:.5 A,:.5 G,:.5 A,:.5",
+      "airFin": "B,:.5 C",
+      "temps": 2,
+      "levee": 1.5,
+      "pas": 0.52
     },
     {
-      "categorie": "Il pleut, il pleut, bergère",
-      "titre": "Il pleut, il pleut, bergère",
-      "debut": "Il pleut, il pleut, bergère, presse tes",
-      "bonne": "blancs moutons",
+      "categorie": "Il court, il court, le furet",
+      "titre": "Il court, il court, le furet",
+      "chant": "Il court, il court, le fu|ret, le fu|ret du bois",
+      "bonne": "joli",
       "mauvaises": [
-        "petits pas",
-        "gros sabots",
-        "beaux agneaux"
-      ]
+        "fleuri",
+        "d'ici",
+        "chéri"
+      ],
+      "air": "G,:.5 C:.5 D:.5 E D:.5 D:.5 A, C:.5 B,:.5 A,:.5 G,:.5 A,:.5",
+      "airFin": "B,:.5 C",
+      "temps": 2,
+      "levee": 1.5,
+      "pas": 0.52
     },
     {
-      "categorie": "Ainsi font, font, font",
-      "titre": "Ainsi font, font, font",
-      "debut": "Ainsi font, font, font les petites",
-      "bonne": "marionnettes",
+      "categorie": "Il court, il court, le furet",
+      "titre": "Il court, il court, le furet",
+      "chant": "Il est pas|sé par i|ci, il re|pas|se|ra",
+      "bonne": "par là",
       "mauvaises": [
-        "ballerines",
-        "poupées blondes",
-        "bergerettes"
-      ]
-    },
-    {
-      "categorie": "Auprès de ma blonde",
-      "titre": "Auprès de ma blonde",
-      "debut": "Auprès de ma blonde, qu'il fait bon, fait bon, fait bon, auprès de ma blonde, qu'il fait bon",
-      "bonne": "dormir",
-      "mauvaises": [
-        "chanter",
-        "danser",
-        "rester"
-      ]
-    },
-    {
-      "categorie": "Il est né, le divin enfant",
-      "titre": "Il est né, le divin enfant",
-      "debut": "Il est né, le divin enfant, jouez, hautbois, résonnez,",
-      "bonne": "musettes",
-      "mauvaises": [
-        "trompettes",
-        "clochettes",
-        "violons"
-      ]
-    },
-    {
-      "categorie": "Dansons la capucine",
-      "titre": "Dansons la capucine",
-      "debut": "Dansons la capucine, y'a pas de pain chez nous, y'en a chez",
-      "bonne": "la voisine",
-      "mauvaises": [
-        "la cousine",
-        "ma marraine",
-        "Clémentine"
-      ]
+        "demain",
+        "ce soir",
+        "sans bruit"
+      ],
+      "air": "C:.5 B,:.5 A,:.5 G,:.5 A,:.5 B,:.5 C C:.5 B,:.5 A,:.5 G,:.5 A,:.5",
+      "airFin": "B,:.5 C",
+      "temps": 2,
+      "levee": 1,
+      "pas": 0.52
     },
     {
       "categorie": "Le temps des cerises",
       "titre": "Le temps des cerises",
-      "debut": "Quand nous chanterons le temps des cerises, et gai rossignol, et merle",
+      "chant": "Quand nous chan|te|rons le temps des ce|ri|ses, et gai ros|si|gnol et mer|le",
       "bonne": "moqueur",
       "mauvaises": [
         "chanteur",
         "rêveur",
         "siffleur"
-      ]
+      ],
+      "air": "G, C C C C:2 C D D D D D D E E E E:2 E F F",
+      "airFin": "F F:2",
+      "temps": 6,
+      "levee": 1,
+      "pas": 0.26
     },
     {
-      "categorie": "À la claire fontaine",
-      "titre": "À la claire fontaine",
-      "debut": "À la claire fontaine, m'en allant promener, j'ai trouvé l'eau si belle que je m'y suis",
-      "bonne": "baigné",
+      "categorie": "Dansons la capucine",
+      "titre": "Dansons la capucine",
+      "chant": "Dan|sons la ca|pu|ci|ne, y'a pas de pain chez nous, y'en a chez",
+      "bonne": "la voisine",
       "mauvaises": [
-        "noyé",
-        "couché",
-        "reposé"
-      ]
+        "la cousine",
+        "ma marraine",
+        "Clémentine"
+      ],
+      "air": "C D:.5 D:.5 G:.5 G:.5 E:.5 E:.5 C D:.5 D:.5 G:.5 G:.5 E C D:.5 D:.5",
+      "airFin": "G:.5 G:.5 E:.5 E:.5",
+      "pas": 0.56
+    },
+    {
+      "categorie": "Dansons la capucine",
+      "titre": "Dansons la capucine",
+      "chant": "Y'en a chez la voi|si|ne, mais ce n'est pas",
+      "bonne": "pour nous",
+      "mauvaises": [
+        "chez nous",
+        "tout doux",
+        "gratuit"
+      ],
+      "air": "C D:.5 D:.5 G:.5 G:.5 E:.5 E:.5 C D:.5 D:.5 G:.5",
+      "airFin": "G:.5 C",
+      "pas": 0.56
+    },
+    {
+      "categorie": "Aux marches du palais",
+      "titre": "Aux marches du palais",
+      "chant": "Aux mar|ches du pa|lais, aux mar|ches du pa|lais, y'a une tant bel|le",
+      "bonne": "fille, lon la",
+      "mauvaises": [
+        "reine, lon la",
+        "rose, lon la",
+        "dame, lon la"
+      ],
+      "air": "E E:2 E F:2 E E:5 D D:2 D E:2 D D:5 G, C:2 C C:2 D",
+      "airFin": "C B, A, B,:2",
+      "temps": 6,
+      "levee": 1,
+      "pas": 0.24
+    },
+    {
+      "categorie": "C'est la mère Michel",
+      "titre": "C'est la mère Michel",
+      "chant": "C'est la mère Mi|chel qui a per|du",
+      "bonne": "son chat",
+      "mauvaises": [
+        "son chien",
+        "ses clés",
+        "son pain"
+      ],
+      "air": "A,:.75 A,:.25 A,:.75 A,:.25 G#,:.75 F#,:.25 G#,:.75 E,:.25 A,",
+      "airFin": "B, C:2",
+      "mineur": true,
+      "pas": 0.5
+    },
+    {
+      "categorie": "Ah ! mon beau château",
+      "titre": "Ah ! mon beau château",
+      "chant": "Ah ! mon beau châ|teau, ma tante",
+      "bonne": "tire lire lire",
+      "mauvaises": [
+        "lire lire tire",
+        "tourne et vire",
+        "rira pire"
+      ],
+      "air": "G,:.5 G,:.5 C E G F:.5 E:.5",
+      "airFin": "F:.5 D:.5 C:.5 B,:.5 C:.5 C:.5",
+      "temps": 2,
+      "levee": 1,
+      "pas": 0.52
+    },
+    {
+      "categorie": "Fais dodo, Colas",
+      "titre": "Fais dodo, Colas",
+      "chant": "Fais do|do, Co|las mon p'tit frè|re, fais do|do, t'au|ras",
+      "bonne": "du lolo",
+      "mauvaises": [
+        "un cadeau",
+        "un bateau",
+        "des gâteaux"
+      ],
+      "air": "E:2 D C:2 C D C D E:2 C E:2 D C:2 C D",
+      "airFin": "E D C:3",
+      "temps": 6,
+      "pas": 0.26
+    },
+    {
+      "categorie": "Giroflé, girofla",
+      "titre": "Giroflé, girofla",
+      "chant": "Que t'as de bel|les fil|les, gi|ro|flé,",
+      "bonne": "girofla",
+      "mauvaises": [
+        "tra la la",
+        "mimosa",
+        "hop là là"
+      ],
+      "air": "G G:.5 A:.5 G:.5 F:.5 E:.5 D:.5 E:.5 E:.5 E",
+      "airFin": "D:.5 C:.5 D:2",
+      "pas": 0.52
+    },
+    {
+      "categorie": "Maman, les p'tits bateaux",
+      "titre": "Maman, les p'tits bateaux",
+      "chant": "Ma|man, les p'tits ba|teaux qui vont sur l'eau ont-|ils",
+      "bonne": "des jambes ?",
+      "mauvaises": [
+        "des ailes ?",
+        "des rames ?",
+        "des bottes ?"
+      ],
+      "air": "G,:.5 G,:.5 F:.5 E:.5 D:.5 C:.5 E,:.5 G,:.5 C:.5 B,:.5 G,:.5 A,:.5",
+      "airFin": "B,:.5 C",
+      "temps": 2,
+      "levee": 0.5,
+      "pas": 0.6
+    },
+    {
+      "categorie": "La tour, prends garde",
+      "titre": "La tour, prends garde",
+      "chant": "La tour, prends gar|de, la tour, prends gar|de, de te lais|ser",
+      "bonne": "abattre",
+      "mauvaises": [
+        "surprendre",
+        "attendre",
+        "descendre"
+      ],
+      "air": "E C:2 D E C E C:2 D E C E G:3 E C",
+      "airFin": "D C:3 C:3",
+      "temps": 3,
+      "levee": 1,
+      "pas": 0.3
+    },
+    {
+      "categorie": "Les anges dans nos campagnes",
+      "titre": "Les anges dans nos campagnes",
+      "chant": "Les an|ges dans nos cam|pagnes ont en|ton|né l'hymne",
+      "bonne": "des cieux",
+      "mauvaises": [
+        "joyeux",
+        "heureux",
+        "de Dieu"
+      ],
+      "air": "E E E G G:1.5 F:.5 E:2 E D E G E:1.5",
+      "airFin": "D:.5 C:2"
     }
   ]
 }

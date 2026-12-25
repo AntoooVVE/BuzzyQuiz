@@ -68,11 +68,11 @@ function render() {
   saveBackup(s);
   $('nav [data-tab=players]').textContent = `Joueurs (${s.players.length})`;
   $('nav [data-tab=media]').textContent = s.media.failed ? `Vérifier les médias (${s.media.failed} à revoir)` : 'Vérifier les médias';
-  block('game', s.phase === 'lobby' ? [s.settings, s.media, s.screens, s.players.length, s.bootId] : [still.phase, s.question, s.round, s.buzz, s.actor, s.players.map((p) => [p.name, p.answered, p.answer, p.wager, p.delta]), s.screens], () => (s.phase === 'lobby' ? lobby(s) : live(s)));
+  block('game', s.phase === 'lobby' ? [s.settings, s.media, s.screens, s.players.length, s.bootId] : [still.phase, s.question, s.round, s.buzz, s.players.map((p) => [p.name, p.answered, p.answer, p.wager, p.delta]), s.screens], () => (s.phase === 'lobby' ? lobby(s) : live(s)));
   block('tempo', [s.settings.rythme, s.settings.auto], () => tempo(s));
   mix.show(s.settings.sons);
   block('players', [s.players, s.settings, s.teamBoard], () => players(s));
-  block('controls', [s.step, s.phase, s.paused, s.actor, s.buzz, s.settings.auto, s.players.length > 0], () => controls(s));
+  block('controls', [s.step, s.phase, s.paused, s.buzz, s.settings.auto, s.players.length > 0], () => controls(s));
   refreshMedia(s.media);
 }
 
@@ -100,7 +100,6 @@ function controls(s) {
     h('div', { class: 'row' },
       pick(s.paused ? 'Reprendre' : 'Pause', () => act('pause', { on: !s.paused })),
       ['intro', 'explain', 'wager', 'ready', 'question'].includes(s.phase) && pick(s.phase === 'intro' ? 'Passer la manche' : 'Passer la question', () => actStep('skip')),
-      s.actor && ['ready', 'question'].includes(s.phase) && pick('Quelqu\'un d\'autre', () => actStep('pass')),
       pick('Arrêter', askNewGame)),
   ];
 }
@@ -119,7 +118,6 @@ function live(s) {
     noScreen(s),
     h('p', { class: 'where' }, `${s.round.themeIcon} ${s.round.theme}, manche ${s.round.n} sur ${s.round.total}, question ${s.round.q} sur ${s.round.count}`, q.gold && h('b', {}, ' Question en or, points doublés')),
     h('h2', {}, q.text),
-    s.actor && h('p', {}, `Sur scène : ${s.actor.avatar} ${s.actor.name}`),
     q.answer && h('p', { class: 'answer' }, h('small', {}, 'Bonne réponse'), q.answer, q.detail && `, ${q.detail}`),
     q.info && h('p', { class: 'info' }, q.info),
     q.speed && h('p', {}, q.speed === 1 ? 'Vitesse normale' : `Départ à ${nbx(q.speed)}×, puis retour progressif à la vitesse normale`),
@@ -154,11 +152,11 @@ function lobby(s) {
       h('ol', { class: 'rounds' }, rounds.map((r, i) => h('li', {},
         h('span', { class: 'n' }, i + 1),
         h('select', { 'aria-label': `Thème de la manche ${i + 1}`, onchange: (e) => set(rounds.map((x, j) => (j === i ? { ...x, type: e.target.value } : x))) }, Object.entries(s.roundTypes).map(([k, t]) => h('option', { value: k, selected: k === r.type }, `${t.icone} ${t.nom}`))),
-        h('select', { 'aria-label': `Nombre de questions de la manche ${i + 1}`, onchange: (e) => set(rounds.map((x, j) => (j === i ? { ...x, count: +e.target.value } : x))) }, Array.from({ length: 20 }, (_, n) => h('option', { value: n + 1, selected: n + 1 === r.count }, `${n + 1} q.`))),
+        h('select', { 'aria-label': `Nombre de questions de la manche ${i + 1}`, onchange: (e) => set(rounds.map((x, j) => (j === i ? { ...x, count: +e.target.value } : x))) }, Array.from({ length: 50 }, (_, n) => h('option', { value: n + 1, selected: n + 1 === r.count }, `${n + 1} q.`))),
         h('button', { type: 'button', 'aria-label': 'Monter', disabled: i === 0, onclick: () => move(i, -1) }, '↑'),
         h('button', { type: 'button', 'aria-label': 'Descendre', disabled: i === rounds.length - 1, onclick: () => move(i, 1) }, '↓'),
         h('button', { type: 'button', 'aria-label': 'Supprimer la manche', disabled: rounds.length < 2, onclick: () => set(rounds.filter((_, j) => j !== i)) }, '✕')))),
-      h('div', { class: 'row' }, h('button', { type: 'button', onclick: () => configure({ rounds: 'default' }) }, 'Revenir à 5 manches de 15'),
+      h('div', { class: 'row' }, h('button', { type: 'button', onclick: () => configure({ rounds: 'default' }) }, 'Revenir à une manche de 50'),
         h('button', { type: 'button', onclick: () => set([...rounds, { type: 'mix', count: 15 }]) }, 'Ajouter une manche'))),
     rounds.some((r) => r.type === 'mix') && h('fieldset', {}, h('legend', {}, 'Thèmes du grand mélange'), h('div', { class: 'row' }, s.mixThemes.map((t) => h('label', { class: 'radio' }, h('input', { type: 'checkbox', checked: c.themes.includes(t), onchange: (e) => configure({ themes: e.target.checked ? [...c.themes, t] : c.themes.filter((x) => x !== t) }) }), h('span', {}, `${s.roundTypes[t].icone} ${s.roundTypes[t].nom}`)))),
       h('p', { class: 'info' }, 'Les questions sont tirées au sort à chaque partie. La dernière manche se termine par 3 questions de finale avec mise.')),

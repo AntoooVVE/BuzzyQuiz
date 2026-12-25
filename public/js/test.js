@@ -5,7 +5,7 @@ import { mixer } from './volumes.js';
 const store = { get: (k) => localStorage.getItem(k), set: (k, v) => localStorage.setItem(k, v) };
 let code = store.get('quiz-admin') ?? '';
 let state = null; let type = null;
-let options = { vitesse: 0, scene: 'robot', robots: true };
+let options = { vitesse: 0, robots: true };
 const notes = JSON.parse(store.get('essai-notes') ?? '{}');
 const keys = {};
 
@@ -98,7 +98,6 @@ function render() {
         button('Plein écran', () => $('#screen').requestFullscreen?.().catch(() => toast('Plein écran indisponible ici.')))),
       h('div', {},
         ['blindtest', 'quizson'].includes(type) && pick('vitesse', 'Départ', [[0, 'Au hasard'], [1, 'Vitesse normale'], [0.5, 'Au ralenti (×0,5)'], [2, 'En accéléré (×2)']]),
-        type === 'mime' && pick('scene', 'Sur scène', [['robot', 'Un robot'], ['moi', 'Moi']]),
         h('label', {}, h('input', { type: 'checkbox', checked: options.robots, 'data-k': 'robots', onchange: (e) => { set({ robots: e.target.checked }); launch(true); } }), 'Les robots jouent')),
     ];
   });

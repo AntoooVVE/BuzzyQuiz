@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { randomInt } from 'node:crypto';
+import { isTune, plainText, readTune, words } from '../public/js/chant.js';
 
 export const ROOT = path.resolve(import.meta.dirname, '..');
 const FILE = path.join(ROOT, 'data', 'questions.json');
@@ -10,6 +11,9 @@ const text = (v) => typeof v === 'string' && v.trim() !== '';
 const choice = (q) =>
   text(q.question) && text(q.bonne) && Array.isArray(q.mauvaises) && q.mauvaises.length === 3 &&
   q.mauvaises.every(text) && new Set([q.bonne, ...q.mauvaises]).size === 4;
+
+// Karaoké : une note par syllabe, sinon les mots ne suivraient pas la musique.
+const sung = (q) => text(q.chant) && isTune(q.air) && isTune(q.airFin) && words(q.chant).flat().length === readTune(q.air).length;
 
 const RULES = {
   qcm: choice,
@@ -20,11 +24,10 @@ const RULES = {
   musiques: (q) => text(q.titre) && text(q.artiste),
   celebrites: (q) => text(q.nom),
   zooms: (q) => text(q.nom),
-  mimes: (q) => Array.isArray(q.mots) && q.mots.length === 4 && q.mots.every(text) && new Set(q.mots).size === 4,
   gobelets: (q) => text(q.question) && text(q.icone),
   plusmoins: (q) => text(q.question) && Number.isFinite(q.reponse) && Number.isFinite(q.repere) && q.reponse !== q.repere,
   expressions: (q) => text(q.reponse) && text(q.sens),
-  paroles: (q) => text(q.titre) && text(q.debut) && choice({ ...q, question: q.debut }),
+  paroles: (q) => text(q.titre) && sung(q) && choice({ ...q, question: plainText(q.chant) }),
   turbo: (q) => text(q.question) && text(q.icone),
 };
 

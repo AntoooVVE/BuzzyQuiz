@@ -13,7 +13,7 @@ export class Essai extends Game {
   constructor(opts) {
     super(opts);
     this.settings.auto = false;
-    this.options = { vitesse: 0, scene: 'robot', robots: true };
+    this.options = { vitesse: 0, robots: true };
     this.watched = () => false; // branché par le réseau : quelqu'un regarde-t-il la page ?
     this.onRace = () => {};
     this.moves = new Map();
@@ -31,10 +31,10 @@ export class Essai extends Game {
   isRobot(id) { return id.startsWith('robot-essai-'); }
 
   /** Lance directement la question d'un mini-jeu. « encore » reprend la même. */
-  launch({ type, vitesse, scene, robots, encore } = {}) {
+  launch({ type, vitesse, robots, encore } = {}) {
     if (typeof type !== 'string' || !Object.hasOwn(ROUNDS, type)) return { error: 'Mini-jeu inconnu.' };
     const again = encore && this.last?.type === type ? this.last : null;
-    this.options = { vitesse: SPEEDS.includes(vitesse) ? vitesse : 0, scene: scene === 'moi' ? 'moi' : 'robot', robots: robots !== false, again };
+    this.options = { vitesse: SPEEDS.includes(vitesse) ? vitesse : 0, robots: robots !== false, again };
     this.newGame();
     this.seat();
     this.configure({ mode: 'solo', rounds: [{ type, count: 1 }] });
@@ -64,14 +64,6 @@ export class Essai extends Game {
   autoplays(phase) { return phase === 'reveal'; }
 
   keepsSuspense() { return false; }
-
-  /** Monte sur scène le testeur ou un robot, selon le réglage. */
-  castActor() {
-    const wanted = [...this.players.values()].filter((p) => this.expected(p) && !this.passed.has(p.id) && p.id !== this.actor
-      && this.isRobot(p.id) === (this.options.scene === 'robot'));
-    if (!wanted.length) { super.castActor(); return; }
-    this.actor = oneOf(wanted).id;
-  }
 
   robotBuzz() {
     const free = ROBOTS.filter((r) => this.players.has(r.id) && !this.isBlocked(this.players.get(r.id)));

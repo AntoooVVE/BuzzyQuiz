@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { party, startServer, wait } from './outils/client.js';
 
-const TYPES = ['mix', 'quizson', 'turbo', 'mime', 'zoom', 'qcm', 'culture', 'blindtest', 'celebrite', 'vraifaux', 'proche', 'gobelets', 'plusmoins', 'expression', 'paroles', 'finale'];
+const TYPES = ['mix', 'quizson', 'turbo', 'zoom', 'qcm', 'culture', 'blindtest', 'celebrite', 'vraifaux', 'proche', 'gobelets', 'plusmoins', 'expression', 'paroles', 'finale'];
 
 test('soirées complètes', { concurrency: true, timeout: 60000 }, (t) => Promise.all(['solo', 'teams'].map((mode) => (
   t.test(`mode ${mode}`, async () => {
@@ -58,7 +58,7 @@ test('soirées complètes', { concurrency: true, timeout: 60000 }, (t) => Promis
       assert.ok(end.board[0].score > 0);
       assert.equal(end.teamBoard.length, mode === 'teams' ? 3 : 0);
       const played = new Set(screen.seen.filter((s) => s.phase === 'reveal').map((s) => s.question.qid));
-      assert.equal(played.size, 15 + 15 * 2);
+      assert.equal(played.size, 15 + 14 * 2);
       // Avant chaque révélation, rien ne doit trahir la réponse.
       for (const s of screen.seen.filter((x) => x.phase !== 'reveal')) assert.ok(!('reveal' in s) && !JSON.stringify(s).includes('"credit"'));
       assert.deepEqual(server.errors(), []);

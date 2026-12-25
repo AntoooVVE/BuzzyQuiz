@@ -37,11 +37,6 @@ function questionView(q, { withOptions }) {
   return v;
 }
 
-const actorView = (g) => {
-  const p = g.players.get(g.actor);
-  return p ? { pid: p.pid, name: p.name, avatar: p.avatar, team: p.team } : null;
-};
-
 const buzzView = (g) => {
   const p = g.buzz && g.players.get(g.buzz.id);
   return p ? { pid: p.pid, name: p.name, avatar: p.avatar, team: p.team } : null;
@@ -69,13 +64,6 @@ export function playerView(g, id) {
   if (g.phase !== 'wager') v.question = questionView(q, { withOptions: g.phase !== 'ready' });
   else v.question = { qid: q.qid };
   if (g.phase === 'wager') v.wagers = WAGERS.map((percent) => ({ percent, amount: Math.floor((p.score * percent) / 100) }));
-  if (g.phase !== 'wager' && q.acteur) {
-    v.actor = actorView(g);
-    if (v.actor) v.actor.mine = g.actor === id;
-    v.passed = !g.offstage(p) && g.actor !== id;
-    // Le mot secret ne part que sur le téléphone de celui qui le mime.
-    if (q.type === 'mime' && g.actor === id) v.word = q.secret.answer;
-  }
   v.wager = g.wagers.get(id) ?? null;
   const a = g.answers.get(id);
   v.answer = a ? { value: a.value } : null;
@@ -112,7 +100,6 @@ export function screenView(g) {
     const q = g.question;
     if (g.phase !== 'wager') {
       v.question = { ...questionView(q, { withOptions: g.phase !== 'ready' }), ...statement(q) };
-      if (q.acteur) v.actor = actorView(g);
       if (q.cups) v.question.cups = q.cups;
       if (q.tune) v.question.tune = q.tune;
       if (q.letters && g.phase === 'question') Object.assign(v.question, g.spelled(q));
@@ -127,7 +114,10 @@ export function screenView(g) {
       return { ...t, prevScore: prev?.score ?? t.score, prevRank: prev?.rank ?? t.rank };
     });
   }
-  if (g.phase === 'board' && g.question.kind !== 'tap') v.recap = g.reveal.answer;
+  if (g.phase === 'board' && g.question.kind !== 'tap') {
+    v.recap = g.reveal.answer;
+    if (g.reveal.winner?.time !== undefined) v.fastest = g.reveal.winner;
+  }
   if (g.phase === 'roundwin') v.winner = g.roundWinner;
   return v;
 }
@@ -145,7 +135,6 @@ export function adminView(g, extra) {
   });
   v.teamBoard = g.teamBoard();
   v.buzz = buzzView(g);
-  v.actor = q?.acteur ? actorView(g) : null;
   if (q && g.phase !== 'podium') v.question = { ...questionView(q, { withOptions: true }), ...statement(q), info: q.info, ...q.secret };
   return v;
 }

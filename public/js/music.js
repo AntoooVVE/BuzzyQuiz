@@ -1,5 +1,5 @@
 // Extraits du blindtest, clips et photos, préchargés pour démarrer sans attente.
-import { audioContext, gainOf, musicBus } from './sounds.js';
+import { audioContext, musicBus } from './sounds.js';
 
 const cache = new Map(); // jeton -> { url, promise, trim }
 let song = null; // { token, el, trim, fader, on }
@@ -49,8 +49,6 @@ async function loudness(blob) {
   } catch { return undefined; }
 }
 const trimOf = (token) => cache.get(token)?.trim ?? 0.5;
-/** Volume du clip, pour qu'il enchaîne au même niveau que l'extrait. */
-export const clipVolume = (token) => Math.min(1, trimOf(token) * gainOf('musique'));
 
 function plug(token) {
   const ctx = audioContext();
@@ -133,16 +131,4 @@ function stop() {
   song = null;
   sound(me, false, 0.9);
   setTimeout(() => { me.source.disconnect(); me.fader.disconnect(); }, 1100);
-}
-
-/** Fondu du son d'un clip, qui n'est pas relié à la table de mixage. */
-const fades = new WeakMap();
-export function fadeVolume(el, to, ms = 900) {
-  clearInterval(fades.get(el));
-  const from = el.volume; const t0 = performance.now();
-  fades.set(el, setInterval(() => {
-    const k = Math.min(1, (performance.now() - t0) / ms);
-    el.volume = Math.min(1, Math.max(0, from + (to - from) * k));
-    if (k === 1) clearInterval(fades.get(el));
-  }, 40));
 }

@@ -87,7 +87,6 @@ export function attachSockets(io, { game, media, auth, essai = false }) {
     on('wager', ({ qid, percent }) => game.wager(me(), qid, percent));
     on('answer', ({ qid, value }) => game.answer(me(), qid, value));
     on('buzz', ({ qid }) => game.press(me(), qid));
-    on('pass', () => game.passStage(me() ?? ''));
     // La course n'envoie que des compteurs, et seulement au grand écran.
     on('tap', ({ qid, count: n }) => { if (game.tap(me(), qid, n)) race(); });
     on('react', ({ i }) => {
@@ -124,7 +123,6 @@ export function attachSockets(io, { game, media, auth, essai = false }) {
     step('admin:start', () => game.start());
     step('admin:next', () => { game.next(); });
     step('admin:skip', () => { game.skip(); });
-    step('admin:pass', () => { game.passStage(); });
     step('admin:judge', ({ ok, pid }) => { if (game.players.get(game.buzz?.id)?.pid === pid) game.judge(!!ok); });
     admin('admin:pause', ({ on: v }) => game.setPaused(v));
     admin('admin:adjust', ({ pid, delta }) => game.adjust(pid, delta));

@@ -1,4 +1,4 @@
-// Composition des parties : 5 manches de 15 questions, toutes différentes.
+// Composition des parties : une manche de 50 questions, toutes différentes.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -6,6 +6,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { loadContent } from '../server/content.js';
 import { Game } from '../server/game.js';
+import { harmony, readTune, words } from '../public/js/chant.js';
 import { ROUNDS } from '../server/rounds.js';
 import { adminView, playerView, screenView } from '../server/views.js';
 import { Media } from '../server/media.js';
@@ -19,20 +20,16 @@ const make = () => {
 
 test('aucune question mal écrite', () => assert.deepEqual(problems, []));
 
-test('75 questions variées, sans doublon, finale à la fin', () => {
+test('50 questions variées, sans doublon, finale à la fin', () => {
   for (let k = 0; k < 40; k++) {
     const plan = make().buildPlan();
-    assert.equal(plan.length, 75);
-    assert.equal(new Set(plan.map((q) => q.src.id)).size, 75);
+    assert.equal(plan.length, 50);
+    assert.equal(new Set(plan.map((q) => q.src.id)).size, 50);
     assert.deepEqual(plan.slice(-3).map((q) => q.type), ['finale', 'finale', 'finale']);
-    for (let r = 0; r < 5; r++) {
-      const list = plan.filter((q) => q.round === r);
-      assert.equal(list.length, 15);
-      assert.equal(list.filter((q) => q.gold).length, 1);
-      assert.ok(new Set(list.map((q) => q.type)).size >= (r === 4 ? 8 : 13), 'manche variée');
-      assert.ok(list.filter((q) => q.kind === 'buzzer').length <= 3, 'le buzzer reste minoritaire');
-      for (let i = 1; i < 12; i++) assert.notEqual(list[i].type, list[i - 1].type, 'deux thèmes identiques à la suite');
-    }
+    assert.equal(plan.filter((q) => q.gold).length, 3);
+    assert.equal(new Set(plan.map((q) => q.type)).size, 14, 'tous les jeux sortent');
+    assert.ok(plan.filter((q) => q.kind === 'buzzer').length <= 11, 'le buzzer reste minoritaire');
+    for (let i = 1; i < 47; i++) assert.notEqual(plan[i].type, plan[i - 1].type, 'deux thèmes identiques à la suite');
   }
 });
 
@@ -59,13 +56,13 @@ test('la règle d\'un jeu n\'est montrée qu\'à sa première apparition, le cla
   assert.equal(g.phase, 'podium');
   assert.equal(seen.length, new Set(g.plan.map((q) => q.type)).size);
   assert.equal(new Set(seen).size, seen.length);
-  assert.equal(boards, 74, 'toutes les questions sauf la dernière, suivie du podium');
+  assert.equal(boards, 49, 'toutes les questions sauf la dernière, suivie du podium');
 });
 
 test('gobelets : la bonne réponse suit vraiment les échanges', () => {
   const g = make();
   for (let k = 0; k < 200; k++) {
-    const q = g.makeQuestion('gobelets', ROUNDS.gobelets, content.gobelets[0], 0, 1, k % 5);
+    const q = g.makeQuestion('gobelets', ROUNDS.gobelets, content.gobelets[0], 0, 50, k % 50);
     let at = q.cups.start;
     for (const [a, b] of q.cups.swaps) at = at === a ? b : at === b ? a : at;
     assert.equal(q.secret.correct, at);
@@ -89,18 +86,25 @@ test('expression : l\'écran ne reçoit que les lettres déjà sorties', () => {
   g.toLobby();
 });
 
-test('paroles : chaque air est lisible', () => {
-  for (const p of content.paroles) for (const a of [p.air, p.airFin]) if (a) for (const n of a.split(' ')) assert.match(n, /^[A-G][,']?(:[\d.]+)?$/);
+test('karaoké : une note par syllabe, un accord par mesure, et la chanson finit avant le chrono', () => {
+  assert.ok(content.paroles.length > 30);
+  for (const p of content.paroles) {
+    const notes = readTune(p.air);
+    assert.equal(words(p.chant).flat().length, notes.length, p.chant);
+    const size = p.temps === 6 ? 6 : p.temps === 3 ? 3 : 2;
+    assert.ok(harmony(notes, { ...p, size }).every((c) => c.length === 3));
+    assert.ok((notes.at(-1).at + notes.at(-1).len) * (p.pas ?? 0.46) < 13, p.chant);
+  }
 });
 
 test('thèmes décochés ou médias absents : la manche reste complète', () => {
   const g = make();
   g.configure({ themes: ['qcm', 'zoom', 'vraifaux'] });
-  assert.equal(g.buildPlan().length, 75);
+  assert.equal(g.buildPlan().length, 50);
   const h = make();
   h.media.items.forEach((m) => { m.status = 'error'; });
   const plan = h.buildPlan();
-  assert.ok(plan.length > 60 && plan.every((q) => !q.media));
+  assert.ok(plan.length === 50 && plan.every((q) => !q.media));
 });
 
 test('énoncé : complet sur le grand écran, jamais sur les téléphones', () => {

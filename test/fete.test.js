@@ -1,4 +1,4 @@
-// Les jeux d'ambiance : mime, course et séries.
+// Les jeux d'ambiance : rapidité, course et séries.
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { party, startServer, wait } from './outils/client.js';
@@ -13,39 +13,21 @@ const go = async (type, count = 1) => {
 };
 const row = (s, p) => s.players.find((x) => x.name === p.name);
 
-test('mime : le mot reste secret, le mime ne répond pas, il gagne si on trouve', async () => {
-  await go('mime');
-  await admin.admin('next'); await admin.phase('ready');
-  await wait(50);
-  const actor = players.find((p) => p.state.actor?.mine);
-  assert.ok(actor.state.word);
-  await admin.toQuestion(); await wait(50);
-  for (const c of [screen, ...players.filter((p) => p !== actor)]) assert.ok(!c.seen.some((s) => s.word || s.question?.word || s.phase !== 'reveal' && JSON.stringify(s).includes('"correct"')));
-  const { question: q } = admin.state;
-  assert.equal(q.options[q.correct], actor.state.word);
-  await actor.ask('answer', { qid: q.qid, value: q.correct });
-  assert.equal(admin.state.phase, 'question');
-  const others = players.filter((p) => p !== actor);
-  await Promise.all(others.map((p, i) => p.ask('answer', { qid: q.qid, value: i ? q.correct : (q.correct + 1) % 4 })));
-  const s = await admin.phase('reveal');
-  assert.equal(row(s, actor).score, 800);
-  assert.equal((await screen.phase('reveal')).reveal.good, 4);
-});
-
-test('passer son tour : un autre monte sur scène, l\'ancien mime ne peut pas répondre', async () => {
-  await go('mime');
-  await admin.admin('next'); await admin.phase('ready'); await wait(50);
-  const first = players.find((p) => p.state.actor?.mine);
-  await first.ask('pass');
-  await first.until((s) => s.actor && !s.actor.mine);
-  const second = players.find((p) => p.state.actor?.mine);
-  assert.notEqual(first, second);
-  await admin.toQuestion();
-  const { question: q } = admin.state;
-  await first.ask('answer', { qid: q.qid, value: q.correct });
-  assert.equal(row(admin.state, first).answered, false);
-  await Promise.all(players.filter((p) => p !== first && p !== second).map((p) => p.ask('answer', { qid: q.qid, value: q.correct })));
-  await admin.phase('reveal');
+test('le plus rapide est affiché avec son temps, à la réponse puis au classement', async () => {
+  await go('qcm', 2);
+  const { question: q } = await admin.toQuestion();
+  await players[2].ask('answer', { qid: q.qid, value: q.correct });
+  await wait(250);
+  await players[0].ask('answer', { qid: q.qid, value: q.correct });
+  await Promise.all([1, 3, 4, 5].map((i) => players[i].ask('answer', { qid: q.qid, value: (q.correct + 1) % 4 })));
+  const { reveal } = await screen.phase('reveal');
+  assert.equal(reveal.winner.name, players[2].name);
+  assert.ok(reveal.winner.time < reveal.next[0].time && reveal.next[0].time < 5);
+  assert.deepEqual(reveal.next.map((p) => p.name), [players[0].name]);
+  assert.equal((await players[2].phase('reveal')).result.first, true);
+  assert.ok(!players[0].state.result.first);
+  await admin.admin('next');
+  assert.equal((await screen.phase('board')).fastest.name, players[2].name);
 });
 
 test('course : seuls les appuis plausibles comptent', async () => {
