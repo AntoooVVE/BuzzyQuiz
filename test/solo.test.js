@@ -35,12 +35,12 @@ test('QCM à 20 : points, pertes et aucune fuite de la réponse', async () => {
   assert.equal((await players[0].phase('reveal')).reveal.correct, q.correct);
 });
 
-test('une réponse fausse tardive coûte moins qu\'une réponse précipitée', async () => {
-  const { choicePoints } = await import('../server/rounds.js');
-  assert.equal(choicePoints(true, 0), 1000);
-  assert.equal(choicePoints(true, 1), 500);
-  assert.equal(choicePoints(false, 0), -400);
-  assert.equal(choicePoints(false, 1), -100);
+test('barème : gain décroissant avec le temps, erreur toujours payante', async () => {
+  const { answerPoints } = await import('../server/rounds.js');
+  assert.deepEqual([0, 0.5, 1].map((t) => answerPoints('qcm', true, t)), [1000, 600, 200]);
+  assert.equal(answerPoints('qcm', false, 0.5), -300);
+  assert.equal(answerPoints('vraifaux', false, 0.5), -500);
+  assert.equal(answerPoints('finale', false, 0.5, 2), -600);
 });
 
 test('double réponse, question périmée et valeurs folles sont ignorées', async () => {
@@ -63,6 +63,7 @@ test('buzz simultanés : un seul gagnant, exclusion puis reprise', async () => {
   await Promise.all(players.map((p) => p.ask('buzz', { qid: q.qid })));
   let s = await admin.until((x) => x.buzz);
   const first = players.find((p) => p.state.buzz?.mine);
+  await admin.admin('adjust', { pid: s.buzz.pid, delta: 1000 });
   assert.equal(players.filter((p) => p.state.buzz?.mine).length, 1);
   assert.equal(first.name, s.buzz.name);
   const { left } = s.clock;
@@ -79,8 +80,10 @@ test('buzz simultanés : un seul gagnant, exclusion puis reprise', async () => {
   assert.equal(s.buzz.name, second.name);
   await admin.admin('judge', { ok: true, pid: s.buzz.pid });
   s = await admin.phase('reveal');
-  assert.equal(s.players.find((p) => p.name === second.name).score, 800);
-  assert.equal(s.players.filter((p) => p.score > 0).length, 1);
+  const won = s.players.find((p) => p.name === second.name).score;
+  assert.ok(won > 900 && won <= 1000);
+  assert.equal(s.players.find((p) => p.name === first.name).score, 700, 'un buzz faux coûte 300 points');
+  assert.equal(s.players.filter((p) => p.score > 0).length, 2);
 });
 
 test('tout le monde se trompe au buzzer : la réponse s\'affiche', async () => {
@@ -155,7 +158,7 @@ test('finale : mises, points doublés, mise perdue sans réponse', async () => {
   await admin.admin('next');
   const s = await admin.phase('reveal');
   const score = (i) => s.players.find((p) => p.name === players[i].name).score;
-  assert.ok(score(0) > 3350 && score(0) <= 3500, `gagnant à ${score(0)}`);
+  assert.ok(score(0) > 3300 && score(0) <= 3500, `gagnant à ${score(0)}`);
   assert.equal(score(1), 0);
   assert.equal(score(19), 500);
 });

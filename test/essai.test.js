@@ -8,7 +8,7 @@ import { CODE, Client, party, startServer, wait } from './outils/client.js';
 
 let server; let real; let admin; let me;
 before(async () => {
-  server = await startServer({ scale: 0.12 });
+  server = await startServer({ scale: 0.06 });
   real = await party(server, 2);
   const url = `${server.url}/essai`;
   admin = await new Client(url, 'admin').open();

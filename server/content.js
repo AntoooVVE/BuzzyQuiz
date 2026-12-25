@@ -16,14 +16,15 @@ const RULES = {
   insolite: choice,
   finale: choice,
   vraifaux: (q) => text(q.question) && typeof q.reponse === 'boolean',
-  emojis: (q) => text(q.emojis) && text(q.type) && text(q.reponse),
   proche: (q) => text(q.question) && Number.isFinite(q.reponse),
   musiques: (q) => text(q.titre) && text(q.artiste),
   celebrites: (q) => text(q.nom),
   zooms: (q) => text(q.nom),
-  quidenous: (q) => text(q.question),
-  majorite: (q) => text(q.question) && Array.isArray(q.choix) && [2, 4].includes(q.choix.length) && q.choix.every(text),
   mimes: (q) => Array.isArray(q.mots) && q.mots.length === 4 && q.mots.every(text) && new Set(q.mots).size === 4,
+  gobelets: (q) => text(q.question) && text(q.icone),
+  plusmoins: (q) => text(q.question) && Number.isFinite(q.reponse) && Number.isFinite(q.repere) && q.reponse !== q.repere,
+  expressions: (q) => text(q.reponse) && text(q.sens),
+  paroles: (q) => text(q.titre) && text(q.debut) && choice({ ...q, question: q.debut }),
   turbo: (q) => text(q.question) && text(q.icone),
 };
 

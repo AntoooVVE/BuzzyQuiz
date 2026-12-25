@@ -16,11 +16,11 @@ function base(g) {
 }
 
 function roundView(q, g) {
-  const { nom, icone, kind } = ROUNDS[q.type];
+  const { nom, icone, kind, consigne, etapes } = ROUNDS[q.type];
   return {
-    type: q.type, kind, theme: nom, themeIcon: icone, nom: q.roundName, icone: q.roundIcon, regle: q.roundRule, mixed: q.mixed,
+    type: q.type, kind, theme: nom, themeIcon: icone, consigne, etapes, nom: q.roundName, icone: q.roundIcon, regle: q.roundRule, mixed: q.mixed,
     themes: [...new Set(g.plan.filter((x) => x.round === q.round).map((x) => x.type))].map((t) => ({ type: t, nom: ROUNDS[t].nom, icone: ROUNDS[t].icone })),
-    boardNext: g.showsBoard(), n: q.round + 1, total: q.rounds, q: q.n, count: q.count, index: g.index + 1, all: g.plan.length,
+    n: q.round + 1, total: q.rounds, q: q.n, count: q.count, index: g.index + 1, all: g.plan.length,
   };
 }
 
@@ -32,9 +32,7 @@ function questionView(q, { withOptions }) {
   if (q.gold) v.gold = true;
   if (q.focus) v.focus = q.focus;
   if (q.speed) v.speed = q.speed;
-  for (const k of ['poll', 'song', 'cut', 'voteAt', 'sled']) if (q[k]) v[k] = q[k];
-  if (q.people && withOptions) v.people = q.people;
-  if (q.kind === 'sing') v.length = q.duration;
+  for (const k of ['sled', 'repere', 'start']) if (q[k]) v[k] = q[k];
   return v;
 }
 
@@ -58,7 +56,14 @@ export function playerView(g, id) {
     name: p.name, avatar: p.avatar, team: p.team, score: p.score, rank: ranks.get(id), players: g.players.size,
     teamScore: team?.score, teamRank: team?.rank,
   };
-  if (!IN_QUESTION.has(g.phase)) { v.last = p.result; return v; }
+  if (!IN_QUESTION.has(g.phase)) {
+    v.last = p.result;
+    if (g.phase === 'board') {
+      const ahead = [...g.players.values()].filter((x) => x.score > p.score).sort((a, b) => a.score - b.score)[0];
+      if (ahead) v.ahead = { name: ahead.name, avatar: ahead.avatar, gap: ahead.score - p.score };
+    }
+    return v;
+  }
   const q = g.question;
   if (g.phase !== 'wager') v.question = questionView(q, { withOptions: g.phase !== 'ready' });
   else v.question = { qid: q.qid };
@@ -78,7 +83,7 @@ export function playerView(g, id) {
   v.blocked = g.isBlocked(p);
   if (REVEALED.has(g.phase)) {
     v.result = p.result;
-    v.reveal = { answer: g.reveal.answer, detail: g.reveal.detail, correct: g.reveal.correct, top: g.reveal.top, average: g.reveal.average };
+    v.reveal = { answer: g.reveal.answer, detail: g.reveal.detail, correct: g.reveal.correct };
   }
   return v;
 }
@@ -93,9 +98,11 @@ export function boardRows(g) {
 export function screenView(g) {
   const v = base(g);
   v.fx = g.fx;
+  v.sons = g.settings.sons;
   v.players = [...g.players.values()].map((p) => ({
     pid: p.pid, name: p.name, avatar: p.avatar, team: p.team, on: p.sockets.size > 0,
     done: g.phase === 'wager' ? g.wagers.has(p.id) : g.answers.has(p.id), blocked: g.isBlocked(p),
+    ...(g.phase === 'reveal' && { ok: p.result?.ok ?? null, delta: p.result?.delta ?? 0 }),
   }));
   v.preload = g.plan.slice(Math.max(0, g.index), g.index + 6).filter((q) => q.media).map((q) => q.media);
   // Le clip et la pochette se chargent pendant la question, sous un nom opaque ; ils ne sont montrés qu'à la révélation.
@@ -106,8 +113,9 @@ export function screenView(g) {
       v.question = questionView(q, { withOptions: g.phase !== 'ready' });
       if (q.media) v.question.media = q.media;
       if (q.acteur) v.actor = actorView(g);
-      if (q.type === 'karaoke') v.question.cover = g.media.extras(q.src).cover;
-      if (q.emojis && g.phase !== 'ready') v.question.emojis = q.emojis;
+      if (q.cups) v.question.cups = q.cups;
+      if (q.tune) v.question.tune = q.tune;
+      if (q.letters && g.phase === 'question') Object.assign(v.question, g.spelled(q));
     }
     v.buzz = buzzView(g);
     if (REVEALED.has(g.phase)) v.reveal = g.reveal;
@@ -119,6 +127,7 @@ export function screenView(g) {
       return { ...t, prevScore: prev?.score ?? t.score, prevRank: prev?.rank ?? t.rank };
     });
   }
+  if (g.phase === 'board' && g.question.kind !== 'tap') v.recap = g.reveal.answer;
   if (g.phase === 'roundwin') v.winner = g.roundWinner;
   return v;
 }
@@ -137,6 +146,6 @@ export function adminView(g, extra) {
   v.teamBoard = g.teamBoard();
   v.buzz = buzzView(g);
   v.actor = q?.acteur ? actorView(g) : null;
-  if (q && g.phase !== 'podium') v.question = { ...questionView(q, { withOptions: true }), emojis: q.emojis, media: q.media, info: q.info, ...q.secret };
+  if (q && g.phase !== 'podium') v.question = { ...questionView(q, { withOptions: true }), media: q.media, info: q.info, ...q.secret };
   return v;
 }

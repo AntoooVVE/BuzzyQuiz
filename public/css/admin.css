@@ -4,7 +4,7 @@ dialog video { width: 100%; border-radius: 12px; }
 #link { inset: 0 0 auto; max-width: none; border-radius: 0; }
 #login { max-width: 380px; margin: 14vh auto; padding: 0 20px; display: grid; gap: 12px; }
 #login h1 { color: var(--or); font-size: 40px; }
-input:not([type=checkbox], [type=radio], [type=file]), select { width: 100%; min-width: 0; padding: 11px 12px; font-size: 17px; border: 0; border-radius: 10px; background: var(--neige); color: #0a1020; }
+input:not([type=checkbox], [type=radio], [type=file], [type=range]), select { width: 100%; min-width: 0; padding: 11px 12px; font-size: 17px; border: 0; border-radius: 10px; background: var(--neige); color: #0a1020; }
 .error { color: #ffc9c0; }
 button { padding: 11px 16px; border-radius: 10px; background: #22345c; font-weight: 700; }
 button:disabled { opacity: .4; }
@@ -17,7 +17,7 @@ nav button { background: none; white-space: nowrap; padding: 9px 12px; }
 nav button.on { background: var(--neige); color: #c61f38; }
 #status { font-weight: 700; padding: 6px 4px 0; }
 main { max-width: 860px; margin: 0 auto; padding: 16px 16px 230px; }
-main > section { display: grid; gap: 14px; }
+main > section { display: grid; gap: 14px; } main > section + section { margin-top: 14px; }
 main > section > * { min-width: 0; }
 h2 { font-size: 28px; }
 .where { color: var(--or); font-weight: 700; }
@@ -64,3 +64,4 @@ dialog[open] { display: grid; gap: 14px; } dialog::backdrop { background: #000a;
 dialog > *, dialog form > * { min-width: 0; } dialog form { display: grid; gap: 10px; } dialog .row input { flex: 1; width: auto; }
 .results { display: grid; gap: 8px; } .results li { display: flex; align-items: center; gap: 8px; } .results li span { flex: 1; min-width: 0; } .results img { width: 56px; height: 70px; object-fit: cover; border-radius: 6px; }
 html { background: #050b18; }
+.mixer label { display: grid; grid-template-columns: 9.5em 1fr 3.6em; gap: 12px; align-items: center; } .mixer input { padding: 0 !important; background: none !important; accent-color: var(--or); width: 100%; } .mixer output { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }

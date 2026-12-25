@@ -1,7 +1,10 @@
 // Télécommande du joueur.
 import { $, ESSAI, colorOf, connect, h, keepAwake, nb, points, rang, shape, timeLeft } from './common.js';
-import { play, tapSound, unlock } from './sounds.js';
+import { penalty, worth } from './progression.js';
+import { play, setLevels, tapSound, unlock } from './sounds.js';
 
+// Vingt téléphones ensemble ne doivent pas couvrir le grand écran.
+setLevels({ effets: 55 });
 addEventListener('pointerdown', () => { unlock().catch(() => {}); }, { once: true });
 
 const AVATARS = ['🎅', '🤶', '🧝', '🦌', '⛄', '🎄', '🎁', '🔔', '⭐', '🍪', '🦊', '🐧', '🐻', '🦉', '🐿️', '🐰', '❄️', '🕯️', '🧦', '🧣', '🍫', '🍊', '🛷', '🐺'];
@@ -55,7 +58,7 @@ function keyOf(s) {
   switch (s.phase) {
     case 'lobby': return `lobby-${s.mode}-${s.teamAssign}-${s.teams.length}-${s.me.team}`;
     case 'wager': return `wager-${q.qid}-${s.wager?.percent}-${s.paused}`;
-    case 'question': return `q-${q.qid}-${s.answer?.value}-${s.buzz?.pid}-${s.blocked}-${s.paused}-${s.actor?.pid}-${singStage(s)}`;
+    case 'question': return `q-${q.qid}-${s.answer?.value}-${s.buzz?.pid}-${s.blocked}-${s.paused}-${s.actor?.pid}`;
     case 'ready': return `r-${s.step}-${s.actor?.pid}-${s.paused}`;
     default: return `${s.phase}-${s.step}-${s.paused}`;
   }
@@ -63,14 +66,14 @@ function keyOf(s) {
 
 function render() {
   const key = keyOf(state);
-  document.body.dataset.theme = ['wager', 'ready', 'question', 'reveal'].includes(state.phase) ? (state.question?.gold ? 'gold' : state.round.type) : '';
+  document.body.dataset.theme = ['explain', 'wager', 'ready', 'question', 'reveal'].includes(state.phase) ? (state.question?.gold ? 'gold' : state.round.type) : '';
   header();
   if (key === shown) return;
   const before = shown;
   shown = key;
   view.className = state.me ? `v-${state.phase}` : 'v-join';
-  const free = !!state.me && !state.paused && ['lobby', 'intro', 'reveal', 'board', 'roundwin', 'podium'].includes(state.phase);
-  const watching = !!state.me && !state.paused && state.phase === 'question' && state.question.kind !== 'tap' && !state.actor?.mine && (state.answer || state.passed || (state.question.kind === 'sing' && singStage(state) !== 'vote'));
+  const free = !!state.me && !state.paused && ['lobby', 'intro', 'explain', 'reveal', 'board', 'roundwin', 'podium'].includes(state.phase);
+  const watching = !!state.me && !state.paused && state.phase === 'question' && state.question.kind !== 'tap' && !state.actor?.mine && (state.answer || state.passed);
   view.replaceChildren(state.paused ? message('⏸️', 'Pause', 'Le jeu reprend bientôt.') : VIEWS[state.me ? state.phase : 'join'](state, before), free || watching ? party(free) : '');
 }
 
@@ -89,14 +92,6 @@ function header() {
 }
 
 const message = (icon, title, text, cls = '') => h('section', { class: `msg ${cls}` }, h('div', { class: 'big', 'aria-hidden': 'true' }, icon), h('h1', {}, title), text && h('p', {}, text));
-
-/** Où en est la chanson : tous ensemble, le soliste seul, puis les notes. */
-function singStage(s) {
-  const q = s.question;
-  if (q?.kind !== 'sing' || s.phase !== 'question' || !s.clock) return '';
-  const t = ((s.clock.total - timeLeft(s.clock)) / s.clock.total) * q.length;
-  return t < q.cut ? 'all' : t < q.voteAt ? 'solo' : 'vote';
-}
 
 /** Toujours quelque chose à faire : réagir en direct, et des boules de neige entre les questions. */
 const party = (snow) => h('footer', { class: 'party' },
@@ -122,6 +117,10 @@ function snowball() {
   }, h('i'), 'Lance une boule de neige sur l\'écran');
 }
 const bar = () => h('div', { class: 'bar' }, h('i'));
+/** Petit chrono avant le début. */
+const starts = (label) => h('p', { class: 'starts' }, label, h('b', {}));
+/** Le temps, et ce que rapporte encore une bonne réponse. */
+const stakes = (q) => [bar(), h('p', { class: 'worth' }, h('b', {}, nb(1000 * q.mult)), ' points', h('span', {}, `Erreur : ${points(-penalty(q.type) * q.mult)}`))];
 
 const VIEWS = {
   join(s) {
@@ -166,7 +165,9 @@ const VIEWS = {
     return message(t?.icone ?? s.me.avatar, t ? `Tu joues avec ${t.nom}` : 'Tu es dans la partie !', 'Regarde le grand écran, le jeu va bientôt commencer.');
   },
 
-  intro: (s) => message(s.round.icone, s.round.nom, s.round.regle),
+  intro: (s) => h('section', { class: 'msg' }, h('div', { class: 'big', 'aria-hidden': 'true' }, s.round.icone), h('h1', {}, s.round.nom), h('p', {}, s.round.regle), s.clock && starts('La manche commence dans')),
+
+  explain: (s) => h('section', { class: 'steps' }, bar(), h('h1', {}, `${s.round.themeIcon} ${s.round.theme}`), h('ol', {}, s.round.etapes.map(([icon, text]) => h('li', {}, h('span', {}, icon), text))), starts('Le jeu commence dans')),
 
   wager(s) {
     if (s.wager) return message('🤞', s.wager.percent ? `Mise : ${nb(s.wager.amount)} points` : 'Aucune mise', 'Regarde le grand écran.');
@@ -180,31 +181,24 @@ const VIEWS = {
     if (s.actor?.mine) {
       buzz([90, 60, 90, 60, 200]);
       play('star');
-      return h('section', { class: 'msg mine' }, h('div', { class: 'big', 'aria-hidden': 'true' }, s.word ? '🤹' : '🎤'), h('h1', {}, s.word ?? 'C\'est toi qui chantes !'),
-        h('p', {}, s.word ? 'Ton mot secret : lève-toi et mime-le, sans parler !' : `${q.song.titre}, ${q.song.artiste}. Quand la musique se coupe, continue tout seul.`), passButton());
+      return h('section', { class: 'msg mine' }, h('div', { class: 'big', 'aria-hidden': 'true' }, '🤹'), h('h1', {}, s.word),
+        h('p', {}, 'Ton mot secret : lève-toi et mime-le, sans parler !'), passButton());
     }
-    if (s.actor) return message(s.actor.avatar, `${s.actor.name} monte sur scène !`, q.type === 'mime' ? 'Regarde bien et devine le mot.' : 'Chante avec tout le monde, puis écoute.');
-    if (q.kind === 'buzzer') return h('section', { class: 'buzz' }, h('p', {}, `${s.round.themeIcon} ${s.round.theme}`), h('button', { class: 'buzzer', disabled: true }, 'Buzz'));
-    return message(q.gold ? '⭐' : s.round.themeIcon, q.gold ? 'Question en or' : s.round.theme, q.text);
+    if (s.actor) return message(s.actor.avatar, `${s.actor.name} monte sur scène !`, s.round.consigne);
+    if (q.kind === 'buzzer') return h('section', { class: 'buzz' }, h('p', {}, s.round.consigne), h('button', { class: 'buzzer', disabled: true }, 'Buzz'));
+    return message(q.gold ? '⭐' : s.round.themeIcon, q.gold ? 'Question en or' : s.round.theme, s.round.consigne);
   },
 
   question(s, before) {
     const q = s.question;
     if (q.kind === 'buzzer') return buzzer(s, before);
     if (q.kind === 'tap') return tapper(q);
-    if (q.kind === 'sing') return singing(s);
     if (s.actor?.mine) return h('section', { class: 'msg mine' }, bar(), h('div', { class: 'big', 'aria-hidden': 'true' }, '🤹'), h('h1', {}, s.word), h('p', {}, 'Mime sans parler. Plus la salle trouve, plus tu gagnes !'));
     if (s.passed) return message('🤫', 'Chut !', 'Tu connais le mot : profite du spectacle.');
-    if (s.answer && q.poll) return message('🗳️', 'A voté !', 'Regarde le grand écran.');
     if (s.answer) return message('⏳', 'Réponse envoyée', q.kind === 'number' ? `Ton estimation : ${q.annee ? s.answer.value : nb(s.answer.value)} ${q.unit ?? ''}` : 'Regarde le grand écran.');
     if (q.kind === 'number') return number(q);
     let sent = false;
-    if (q.people) {
-      return h('section', { class: 'choices' }, bar(), h('p', { class: 'ask' }, q.text), h('div', { class: 'voters' }, q.people.map((p, i) => h('button', {
-        onclick(e) { if (sent) return; sent = true; buzz(25); play('answer'); e.currentTarget.classList.add('picked'); send('answer', { qid: q.qid, value: i }); },
-      }, h('span', {}, p.avatar), h('b', {}, p.name)))));
-    }
-    return h('section', { class: 'choices' }, bar(), h('p', { class: 'ask' }, q.text),
+    return h('section', { class: 'choices' }, stakes(q), h('p', { class: 'ask' }, q.text, q.repere && ` Plus ou moins que ${q.repere} ?`, q.start && h('b', {}, ` ${q.start} …`)),
       h('div', { class: `grid n${q.options.length}` }, q.options.map((o, i) => {
         const c = colorOf(q.type, i);
         return h('button', {
@@ -229,13 +223,13 @@ const VIEWS = {
     const q = s.question;
     if (good) { buzz([40, 60, 90]); play('good'); } else if (r.delta < 0) { buzz(180); play('bad'); }
     const mine = s.actor?.mine;
-    const title = q.kind === 'sing' ? (mine ? `${a.average.toFixed(1).replace('.', ',')} sur 5 !` : r.delta ? 'Merci, le jury !' : 'Bien écouté !') : q.kind === 'tap' ? (r.rank ? `${rang(r.rank)} de la course` : 'Tu es resté au départ') : mine ? (good ? 'Ils ont trouvé !' : 'Trop mystérieux…')
-      : r.star ? 'C\'est toi la star !' : q.poll ? (good ? 'Avec la majorité !' : r.ok === false ? 'Tu es unique !' : 'Pas de vote') : s.question.kind === 'number' && r.rank ? `${rang(r.rank)} plus proche` : good ? 'Bonne réponse !' : r.ok === false ? 'Raté…' : 'Pas de réponse';
-    return h('section', { class: `msg ${good || r.delta > 0 ? 'good' : r.ok === false && !q.poll ? 'bad' : ''}` },
-      h('div', { class: 'big', 'aria-hidden': 'true' }, r.star ? '👑' : good || r.delta > 0 ? '🌟' : q.poll && r.ok === false ? '🦄' : r.ok === false ? '🥶' : '💤'),
+    const title = q.kind === 'tap' ? (r.rank ? `${rang(r.rank)} de la course` : 'Tu es resté au départ') : mine ? (good ? 'Ils ont trouvé !' : 'Trop mystérieux…')
+      : q.kind === 'number' && r.rank ? `${rang(r.rank)} plus proche` : good ? 'Bonne réponse !' : r.ok === false ? 'Raté…' : 'Pas de réponse';
+    return h('section', { class: `msg ${good || r.delta > 0 ? 'good' : r.ok === false ? 'bad' : ''}` },
+      h('div', { class: 'big', 'aria-hidden': 'true' }, good || r.delta > 0 ? '🌟' : r.ok === false ? '🥶' : '💤'),
       h('h1', {}, title), h('p', { class: 'delta' }, r.delta ? `${points(r.delta)} points` : 'Aucun point'),
       r.streak && h('p', { class: 'streak' }, `🔥 ${r.streak} d'affilée, bonus compris`),
-      a.answer && h('p', {}, q.poll ? 'La majorité : ' : q.kind === 'sing' ? 'La chanson : ' : q.kind === 'tap' ? 'Vainqueur : ' : 'La réponse : ', h('b', {}, a.answer), a.detail && `, ${a.detail}`));
+      a.answer && h('p', {}, q.kind === 'tap' ? 'Vainqueur : ' : 'La réponse : ', h('b', {}, a.answer), a.detail && `, ${a.detail}`));
   },
 
   board: (s) => place(s),
@@ -249,6 +243,7 @@ function place(s) {
   const t = s.teams[s.me.team];
   return h('section', { class: 'msg' }, h('div', { class: 'rank' }, rang(s.me.rank)), h('h1', {}, `${nb(s.me.score)} points`),
     t && h('p', {}, `${t.icone} ${t.nom} : ${rang(s.me.teamRank)}, ${nb(s.me.teamScore)} points de moyenne`),
+    s.ahead && h('p', {}, `${s.ahead.avatar} ${s.ahead.name} est juste devant, à ${nb(s.ahead.gap)} points`),
     s.last?.delta ? h('p', { class: 'delta' }, `${points(s.last.delta)} à cette question`) : null);
 }
 
@@ -259,29 +254,8 @@ function buzzer(s, before) {
   const press = (e) => { e.preventDefault(); if (e.currentTarget.disabled) return; e.currentTarget.classList.add('down'); buzz(40); send('buzz', { qid: s.question.qid }); };
   const btn = h('button', { class: `buzzer ${s.blocked ? 'blocked' : ''}`, disabled: off, onpointerdown: press, onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') press(e); } }, s.blocked ? 'Bloqué' : 'Buzz');
   if (before?.includes('q-') && !off) btn.classList.add('back');
-  return h('section', { class: 'buzz' }, bar(), h('p', { role: 'status' }, label), btn);
+  return h('section', { class: 'buzz' }, stakes(s.question), h('p', { role: 'status' }, label), btn);
 }
-
-function singing(s) {
-  const q = s.question;
-  const now = singStage(s);
-  if (s.actor?.mine) {
-    if (now === 'solo') buzz([200, 80, 200]);
-    return h('section', { class: 'msg mine' }, h('div', { class: 'big', 'aria-hidden': 'true' }, '🎤'),
-      h('h1', {}, now === 'all' ? 'Prépare-toi…' : now === 'solo' ? 'À toi, chante !' : 'Bravo !'),
-      h('p', {}, now === 'all' ? `${q.song.titre} : la musique va se couper d'un coup.` : now === 'solo' ? 'Continue la chanson. Si tu ne sais plus, invente !' : 'La salle te note.'), now === 'all' && passButton());
-  }
-  const name = s.actor?.name ?? 'le chanteur';
-  if (now === 'all') return message('🎶', 'Tout le monde chante !', `${q.song.titre}, ${q.song.artiste}`);
-  if (now === 'solo') return message('👂', `Écoute ${name}`, 'Tu vas pouvoir donner ta note.');
-  if (s.answer) return message(NOTES[s.answer.value - 1], 'Note envoyée !', 'Regarde le grand écran.');
-  let sent = false;
-  return h('section', { class: 'notes' }, h('h1', {}, `Ta note pour ${name} ?`), NOTES.map((n, i) => h('button', {
-    type: 'button', style: { '--i': i },
-    onclick(e) { if (sent) return; sent = true; buzz(25); play('answer'); e.currentTarget.classList.add('picked'); send('answer', { qid: q.qid, value: i + 1 }); },
-  }, h('span', {}, n), ['Glacial', 'Courageux', 'Pas mal', 'J\'adore', 'Une star !'][i])).reverse());
-}
-const NOTES = ['🥶', '😬', '🙂', '😍', '🔥'];
 
 /** Course : on compte ici, le serveur reçoit le total quelques fois par seconde. */
 function tapper(q) {
@@ -320,12 +294,14 @@ function number(q) {
   }, bar(), h('label', { htmlFor: 'num' }, q.text), h('div', { class: 'field' }, input, q.unit && h('span', {}, q.unit)), error, h('button', { class: 'gold' }, 'Envoyer'));
 }
 
-let lastStage = '';
 // Barre de temps
 (function tick() {
   const i = $('.bar i');
-  if (state?.question?.kind === 'sing' && !kicked && singStage(state) !== lastStage) { lastStage = singStage(state); render(); }
   if (i && state?.clock) i.style.transform = `scaleX(${timeLeft(state.clock) / state.clock.total})`;
+  const start = $('.starts b');
+  if (start && state?.clock) start.textContent = Math.ceil(timeLeft(state.clock) / 1000);
+  const value = $('.worth b');
+  if (value && state?.clock && state.question) value.textContent = nb(worth(timeLeft(state.clock) / state.clock.total) * state.question.mult);
   requestAnimationFrame(tick);
 }());
 

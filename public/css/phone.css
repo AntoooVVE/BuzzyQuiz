@@ -28,7 +28,7 @@ input { -webkit-user-select: text; user-select: text; }
 
 .msg { margin-block: auto; text-align: center; display: grid; gap: 14px; justify-items: center; }
 .msg .big { font-size: 110px; line-height: 1.1; animation: bounce .8s var(--ressort); }
-.msg h1 { font-size: clamp(36px, 11.5vw, 54px); font-weight: 900; font-stretch: 112%; overflow-wrap: anywhere; } .msg p { font-size: 19px; line-height: 1.4; max-width: 34ch; }
+.msg h1 { font-size: clamp(30px, 9.6vw, 48px); font-weight: 900; font-stretch: 112%; overflow-wrap: anywhere; } .msg p { font-size: 19px; line-height: 1.4; max-width: 34ch; }
 .msg .delta { font: 900 38px/1.1 var(--titre); color: var(--or); }
 .rank { font: 900 150px/.9 var(--titre); font-stretch: 80%; animation: bounce .8s var(--ressort); }
 .late { animation: late 10s; }
@@ -93,6 +93,8 @@ input { -webkit-user-select: text; user-select: text; }
 .tapper { flex: 1; display: grid; place-content: center; justify-items: center; gap: 10px; border-radius: 48px; color: #fff; background: hsl(calc(18 + var(--n, 0) * 2.4) 95% 50%); box-shadow: inset 0 0 0 10px #ffffff40; touch-action: none; }
 .tapper span { font-size: 130px; line-height: 1.1; transform: rotate(-9deg) translateY(4px); } .tapper.odd span { transform: rotate(9deg) translateY(-10px) scale(1.12); } .tapper b { font: 900 76px/1 var(--titre); text-shadow: 0 2px 14px #0006; }
 
-/* Votes et notes */
-.voters { display: grid; grid-template-columns: repeat(auto-fill, minmax(102px, 1fr)); gap: 10px; overflow-y: auto; padding: 6px 4px 12px; align-content: start; min-height: 0; } .voters button { display: grid; justify-items: center; gap: 4px; padding: 12px 6px; border-radius: 26px; background: #ffffff20; } .voters span { font-size: 44px; line-height: 1.1; } .voters b { font-size: 15px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .voters .picked, .notes .picked { background: #fff; color: #0a1020; }
-.notes { display: grid; gap: 10px; margin-block: auto; } .notes h1 { font-size: 32px; text-align: center; margin-bottom: 6px; } .notes button { display: flex; align-items: center; gap: 18px; padding: 9px 24px; border-radius: 40px; background: #ffffff20; font: 850 21px/1 var(--titre); animation: deal .6s calc((4 - var(--i)) * 50ms) backwards var(--ressort); } .notes span { font-size: 42px; line-height: 1.15; }
+/* Règle du jeu, et valeur de la question */
+.steps { margin-block: auto; display: grid; gap: 22px; } .steps h1 { font-size: 34px; text-align: center; } .steps ol { display: grid; gap: 18px; } .steps li { display: flex; align-items: center; gap: 16px; font-size: 20px; line-height: 1.25; font-weight: 700; } .steps span { flex: none; width: 60px; height: 60px; display: grid; place-items: center; font-size: 32px; border-radius: 50%; background: linear-gradient(140deg, var(--a), var(--b)); }
+#view .worth { display: flex; align-items: baseline; justify-content: center; gap: 6px; min-height: 0; font-size: 16px; font-weight: 700; } .worth b { font: 900 26px/1 var(--titre); color: var(--or); font-variant-numeric: tabular-nums; min-width: 2.6em; text-align: right; } .worth span { margin-left: 12px; color: #ffb3bd; }
+.starts { display: flex; align-items: center; justify-content: center; gap: 10px; font-weight: 700; font-size: 18px; text-align: center; } .starts b { font: 900 40px/1 var(--titre); color: var(--or); min-width: 1.3em; text-align: left; font-variant-numeric: tabular-nums; }
+.ask b { display: block; font-size: 20px; margin-top: 4px; } .grid.n3 { grid-template-columns: 1fr; }

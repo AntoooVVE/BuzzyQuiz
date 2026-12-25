@@ -18,6 +18,7 @@ test('choix de l\'équipe, puis placement automatique des indécis', async () =>
   assert.deepEqual([0, 1, 2, 3].map((t) => s.players.filter((p) => p.team === t).length), [8, 4, 4, 4]);
 });
 
+let average;
 test('un buzz faux bloque toute l\'équipe', async () => {
   const { question: q } = await admin.toQuestion();
   const [a, b] = players;
@@ -34,15 +35,16 @@ test('un buzz faux bloque toute l\'équipe', async () => {
   await admin.admin('judge', { ok: true, pid: s.buzz.pid });
   const r = await admin.phase('reveal');
   assert.equal(r.teamBoard[0].team, 1);
-  assert.equal(r.teamBoard[0].score, 200, 'moyenne de 800 sur 4 membres');
+  average = r.teamBoard[0].score;
+  assert.ok(average > 225 && average <= 250, 'moyenne de presque 1000 points sur 4 membres');
 });
 
 test('un retardataire arrive à la moyenne de son équipe', async () => {
   const late = await server.client('player', { name: 'Tardif', team: 1 });
   const s = await late.until((x) => x.me);
   assert.equal(s.me.team, 1);
-  assert.equal(s.me.score, 200);
-  assert.equal(s.me.teamScore, 200);
+  assert.equal(s.me.score, average);
+  assert.equal(s.me.teamScore, average);
   players.push(late);
 });
 

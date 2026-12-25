@@ -57,6 +57,14 @@ export class Essai extends Game {
     return q;
   }
 
+  /** La règle est montrée à chaque essai, sauf quand on rejoue la même question. */
+  needsRule() { return !this.options.again; }
+
+  /** Un essai enchaîne la réponse et le classement, puis attend. */
+  autoplays(phase) { return phase === 'reveal'; }
+
+  keepsSuspense() { return false; }
+
   /** Monte sur scène le testeur ou un robot, selon le réglage. */
   castActor() {
     const wanted = [...this.players.values()].filter((p) => this.expected(p) && !this.passed.has(p.id) && p.id !== this.actor
@@ -87,8 +95,6 @@ export class Essai extends Game {
       if (this.phase === 'question' && q.kind === 'tap') {
         m.taps += Math.random() * 2 * m.pace;
         ran = this.tap(id, q.qid, Math.floor(m.taps)) || ran;
-      } else if (this.phase === 'question' && q.kind === 'sing') {
-        if (!this.answers.has(id) && this.seconds() > q.voteAt + m.at * 6) this.answer(id, q.qid, oneOf([2, 3, 4, 4, 5, 5]));
       } else if (this.elapsedPart() > m.at) {
         if (this.phase === 'wager') { if (!this.wagers.has(id)) this.wager(id, q.qid, oneOf(WAGERS)); } else if (!this.answers.has(id)) this.answer(id, q.qid, this.guess(q));
       }

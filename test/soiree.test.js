@@ -3,14 +3,14 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { party, startServer, wait } from './outils/client.js';
 
-const TYPES = ['mix', 'karaoke', 'quizson', 'quidenous', 'majorite', 'turbo', 'mime', 'zoom', 'qcm', 'blindtest', 'celebrite', 'vraifaux', 'emojis', 'proche', 'finale'];
+const TYPES = ['mix', 'quizson', 'turbo', 'mime', 'zoom', 'qcm', 'culture', 'blindtest', 'celebrite', 'vraifaux', 'proche', 'gobelets', 'plusmoins', 'expression', 'paroles', 'finale'];
 
 test('soirées complètes', { concurrency: true, timeout: 60000 }, (t) => Promise.all(['solo', 'teams'].map((mode) => (
   t.test(`mode ${mode}`, async () => {
-    const server = await startServer({ scale: 0.03 });
+    const server = await startServer({ scale: 0.015 });
     try {
       const { admin, screen, players } = await party(server, 20);
-      await admin.admin('configure', { mode, teamCount: 3, teamAssign: 'random', rounds: TYPES.map((type) => ({ type, count: type === 'mix' ? 15 : 3 })) });
+      await admin.admin('configure', { mode, teamCount: 3, teamAssign: 'random', rounds: TYPES.map((type) => ({ type, count: type === 'mix' ? 15 : 2 })) });
       await admin.admin('auto', { on: true });
       await admin.until((s) => s.settings.auto && s.settings.rounds.length === TYPES.length);
       const names = players.map((p) => p.name).sort();
@@ -36,9 +36,8 @@ test('soirées complètes', { concurrency: true, timeout: 60000 }, (t) => Promis
             if (kind === 'number') p.socket.emit('answer', { qid, value: Math.random() * 1000 });
             if (kind === 'buzzer' && Math.random() < 0.1) p.socket.emit('buzz', { qid });
             if (kind === 'tap') { p.taps = (p.taps ?? 0) + 3; p.socket.emit('tap', { qid, count: p.taps }); }
-            if (kind === 'sing') p.socket.emit('answer', { qid, value: 1 + (i % 5) });
             if (Math.random() < 0.05) p.socket.emit('react', { i: i % 5 });
-            if (!['buzzer', 'tap', 'sing'].includes(kind)) done = qid;
+            if (!['buzzer', 'tap'].includes(kind)) done = qid;
           }
         }
       };
@@ -59,7 +58,7 @@ test('soirées complètes', { concurrency: true, timeout: 60000 }, (t) => Promis
       assert.ok(end.board[0].score > 0);
       assert.equal(end.teamBoard.length, mode === 'teams' ? 3 : 0);
       const played = new Set(screen.seen.filter((s) => s.phase === 'reveal').map((s) => s.question.qid));
-      assert.equal(played.size, 15 + 14 * 3);
+      assert.equal(played.size, 15 + 15 * 2);
       // Avant chaque révélation, rien ne doit trahir la réponse.
       for (const s of screen.seen.filter((x) => x.phase !== 'reveal')) assert.ok(!('reveal' in s) && !JSON.stringify(s).includes('"credit"'));
       assert.deepEqual(server.errors(), []);

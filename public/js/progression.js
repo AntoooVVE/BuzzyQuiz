@@ -15,3 +15,26 @@ export function played(from, part) {
 
 /** Rayon du flou, de 0,113 à 0 (en hauteurs de photo). */
 export const blurAt = (part) => (0.113 * (8 ** part - 1)) / 7;
+
+/** Points d'une bonne réponse : 1000 tout de suite, 200 à la dernière seconde. Le même calcul sert au serveur et à l'affichage. */
+export const worth = (part) => Math.round(200 + 800 * Math.min(1, Math.max(0, part)));
+/** Points perdus en cas d'erreur. À vrai ou faux, une chance sur deux : se tromper coûte plus cher. */
+export const penalty = (type) => (type === 'vraifaux' || type === 'plusmoins' ? 500 : 300);
+
+/** Place des trois gobelets pendant le mélange. `t` va de 0 à 1 et le rythme accélère. x : place (0 à 2), y : hauteur de l'arc. */
+export function cupsAt(swaps, t) {
+  const at = swaps.length * (0.6 * t + 0.4 * t * t);
+  const slots = [0, 1, 2]; // gobelet présent à chaque place
+  const done = Math.min(swaps.length, Math.floor(at + 1e-9));
+  for (const [a, b] of swaps.slice(0, done)) [slots[a], slots[b]] = [slots[b], slots[a]];
+  const cups = [];
+  slots.forEach((cup, x) => { cups[cup] = { x, y: 0 }; });
+  if (done < swaps.length) {
+    const [a, b] = swaps[done];
+    const f = (1 - Math.cos(Math.PI * Math.max(0, at - done))) / 2;
+    const arc = Math.sin(Math.PI * f);
+    cups[slots[a]] = { x: a + (b - a) * f, y: arc };
+    cups[slots[b]] = { x: b + (a - b) * f, y: -arc };
+  }
+  return { cups, done };
+}

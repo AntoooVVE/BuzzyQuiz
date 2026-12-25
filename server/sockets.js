@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { adminView, playerView, screenView } from './views.js';
 
 export const REACTIONS = ['😂', '👏', '🔥', '😱', '❤️'];
-const SNOW_PHASES = new Set(['lobby', 'intro', 'reveal', 'board', 'roundwin', 'podium']);
+const SNOW_PHASES = new Set(['lobby', 'intro', 'explain', 'reveal', 'board', 'roundwin', 'podium']);
 
 /** Branche une partie sur un espace réseau : la vraie sur « / », l'essai sur « /essai ». */
 export function attachSockets(io, { game, media, auth, essai = false }) {
@@ -118,6 +118,8 @@ export function attachSockets(io, { game, media, auth, essai = false }) {
     });
     admin('admin:configure', (d) => game.configure(d));
     admin('admin:auto', ({ on: v }) => game.setAuto(v));
+    admin('admin:pace', ({ rythme }) => game.setPace(rythme));
+    admin('admin:volumes', (d) => game.setVolumes(d));
     admin('admin:shuffleTeams', () => { if (game.phase === 'lobby') game.shuffleTeams(); });
     step('admin:start', () => game.start());
     step('admin:next', () => { game.next(); });

@@ -1,5 +1,6 @@
 // Banc d'essai : lance un mini-jeu à la fois dans une partie séparée, avec l'écran et un téléphone côte à côte.
 import { $, connect, h } from './common.js';
+import { mixer } from './volumes.js';
 
 const store = { get: (k) => localStorage.getItem(k), set: (k, v) => localStorage.setItem(k, v) };
 let code = store.get('quiz-admin') ?? '';
@@ -20,6 +21,7 @@ function login() {
     $('#app').hidden = !r.ok;
     if (!r.ok) { $('#login .error').textContent = code ? r.error : ''; return; }
     if (code) store.set('quiz-admin', code);
+    mix.recall();
     if ($('#phone').src) return;
     // Le téléphone de l'aperçu s'inscrit tout seul.
     if (!store.get('essai-name')) { store.set('essai-name', 'Toi'); store.set('essai-avatar', '⭐'); }
@@ -37,6 +39,9 @@ function toast(text) {
   toast.timer = setTimeout(() => { t.hidden = true; }, 3500);
 }
 const act = (event, data = {}) => socket.emit(`admin:${event}`, { step: state.step, ...data }, (r) => { if (r?.error) toast(r.error); });
+
+// Mêmes réglages que dans /admin s'il est ouvert dans ce navigateur.
+const mix = mixer($('#mix'), (d) => act('volumes', d));
 
 function launch(encore = false) {
   // Le clic sur cette page suffit à activer le son de l'aperçu.
@@ -60,7 +65,7 @@ function block(name, data, make) {
   if (id) $(`#${name} [data-k="${id}"]`)?.focus();
 }
 const button = (label, onclick, cls = '') => h('button', { type: 'button', class: cls, onclick, 'data-k': label }, label);
-const NEXT = { wager: 'Fermer les mises', ready: 'Ouvrir la question', question: 'Montrer la réponse', reveal: 'Voir le classement', board: 'Gagnant de la manche', roundwin: 'Voir le podium' };
+const NEXT = { explain: 'Continuer', wager: 'Fermer les mises', ready: 'Ouvrir la question', question: 'Montrer la réponse', reveal: 'Voir le classement', board: 'Gagnant de la manche', roundwin: 'Voir le podium' };
 
 function render() {
   const s = state;
@@ -75,6 +80,7 @@ function render() {
   $('#noteLabel').textContent = type ? `Mes remarques sur « ${s.roundTypes[type].nom} »` : 'Mes remarques';
   $('#note').disabled = !type;
 
+  mix.show(s.settings.sons);
   const q = s.question; const same = q?.type === type;
   block('controls', [type, options, s.phase, s.buzz, s.paused, same], () => {
     if (!type) return [h('p', {}, 'Choisis un mini-jeu dans la liste pour le lancer.')];
@@ -88,11 +94,11 @@ function render() {
         s.phase === 'question' && s.round.kind === 'buzzer' && !s.buzz && button('Faire buzzer un robot', () => act('robotBuzz')),
         button('Autre question', () => launch(), NEXT[s.phase] || s.buzz ? '' : 'gold'),
         button('Rejouer la même', () => launch(true)),
-        ['wager', 'ready', 'question'].includes(s.phase) && button(s.paused ? 'Reprendre' : 'Pause', () => act('pause', { on: !s.paused })),
+        ['explain', 'wager', 'ready', 'question', 'reveal'].includes(s.phase) && button(s.paused ? 'Reprendre' : 'Pause', () => act('pause', { on: !s.paused })),
         button('Plein écran', () => $('#screen').requestFullscreen?.().catch(() => toast('Plein écran indisponible ici.')))),
       h('div', {},
         ['blindtest', 'quizson'].includes(type) && pick('vitesse', 'Départ', [[0, 'Au hasard'], [1, 'Vitesse normale'], [0.5, 'Au ralenti (×0,5)'], [2, 'En accéléré (×2)']]),
-        ['karaoke', 'mime'].includes(type) && pick('scene', 'Sur scène', [['robot', 'Un robot'], ['moi', 'Moi']]),
+        type === 'mime' && pick('scene', 'Sur scène', [['robot', 'Un robot'], ['moi', 'Moi']]),
         h('label', {}, h('input', { type: 'checkbox', checked: options.robots, 'data-k': 'robots', onchange: (e) => { set({ robots: e.target.checked }); launch(true); } }), 'Les robots jouent')),
     ];
   });
@@ -111,7 +117,7 @@ $('#note').addEventListener('input', (e) => {
   render();
 });
 $('#copy').addEventListener('click', async () => {
-  const list = Object.entries(notes).map(([t, text]) => `${state.roundTypes[t]?.nom ?? t} : ${text.trim()}`);
+  const list = Object.entries(notes).filter(([t]) => state.roundTypes[t]).map(([t, text]) => `${state.roundTypes[t].nom} : ${text.trim()}`);
   if (!list.length) { toast('Aucune remarque pour l\'instant.'); return; }
   try { await navigator.clipboard.writeText(list.join('\n')); toast('Remarques copiées.'); } catch { toast('Copie refusée par le navigateur.'); }
 });

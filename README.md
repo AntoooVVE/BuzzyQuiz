@@ -37,9 +37,11 @@ Ouvrir `http://localhost:3000/ecran`. Le QR code donne l'adresse du PC : les té
 3. Cliquer sur « Lancer la partie ». Ensuite, le gros bouton doré passe toujours à l'étape suivante.
 4. Aux manches à buzzer, écouter la réponse puis toucher « Valider » ou « Refuser ».
 
-Par défaut : 5 manches de 15 questions où tous les thèmes se mélangent (voir plus bas). Le tirage change à chaque partie et aucune question ne revient dans une même partie. Chaque manche cache une question en or, aux points doublés, et la dernière se termine par trois questions de finale avec mise. Le classement s'affiche toutes les 5 questions.
+Par défaut : 5 manches de 15 questions où tous les thèmes se mélangent (voir plus bas). Le tirage change à chaque partie et aucune question ne revient dans une même partie. Chaque manche cache une question en or, aux points doublés, et la dernière se termine par trois questions de finale avec mise. Le résultat puis le classement s'affichent après chaque question, sauf la dernière, qui mène directement au podium.
 
-Pour une soirée plus courte, réduire le nombre de manches ou de questions dans `/admin`. Les thèmes se décochent au même endroit.
+Pour une soirée plus courte, réduire le nombre de manches ou de questions dans `/admin`. Les thèmes se décochent au même endroit. On y règle aussi le rythme (tranquille, normal, rapide) et le volume de la musique, de l'ambiance et des effets.
+
+La première fois qu'un jeu apparaît dans une manche, sa règle s'affiche en trois étapes, avec un chrono avant le départ.
 
 Les joueurs peuvent réagir en direct (😂 👏 🔥) et, entre les questions, lancer des boules de neige sur le grand écran.
 
@@ -49,31 +51,30 @@ Par défaut, le jeu enchaîne seul après chaque réponse. La case « Enchaîner
 
 | Jeu | Principe |
 | --- | --- |
-| 🎤 Coupez le son ! | La salle chante, la musique se coupe, un joueur continue seul et la salle le note. La chanson reprend ensuite pour entendre la vraie suite. |
-| 👀 Qui de nous ? | Tout le monde vote pour un joueur. |
-| 🐑 Tous pareils ? | Il faut choisir comme la majorité. |
+| 🎧 C'est quoi, ce tube ? | Reconnaître une chanson, qui démarre parfois au ralenti ou en accéléré puis glisse vers la vitesse normale. |
+| 🎤 N'oubliez pas les paroles | Le début d'une chanson traditionnelle s'affiche, il faut choisir la suite. |
+| 🥤 Le jeu des gobelets | Suivre des yeux le gobelet qui cache le cadeau. |
+| ⚖️ Plus ou moins | La vraie réponse est-elle au-dessus ou au-dessous du nombre affiché ? |
+| 💬 Expression mystère | Une expression se dévoile lettre par lettre. Au buzzer. |
+| 🎵 Blindtest, 🔎 Zoom mystère | Au buzzer, réponse à voix haute. |
 | 🛷 Traîneau turbo | Taper le plus vite possible pendant 10 secondes. |
 | 🤹 Mime mystère | Un joueur mime le mot reçu sur son téléphone, les autres choisissent parmi quatre réponses. |
-| 🎧 C'est quoi, ce tube ? | Reconnaître une chanson, qui démarre parfois au ralenti ou en accéléré puis glisse vers la vitesse normale. |
-| 🎵 Blindtest, 🔎 Zoom mystère | Au buzzer, réponse à voix haute. |
-| 🕵️ Emojis, 📸 Célébrité floue, 🧠 Question insolite | Quatre choix. |
+| 📸 Célébrité floue, 🧠 Question insolite | Quatre choix. |
+| 🤔 Vrai ou faux, 🎯 Le plus proche | Affirmations étonnantes et estimations. |
 
-Culture générale, vrai ou faux et estimation sont décochés au départ ; ils se remettent dans `/admin`. Un joueur appelé sur scène peut toucher « Passer mon tour ».
+La culture générale est décochée au départ ; elle se remet dans `/admin`. Un joueur appelé sur scène peut toucher « Passer mon tour ».
 
 ## Points
 
-| Manche | Barème |
+| Jeu | Barème |
 | --- | --- |
-| Quatre choix, vrai ou faux | Juste : 1000 à 500 selon la rapidité. Faux : −400 à −100, plus sévère si la réponse est précipitée. |
-| Finale | Barème QCM doublé, plus ou moins la mise. Sans réponse, la mise est perdue. |
-| Blindtest | 800 pour la bonne réponse. |
-| Zoom mystère | 1000 à 300 selon la rapidité. |
-| Coupez le son ! | Moyenne des notes, jusqu'à 1000. Chaque juré gagne 100. |
-| Qui de nous ?, Tous pareils ? | 600 avec la majorité, 400 pour la star élue. |
-| Mime mystère | Barème à quatre choix. Le mime gagne jusqu'à 1000, selon le nombre de joueurs qui trouvent. |
+| Choix et buzzer | Juste : de 1000 à 200, de moins en moins avec le temps. Faux : −300. |
+| Vrai ou faux, plus ou moins | Juste : de 1000 à 200. Faux : −500. |
+| Finale | Points et pénalités doublés, plus ou moins la mise. Sans réponse, la mise est perdue. |
+| Mime mystère | Barème des choix. Le mime gagne jusqu'à 1000, selon le nombre de joueurs qui trouvent. |
 | Traîneau turbo, le plus proche | 1000, 800, 650, 500, 400… et au moins 100 pour toute réponse. |
 
-Les points d'une question en or sont doublés. Trois bonnes réponses d'affilée donnent un bonus de 100, puis 200, puis 300.
+Ne pas répondre ne coûte rien, sauf en finale. Les points d'une question en or sont doublés. À partir de trois bonnes réponses d'affilée, un bonus de 100, puis 200, puis 300 s'ajoute.
 
 Un score ne descend jamais sous zéro. En équipes, le score est la moyenne des membres ; un retardataire arrive à la moyenne de son équipe.
 
@@ -85,7 +86,14 @@ Tout est dans `data/questions.json`. Après une modification :
 npm run verifier
 ```
 
-Une musique peut n'avoir que `titre` et `artiste` : l'extrait est alors cherché automatiquement. `clipId` est le numéro du clip sur iTunes : il s'ouvre à la révélation, lu en direct par le grand écran, qui a donc besoin d'Internet. Sans clip, la pochette s'anime à sa place. Une célébrité ou une image à zoomer peut n'avoir que `nom` : la photo est cherchée sur Wikipédia. `chantable: false` écarte une musique de « Coupez le son ! ». Pour un zoom, `centre` indique le point de départ. Les remplacements faits dans l'admin durent jusqu'au redémarrage du serveur sur Render.
+Une musique peut n'avoir que `titre` et `artiste` : l'extrait est alors cherché automatiquement. `clipId` est le numéro du clip sur iTunes : il s'ouvre à la révélation, lu en direct par le grand écran, qui a donc besoin d'Internet. Sans clip, la pochette s'anime à sa place. Une célébrité ou une image à zoomer peut n'avoir que `nom` : la photo est cherchée sur Wikipédia. Pour un zoom, `centre` indique le point de départ. Les remplacements faits dans l'admin durent jusqu'au redémarrage du serveur sur Render.
+
+Les nouveaux jeux :
+
+- `paroles` : `titre`, `debut`, `bonne` et trois `mauvaises`. `air` et `airFin` sont facultatifs : ce sont les notes jouées (`C` à `B`, `,` pour l'octave du dessous, `'` pour celle du dessus, `:2` pour la durée en temps).
+- `expressions` : `reponse` et `sens`, qui sert d'indice.
+- `plusmoins` : `question`, `reponse` (la vraie valeur) et `repere` (le nombre affiché).
+- `gobelets` : `question` et `icone`, l'objet caché.
 
 ## Organisation
 

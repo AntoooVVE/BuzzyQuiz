@@ -1,8 +1,9 @@
 // Moteur de jeu : seule source de vérité pour le chrono, l'ordre des buzz et les points.
 // Il ne connaît ni le réseau ni les pages ; il prévient via onChange().
 import { randomBytes, randomInt } from 'node:crypto';
+import { cupsAt } from '../public/js/progression.js';
 import { draw, shuffle } from './content.js';
-import { BOARD_EVERY, DEFAULT_THEMES, JURY_POINTS, MIX, MIX_NAMES, MIX_ROUND, POLL_POINTS, ROUNDS, SPEEDS, STAR_POINTS, TEAMS, WAGERS, buzzerPoints, choicePoints, rankPoints, singPoints, streakBonus } from './rounds.js';
+import { AUTO, DEFAULT_THEMES, EXPLAIN, LETTERS, MIX, MIX_NAMES, MIX_ROUND, REVEAL, ROUNDS, RYTHMES, SPEEDS, TEAMS, WAGERS, answerPoints, rankPoints, streakBonus, swapsFor } from './rounds.js';
 
 const uid = () => randomBytes(6).toString('hex');
 const GRACE_MS = 5000; // un téléphone coupé depuis moins de 5 s est encore attendu
@@ -20,7 +21,8 @@ export class Game {
     this.used = new Set();
     this.banned = new Set();
     this.settings = {
-      mode: 'solo', teamCount: 3, teamAssign: 'choice', auto: true, dureeQcm: 15, rounds: this.mixedRounds(), themes: [...DEFAULT_THEMES],
+      mode: 'solo', teamCount: 3, teamAssign: 'choice', auto: true, dureeQcm: 20, rythme: 'normal', rounds: this.mixedRounds(), themes: [...DEFAULT_THEMES],
+      sons: { musique: 100, ambiance: 100, effets: 100 }, // en % du niveau équilibré
     };
     this.fx = { n: 0, type: '' };
     this.step = 0;
@@ -202,6 +204,18 @@ export class Game {
     this.changed();
   }
 
+  /** Le rythme se change même en cours de partie : il vaut dès l'étape suivante. */
+  setPace(name) {
+    if (!Object.hasOwn(RYTHMES, name)) return;
+    this.settings.rythme = name;
+    this.changed();
+  }
+
+  setVolumes(d = {}) {
+    for (const k of Object.keys(this.settings.sons)) if (d[k] >= 0 && d[k] <= 150) this.settings.sons[k] = Math.round(d[k]);
+    this.changed();
+  }
+
   // ---------- Chrono ----------
 
   startClock(seconds, done, auto = false) {
@@ -229,9 +243,17 @@ export class Game {
     c.left = Math.max(0, c.endsAt - Date.now());
   }
 
-  /** Le clip et la chanson qui reprend méritent plus de temps que les autres réponses. */
+  get pace() {
+    return RYTHMES[this.settings.rythme];
+  }
+
   autoDelay() {
-    return (this.phase === 'reveal' && { blindtest: 14, quizson: 12, karaoke: 13, quidenous: 9 }[this.question.type]) || AUTO[this.phase];
+    return this.pace * ((this.phase === 'reveal' && REVEAL[this.question.type]) || AUTO[this.phase]);
+  }
+
+  /** Étape qui passe seule à la suivante ? */
+  autoplays() {
+    return this.settings.auto;
   }
 
   stopClock() {
@@ -261,12 +283,13 @@ export class Game {
   // ---------- Déroulé ----------
 
   setPhase(phase) {
+    clearInterval(this.speller);
     this.stopClock();
     this.phase = phase;
     this.paused = false;
     this.step++;
     const auto = AUTO[phase];
-    if (auto && this.settings.auto) this.startClock(this.autoDelay(), () => this.next(), true);
+    if (auto && this.autoplays(phase)) this.startClock(this.autoDelay(), () => this.next(), true);
     this.changed();
   }
 
@@ -293,6 +316,7 @@ export class Game {
     this.index = -1;
     this.wagers = new Map();
     this.roundWinner = null;
+    this.told = new Set(); // jeux dont la règle a déjà été montrée
     this.resetQuestion();
     this.setPhase('lobby');
   }
@@ -346,7 +370,6 @@ export class Game {
   }
 
   pool(type) {
-    if (type === 'karaoke') return this.media.ready('audio').filter((m) => m.chantable !== false);
     if (type === 'blindtest' || type === 'quizson') return this.media.ready('audio');
     if (type === 'celebrite') return this.media.ready('image', 'celebrites');
     if (type === 'zoom') return this.media.ready('image', 'zooms');
@@ -377,7 +400,7 @@ export class Game {
   makeQuestion(type, def, src, i, count, round, speed) {
     const q = {
       qid: uid(), type, kind: def.kind, round, n: i + 1, count, mult: def.mult ?? 1, info: src.info ?? '',
-      duration: def.duree, text: src.question ?? '', secret: {}, src, poll: !!def.poll, acteur: !!def.acteur,
+      duration: def.duree, text: src.question ?? '', secret: {}, src, acteur: !!def.acteur,
     };
     // Trois mauvaises réponses prises dans le même thème, donc toujours plausibles.
     const among = (good, all) => {
@@ -391,10 +414,34 @@ export class Game {
     } else if (type === 'vraifaux') {
       q.options = ['Vrai', 'Faux'];
       q.secret = { correct: src.reponse ? 0 : 1, answer: src.reponse ? 'Vrai' : 'Faux' };
-    } else if (type === 'emojis') {
-      q.text = { Film: 'Quel est ce film ?', Chanson: 'Quelle est cette chanson ?', Expression: 'Quelle est cette expression ?' }[src.type] ?? 'Que cachent ces emojis ?';
-      q.emojis = src.emojis;
-      among(src.reponse, this.content.emojis.filter((x) => x.type === src.type).map((x) => x.reponse));
+    } else if (type === 'gobelets') {
+      q.options = ['Gauche', 'Milieu', 'Droite'];
+      q.sled = src.icone;
+      const swaps = [];
+      while (swaps.length < swapsFor(round)) {
+        const pair = [[0, 1], [1, 2], [0, 2]][randomInt(3)];
+        // Jamais deux fois le même échange : il s'annulerait.
+        if (pair.join() !== swaps.at(-1)?.join()) swaps.push(pair);
+      }
+      q.cups = { start: randomInt(3), swaps };
+      const correct = cupsAt(swaps, 1).cups[q.cups.start].x;
+      q.secret = { correct, answer: q.options[correct] };
+    } else if (type === 'plusmoins') {
+      q.options = ['Plus', 'Moins'];
+      const show = (n) => `${n.toLocaleString('fr-FR')} ${src.unite ?? ''}`.trim();
+      q.repere = show(src.repere);
+      q.secret = { correct: src.reponse > src.repere ? 0 : 1, value: src.reponse, answer: show(src.reponse) };
+    } else if (type === 'expression') {
+      q.text = 'Quelle est cette expression ?';
+      q.letters = shuffle([...src.reponse].flatMap((c, k) => (/\p{L}/u.test(c) ? [k] : [])));
+      q.secret = { answer: src.reponse };
+      q.info = src.sens;
+    } else if (type === 'paroles') {
+      q.text = src.titre;
+      q.start = src.debut;
+      q.tune = src.air;
+      q.options = shuffle([src.bonne, ...src.mauvaises]);
+      q.secret = { correct: q.options.indexOf(src.bonne), answer: src.bonne, tune: src.airFin };
     } else if (type === 'proche') {
       q.annee = !!src.annee;
       q.unit = src.unite ?? '';
@@ -418,15 +465,6 @@ export class Game {
       q.media = src.token;
       if (who) among(src.artiste, near.filter((x) => x.categorie !== 'Dessins animés').map((x) => x.artiste)); else among(src.titre, near.map((x) => x.titre));
       q.secret = { ...q.secret, answer: src.titre, detail: src.artiste };
-    } else if (type === 'karaoke') {
-      q.text = 'Quand la musique se coupe, continue !';
-      q.song = { titre: src.titre, artiste: src.artiste };
-      q.cut = 9 + randomInt(4);
-      q.voteAt = q.cut + 5;
-      q.media = src.token;
-      q.secret = { answer: src.titre, detail: src.artiste };
-    } else if (type === 'majorite') {
-      q.options = src.choix;
     } else if (type === 'turbo') {
       q.sled = src.icone;
     } else if (type === 'mime') {
@@ -454,29 +492,54 @@ export class Game {
     this.wagers = new Map();
     for (const p of this.players.values()) p.result = null;
     if (this.question.acteur) this.castActor();
-    const mise = ROUNDS[this.question.type].mise;
+    if (!this.needsRule()) return this.enterQuestion();
+    this.told.add(this.question.type);
+    this.setPhase('explain');
+    this.startClock(EXPLAIN * this.pace, () => this.enterQuestion());
+    this.changed();
+  }
+
+  /** Dans une manche à thème unique, la présentation de la manche donne déjà la règle. */
+  needsRule() {
+    return this.question.mixed && !this.told.has(this.question.type);
+  }
+
+  enterQuestion() {
+    const { mise } = ROUNDS[this.question.type];
     if (!mise) return this.getReady();
     this.setPhase('wager');
-    this.startClock(mise, () => this.getReady());
+    this.startClock(mise * this.pace, () => this.getReady());
     this.changed();
   }
 
   getReady() {
     this.setPhase('ready');
-    this.startClock(ROUNDS[this.question.type].lecture, () => this.open());
+    this.startClock(ROUNDS[this.question.type].lecture * this.pace, () => this.open());
     this.changed();
   }
 
   open() {
     const q = this.question;
-    if (q.type === 'quidenous') {
-      const here = [...this.players.values()].filter((p) => this.expected(p));
-      q.people = shuffle(here.length > 1 ? here : [...this.players.values()]).map((p) => ({ pid: p.pid, name: p.name, avatar: p.avatar }));
-      q.options = q.people.map((p) => p.name);
-    }
     this.setPhase('question');
-    this.startClock(q.duration, () => { this.effect({ sing: 'applause', tap: 'finish' }[q.kind] ?? 'timeup'); this.doReveal(true); });
+    if (q.letters) this.spell(q);
+    this.startClock(q.duration, () => { this.effect(q.kind === 'tap' ? 'finish' : 'timeup'); this.doReveal(true); });
     this.changed();
+  }
+
+  /** Fait apparaître les lettres une à une : l'écran ne reçoit jamais celles qui sont encore cachées. */
+  spell(q) {
+    let last = '';
+    this.speller = setInterval(() => {
+      const now = this.spelled(q);
+      if (now.letters + now.hint !== last) { last = now.letters + now.hint; this.changed(); }
+    }, 200 * this.timeScale);
+  }
+
+  spelled(q) {
+    const part = this.elapsedPart();
+    const n = Math.floor(q.letters.length * LETTERS.shown * Math.min(1, part / LETTERS.until));
+    const seen = new Set(q.letters.slice(0, n));
+    return { letters: [...q.secret.answer].map((c, i) => (/\p{L}/u.test(c) && !seen.has(i) ? '_' : c)).join(''), hint: part > LETTERS.hint ? q.info : '' };
   }
 
   /** Le bouton « Suivant » de l'admin : une seule action à retenir pour dérouler le jeu. */
@@ -484,12 +547,12 @@ export class Game {
     if (this.paused) this.paused = false;
     switch (this.phase) {
       case 'intro': return this.beginQuestion();
+      case 'explain': return this.enterQuestion();
       case 'wager': return this.getReady();
       case 'ready': return this.open();
       case 'question': return this.buzz ? undefined : this.doReveal();
       case 'reveal':
-        if (this.index === this.plan.length - 1) return this.toPodium();
-        if (!this.showsBoard()) return this.advance();
+        if (this.keepsSuspense()) return this.toPodium();
         this.effect('board');
         return this.setPhase('board');
       case 'board': return this.endsRound() ? this.finishRound() : this.advance();
@@ -509,8 +572,9 @@ export class Game {
     this.advance();
   }
 
-  showsBoard() {
-    return this.endsRound() || this.question.n % BOARD_EVERY === 0;
+  /** Le classement suit chaque réponse, sauf la toute dernière : le podium garde la surprise. */
+  keepsSuspense() {
+    return this.index === this.plan.length - 1;
   }
 
   endsRound() {
@@ -564,7 +628,6 @@ export class Game {
   /** « Passer le micro » : personne n'est obligé de monter sur scène. */
   passStage(id = this.actor) {
     if (!id || id !== this.actor || !['ready', 'question'].includes(this.phase) || this.paused || this.answers.size) return;
-    if (this.phase === 'question' && this.question.kind === 'sing' && this.seconds() >= this.question.cut) return;
     const before = this.actor;
     const others = [...this.players.values()].filter((p) => this.expected(p) && !this.passed.has(p.id) && p.id !== id);
     if (!others.length) return;
@@ -579,9 +642,9 @@ export class Game {
     return this.elapsedPart() * this.question.duration;
   }
 
-  /** Celui qui connaît le mot ne peut pas répondre, celui qui chante ne se note pas. */
+  /** Celui qui connaît le mot ne peut pas répondre. */
   offstage(p) {
-    return p.id !== this.actor && !(this.question.type === 'mime' && this.passed.has(p.id));
+    return p.id !== this.actor && !this.passed.has(p.id);
   }
 
   // ---------- Actions des joueurs ----------
@@ -606,9 +669,7 @@ export class Game {
     const q = this.question;
     if (!this.players.has(id) || this.phase !== 'question' || this.paused || q.qid !== qid || this.answers.has(id)) return;
     if (!this.offstage(this.players.get(id))) return;
-    if (q.kind === 'sing') {
-      if (!Number.isInteger(value) || value < 1 || value > 5 || this.seconds() < q.voteAt - 0.4) return;
-    } else if (q.kind === 'choice') {
+    if (q.kind === 'choice') {
       if (!Number.isInteger(value) || value < 0 || value >= q.options.length) return;
     } else if (q.kind !== 'number' || !Number.isFinite(value) || Math.abs(value) > 1e12) return;
     this.answers.set(id, { value, part: this.elapsedPart() });
@@ -681,12 +742,12 @@ export class Game {
     for (const [id, r] of results) {
       const p = this.players.get(id);
       const score = Math.max(0, p.score + r.delta);
-      p.result = { ok: r.ok, delta: score - p.score, rank: r.rank, streak: r.streak, star: r.star };
+      p.result = { ok: r.ok, delta: score - p.score, rank: r.rank, streak: r.streak };
       p.roundPts += score - p.score;
       p.score = score;
     }
     this.reveal = this.summary(q, results, timeout);
-    if (!timeout && q.kind !== 'buzzer') this.effect(q.kind === 'sing' ? 'applause' : 'reveal');
+    if (!timeout && q.kind !== 'buzzer') this.effect('reveal');
     this.buzz = null;
     this.setPhase('reveal');
   }
@@ -694,8 +755,6 @@ export class Game {
   results(q) {
     if (q.kind === 'number') return this.scoreNumbers(q);
     if (q.kind === 'tap') return this.scoreTaps(q);
-    if (q.kind === 'sing') return this.scoreSong(q);
-    if (q.poll) return this.scorePoll(q);
     const out = this.scoreOthers(q);
     // Le mime gagne d'autant plus que la salle a compris.
     if (this.players.has(this.actor) && out.size) {
@@ -707,7 +766,7 @@ export class Game {
 
   /** Bonnes réponses d'affilée : la série ne compte que là où il y a une bonne réponse. */
   streaks(q, results) {
-    if (q.poll || !['choice', 'buzzer'].includes(q.kind)) return;
+    if (!['choice', 'buzzer'].includes(q.kind)) return;
     for (const p of this.players.values()) {
       const r = results.get(p.id);
       if (p.id === this.actor) continue;
@@ -716,21 +775,6 @@ export class Game {
       p.streak = r?.ok ? p.streak + 1 : 0;
       if (r?.ok && p.streak >= 3) Object.assign(r, { streak: p.streak, delta: r.delta + streakBonus(p.streak) });
     }
-  }
-
-  scorePoll(q) {
-    const votes = [...this.answers].filter(([id]) => this.players.has(id));
-    const counts = q.options.map((_, i) => votes.filter(([, a]) => a.value === i).length);
-    const max = Math.max(1, ...counts);
-    q.top = counts.flatMap((n, i) => (n === max ? [i] : []));
-    const out = new Map(votes.map(([id, a]) => [id, { ok: q.top.includes(a.value), delta: q.top.includes(a.value) ? q.mult * POLL_POINTS : 0, part: a.part }]));
-    for (const i of q.people ? q.top : []) {
-      const star = this.byPid(q.people[i].pid);
-      if (!star) continue;
-      const r = out.get(star.id) ?? { ok: true, delta: 0, part: 1 };
-      out.set(star.id, { ...r, ok: true, star: true, delta: r.delta + q.mult * STAR_POINTS });
-    }
-    return out;
   }
 
   scoreTaps(q) {
@@ -744,25 +788,17 @@ export class Game {
     return out;
   }
 
-  scoreSong(q) {
-    const votes = [...this.answers].filter(([id]) => this.players.has(id));
-    const out = new Map(votes.map(([id]) => [id, { ok: null, delta: JURY_POINTS, part: 1 }]));
-    q.average = votes.length ? avg(votes.map(([, a]) => a.value)) : 0;
-    if (this.players.has(this.actor)) out.set(this.actor, { ok: q.average >= 3 || null, delta: q.mult * singPoints(q.average), part: 0 });
-    return out;
-  }
-
   scoreOthers(q) {
     const out = new Map();
     for (const [id, a] of this.answers) {
-      if (q.kind === 'buzzer') { out.set(id, { ok: true, delta: q.mult * buzzerPoints(q.type, a.part), part: a.part }); continue; }
+      if (q.kind === 'buzzer') { out.set(id, { ok: true, delta: answerPoints(q.type, true, a.part, q.mult), part: a.part }); continue; }
       const ok = a.value === q.secret.correct;
       const stake = this.wagers.get(id)?.amount ?? 0;
-      out.set(id, { ok, delta: choicePoints(ok, a.part, q.mult) + (ok ? stake : -stake), part: a.part });
+      out.set(id, { ok, delta: answerPoints(q.type, ok, a.part, q.mult) + (ok ? stake : -stake), part: a.part });
     }
     // Finale : ne pas répondre fait perdre la mise, sinon miser serait sans risque.
     for (const [id, w] of this.wagers) if (!out.has(id) && w.amount && this.players.has(id)) out.set(id, { ok: false, delta: -w.amount, part: 1 });
-    if (q.kind === 'buzzer') for (const id of this.blocked) if (this.players.has(id)) out.set(id, { ok: false, delta: 0, part: 1 });
+    if (q.kind === 'buzzer') for (const id of this.blocked) if (this.players.has(id)) out.set(id, { ok: false, delta: answerPoints(q.type, false, 1, q.mult), part: 1 });
     return out;
   }
 
@@ -784,10 +820,6 @@ export class Game {
     if (q.type === 'blindtest' || q.type === 'quizson') Object.assign(r, this.media.extras(q.src));
     if (q.type === 'mime') r.winner = good.find(([id]) => id !== this.actor) ? who(good.find(([id]) => id !== this.actor)[0]) : null;
     if (q.type === 'mime') r.good = good.filter(([id]) => id !== this.actor).length;
-    if (q.poll) {
-      Object.assign(r, { top: this.answers.size ? q.top : [], winner: null, voters: q.people ? undefined : q.options.map((_, i) => [...this.answers].filter(([id, a]) => a.value === i && this.players.has(id)).map(([id]) => this.players.get(id).avatar)), answer: this.answers.size ? q.top.map((i) => q.options[i]).join(' et ') : 'Personne n\'a voté' });
-    }
-    if (q.kind === 'sing') Object.assign(r, { average: q.average, votes: [1, 2, 3, 4, 5].map((n) => [...this.answers.values()].filter((a) => a.value === n).length) });
     if (q.kind === 'tap') {
       r.race = Object.fromEntries([...this.taps].filter(([id]) => this.players.has(id)).map(([id, n]) => [this.players.get(id).pid, n]));
       r.answer = r.winner?.name ?? 'Personne n\'a couru';
@@ -822,9 +854,6 @@ export class Game {
     this.onChange();
   }
 }
-
-/** Durée d'affichage quand l'enchaînement automatique est actif. */
-const AUTO = { intro: 9, reveal: 8, board: 7, roundwin: 7 };
 
 /** Mélange en évitant deux thèmes identiques à la suite. */
 function spread(list) {

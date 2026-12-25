@@ -1,4 +1,4 @@
-// Les jeux d'ambiance : chant, mime, course, votes et séries.
+// Les jeux d'ambiance : mime, course et séries.
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { party, startServer, wait } from './outils/client.js';
@@ -60,44 +60,13 @@ test('course : seuls les appuis plausibles comptent', async () => {
   assert.equal(row(await admin.phase('reveal'), players[0]).score, 1000);
 });
 
-test('qui de nous : la majorité et la star gagnent', async () => {
-  await go('quidenous');
-  await admin.toQuestion(); await wait(50);
-  const { question: q } = players[0].state;
-  assert.equal(q.people.length, 6);
-  const star = q.people.findIndex((x) => x.name === players[5].name);
-  await Promise.all(players.map((p, i) => p.ask('answer', { qid: q.qid, value: i < 4 ? star : (star + 1) % 6 })));
-  const s = await admin.phase('reveal');
-  assert.equal(row(s, players[0]).score, 600);
-  assert.equal(row(s, players[4]).score, 0);
-  assert.equal(row(s, players[5]).score, 400);
-  assert.deepEqual((await screen.phase('reveal')).reveal.top, [star]);
-});
-
-test('chant : pas de note avant la coupure, la moyenne fait le score', async () => {
-  await go('karaoke');
-  await admin.toQuestion(); await wait(50);
-  const singer = players.find((p) => p.state.actor?.mine);
-  const { question: q } = singer.state;
-  assert.ok(q.song.titre && q.cut >= 9);
-  const jury = players.filter((p) => p !== singer);
-  await jury[0].ask('answer', { qid: q.qid, value: 5 });
-  assert.equal(row(admin.state, jury[0]).answered, false);
-  await wait(q.voteAt * 1000);
-  await singer.ask('answer', { qid: q.qid, value: 5 });
-  await Promise.all(jury.map((p, i) => p.ask('answer', { qid: q.qid, value: i ? 5 : 1 })));
-  const s = await admin.phase('reveal');
-  assert.equal(row(s, singer).score, 840);
-  assert.equal(row(s, jury[0]).score, 100);
-});
-
 test('série : bonus à la troisième bonne réponse', async () => {
   await go('qcm', 3);
   for (let i = 0; i < 3; i++) {
     const { question: q } = await admin.toQuestion();
     await Promise.all(players.map((p, k) => p.ask('answer', { qid: q.qid, value: k ? (q.correct + 1) % 4 : q.correct })));
     await admin.phase('reveal');
-    if (i < 2) { await admin.admin('next'); await admin.until((s) => s.phase !== 'reveal'); }
+    if (i < 2) { await admin.admin('next'); await admin.phase('board'); assert.equal((await screen.phase('board')).board.length, 6); await admin.admin('next'); await admin.until((s) => s.phase !== 'board'); }
   }
   const { reveal } = await screen.phase('reveal');
   assert.equal(reveal.winner.streak, 3);

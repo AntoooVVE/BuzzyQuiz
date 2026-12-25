@@ -28,13 +28,13 @@
 [data-theme=celebrite] { --a: #ffab1f; --b: #ff4d6a; }
 [data-theme=zoom] { --a: #14d99b; --b: #1f8bff; }
 [data-theme=vraifaux] { --a: #17c26b; --b: #ff3b4e; }
-[data-theme=emojis] { --a: #ff7a1a; --b: #ff3d9a; }
 [data-theme=proche] { --a: #2ea8ff; --b: #58e6c2; }
 [data-theme=quizson] { --a: #ff2e88; --b: #ff8a1f; }
-[data-theme=karaoke] { --a: #ff3df0; --b: #ffb300; }
-[data-theme=quidenous] { --a: #a855ff; --b: #ff4d8d; }
-[data-theme=majorite] { --a: #35d07f; --b: #ffd23c; }
 [data-theme=turbo] { --a: #ff5a1f; --b: #ffd000; }
+[data-theme=gobelets] { --a: #ff4d5e; --b: #ffc02e; }
+[data-theme=plusmoins] { --a: #22c98a; --b: #ff5470; }
+[data-theme=expression] { --a: #3fa9ff; --b: #a45bff; }
+[data-theme=paroles] { --a: #ff3da8; --b: #ffb300; }
 [data-theme=mime] { --a: #22d3ee; --b: #ff4fa3; }
 [data-theme=culture] { --a: #7c5cff; --b: #22d3ee; }
 [data-theme=finale], [data-theme=gold] { --a: #ffc93c; --b: #e5173f; }

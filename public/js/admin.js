@@ -1,5 +1,6 @@
 // Télécommande de l'animateur.
 import { $, connect, h, keepAwake, nb, points, rang, timeLeft } from './common.js';
+import { mixer } from './volumes.js';
 import { initMedia, openMedia, refreshMedia } from './admin-media.js';
 
 let code = localStorage.getItem('quiz-admin') ?? '';
@@ -19,6 +20,7 @@ function login() {
     localStorage.setItem('quiz-admin', code);
     $('#login').hidden = true;
     $('#app').hidden = false;
+    mix.recall();
     keepAwake();
   });
 }
@@ -38,10 +40,13 @@ export function toast(text) {
 const act = (event, data = {}) => socket.emit(`admin:${event}`, data, (r) => { if (r?.error) toast(r.error); });
 const actStep = (event, data = {}) => act(event, { ...data, step: state.step });
 
+const mix = mixer($('#mix'), (d) => act('volumes', d));
+
 for (const b of document.querySelectorAll('nav button')) {
   b.addEventListener('click', () => {
     for (const x of document.querySelectorAll('nav button')) x.classList.toggle('on', x === b);
     for (const id of ['game', 'players', 'media']) $(`#${id}`).hidden = id !== b.dataset.tab;
+    for (const id of ['tempo', 'mix']) $(`#${id}`).hidden = b.dataset.tab !== 'game';
     if (b.dataset.tab === 'media') openMedia();
   });
 }
@@ -55,7 +60,7 @@ function block(name, data, make) {
   $(`#${name}`).replaceChildren(...[make()].flat(2).filter(Boolean));
 }
 
-const PHASE = { lobby: 'Accueil', intro: 'Présentation de la manche', wager: 'Mises en cours', ready: 'Lecture de la question', question: 'Question en cours', reveal: 'Réponse affichée', board: 'Classement affiché', roundwin: 'Gagnant de la manche', podium: 'Podium' };
+const PHASE = { lobby: 'Accueil', intro: 'Présentation de la manche', explain: 'Règle du jeu affichée', wager: 'Mises en cours', ready: 'Lecture de la question', question: 'Question en cours', reveal: 'Réponse affichée', board: 'Classement affiché', roundwin: 'Gagnant de la manche', podium: 'Podium' };
 
 function render() {
   const s = state;
@@ -63,7 +68,9 @@ function render() {
   saveBackup(s);
   $('nav [data-tab=players]').textContent = `Joueurs (${s.players.length})`;
   $('nav [data-tab=media]').textContent = s.media.failed ? `Vérifier les médias (${s.media.failed} à revoir)` : 'Vérifier les médias';
-  block('game', s.phase === 'lobby' ? [s.settings, s.media, s.screens, s.players.length, s.bootId] : [still.phase, s.question, s.round, s.buzz, s.actor, s.players.map((p) => [p.name, p.answered, p.answer, p.wager, p.delta]), s.settings.auto, s.screens], () => (s.phase === 'lobby' ? lobby(s) : live(s)));
+  block('game', s.phase === 'lobby' ? [s.settings, s.media, s.screens, s.players.length, s.bootId] : [still.phase, s.question, s.round, s.buzz, s.actor, s.players.map((p) => [p.name, p.answered, p.answer, p.wager, p.delta]), s.screens], () => (s.phase === 'lobby' ? lobby(s) : live(s)));
+  block('tempo', [s.settings.rythme, s.settings.auto], () => tempo(s));
+  mix.show(s.settings.sons);
   block('players', [s.players, s.settings, s.teamBoard], () => players(s));
   block('controls', [s.step, s.phase, s.paused, s.actor, s.buzz, s.settings.auto, s.players.length > 0], () => controls(s));
   refreshMedia(s.media);
@@ -82,8 +89,8 @@ function controls(s) {
   if (s.phase === 'podium') return pick('Nouvelle partie', askNewGame, 'gold');
   const last = s.round.index === s.round.all;
   const LABEL = {
-    intro: 'Commencer la manche', wager: 'Fermer les mises', ready: 'Afficher la question maintenant', question: 'Révéler la réponse',
-    reveal: last ? 'Voir le podium' : s.round.boardNext ? 'Voir le classement' : 'Question suivante', board: s.round.q === s.round.count ? 'Terminer la manche' : 'Question suivante', roundwin: 'Manche suivante',
+    intro: 'Commencer la manche', explain: 'Continuer', wager: 'Fermer les mises', ready: 'Afficher la question maintenant', question: 'Révéler la réponse',
+    reveal: last ? 'Voir le podium' : 'Voir le classement', board: s.round.q === s.round.count ? 'Terminer la manche' : 'Question suivante', roundwin: 'Manche suivante',
   };
   const { buzz } = s;
   return [
@@ -92,13 +99,16 @@ function controls(s) {
       : pick(LABEL[s.phase], () => actStep('next'), 'gold'),
     h('div', { class: 'row' },
       pick(s.paused ? 'Reprendre' : 'Pause', () => act('pause', { on: !s.paused })),
-      ['intro', 'wager', 'ready', 'question'].includes(s.phase) && pick(s.phase === 'intro' ? 'Passer la manche' : 'Passer la question', () => actStep('skip')),
+      ['intro', 'explain', 'wager', 'ready', 'question'].includes(s.phase) && pick(s.phase === 'intro' ? 'Passer la manche' : 'Passer la question', () => actStep('skip')),
       s.actor && ['ready', 'question'].includes(s.phase) && pick('Quelqu\'un d\'autre', () => actStep('pass')),
       pick('Arrêter', askNewGame)),
   ];
 }
 
 const autoBox = (s) => h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: s.settings.auto, onchange: (e) => act('auto', { on: e.target.checked }) }), h('span', {}, 'Enchaîner automatiquement après la réponse, le classement et les présentations'));
+const tempo = (s) => h('fieldset', {}, h('legend', {}, 'Rythme'),
+  h('div', { class: 'row' }, [['tranquille', 'Tranquille'], ['normal', 'Normal'], ['rapide', 'Rapide']].map(([v, label]) => h('label', { class: 'radio' }, h('input', { type: 'radio', name: 'rythme', checked: s.settings.rythme === v, onchange: () => act('pace', { rythme: v }) }), h('span', {}, label)))),
+  h('p', { class: 'info' }, 'Règle le temps laissé pour lire les règles, les questions, les réponses et le classement. Valable dès l\'étape suivante, même en cours de partie.'), autoBox(s));
 const noScreen = (s) => (s.screens ? null : h('p', { class: 'warn' }, 'Le grand écran n\'est pas connecté. Ouvrez /ecran sur le PC du vidéoprojecteur et cliquez sur « Démarrer ».'));
 
 const nbx = (n) => String(n).replace('.', ',');
@@ -108,15 +118,14 @@ function live(s) {
   return [
     noScreen(s),
     h('p', { class: 'where' }, `${s.round.themeIcon} ${s.round.theme}, manche ${s.round.n} sur ${s.round.total}, question ${s.round.q} sur ${s.round.count}`, q.gold && h('b', {}, ' Question en or, points doublés')),
-    h('h2', {}, q.text, q.emojis && ` ${q.emojis}`),
+    h('h2', {}, q.text),
     s.actor && h('p', {}, `Sur scène : ${s.actor.avatar} ${s.actor.name}`),
-    q.answer && h('p', { class: 'answer' }, h('small', {}, q.kind === 'sing' ? 'Chanson' : 'Bonne réponse'), q.answer, q.detail && `, ${q.detail}`),
+    q.answer && h('p', { class: 'answer' }, h('small', {}, 'Bonne réponse'), q.answer, q.detail && `, ${q.detail}`),
     q.info && h('p', { class: 'info' }, q.info),
     q.speed && h('p', {}, q.speed === 1 ? 'Vitesse normale' : `Départ à ${nbx(q.speed)}×, puis retour progressif à la vitesse normale`),
     q.options && h('ul', { class: 'opts' }, q.options.map((o, i) => h('li', { class: i === q.correct ? 'yes' : '' }, o))),
     !['buzzer', 'tap'].includes(q.kind) && ['question', 'reveal'].includes(s.phase) && h('details', { open: s.phase === 'reveal' }, h('summary', {}, `Réponses reçues : ${s.players.filter((p) => p.answered).length} sur ${s.players.length}`),
       h('ul', { class: 'given' }, s.players.filter((p) => p.answered).map((p) => h('li', {}, `${p.avatar} ${p.name} : ${p.answer}`, s.phase === 'reveal' && h('b', {}, points(p.delta)))))),
-    autoBox(s),
   ];
 }
 
@@ -153,7 +162,7 @@ function lobby(s) {
         h('button', { type: 'button', onclick: () => set([...rounds, { type: 'mix', count: 15 }]) }, 'Ajouter une manche'))),
     rounds.some((r) => r.type === 'mix') && h('fieldset', {}, h('legend', {}, 'Thèmes du grand mélange'), h('div', { class: 'row' }, s.mixThemes.map((t) => h('label', { class: 'radio' }, h('input', { type: 'checkbox', checked: c.themes.includes(t), onchange: (e) => configure({ themes: e.target.checked ? [...c.themes, t] : c.themes.filter((x) => x !== t) }) }), h('span', {}, `${s.roundTypes[t].icone} ${s.roundTypes[t].nom}`)))),
       h('p', { class: 'info' }, 'Les questions sont tirées au sort à chaque partie. La dernière manche se termine par 3 questions de finale avec mise.')),
-    h('fieldset', {}, h('legend', {}, 'Rythme'), h('div', { class: 'row' }, h('span', {}, 'Temps pour un QCM'), [10, 15, 20, 30].map((n) => radio('dur', n, c.dureeQcm, `${n} s`, 'dureeQcm'))), autoBox(s)),
+    h('fieldset', {}, h('legend', {}, 'Temps pour répondre'), h('div', { class: 'row' }, h('span', {}, 'Questions à quatre choix'), [10, 15, 20, 30].map((n) => radio('dur', n, c.dureeQcm, `${n} s`, 'dureeQcm')))),
   ];
 }
 

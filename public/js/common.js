@@ -40,8 +40,8 @@ export function shape(i) {
   return svg;
 }
 
-/** Vrai = vert (1), faux = rouge (0) ; sinon l'ordre des couleurs. */
-export const colorOf = (type, i) => (type === 'vraifaux' ? 1 - i : i);
+/** Vrai et plus = vert (1), faux et moins = rouge (0) ; sinon l'ordre des couleurs. */
+export const colorOf = (type, i) => (type === 'vraifaux' || type === 'plusmoins' ? 1 - i : i);
 
 /** La page de test et ses deux aperçus parlent à une partie séparée de la vraie. */
 export const ESSAI = location.pathname === '/test' || new URLSearchParams(location.search).has('essai');

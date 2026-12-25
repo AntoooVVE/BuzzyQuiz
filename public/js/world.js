@@ -2,7 +2,7 @@
 // Il prend les couleurs du thème, vibre avec la musique et encaisse les buzz.
 const FRAG = `
 precision highp float;
-uniform vec2 uR; uniform float uT, uE, uD, uP; uniform vec3 uA, uB;
+uniform vec2 uR; uniform float uT, uE, uD, uP, uS; uniform vec3 uA, uB;
 float h1(float n){return fract(sin(n)*43758.5453);}
 float h2(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float n1(float x){float i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(h1(i),h1(i+1.),f);}
@@ -27,6 +27,7 @@ void main(){
   vec2 uv=gl_FragCoord.xy/uR;float asp=uR.x/uR.y;vec2 p=vec2(uv.x*asp,uv.y);
   vec2 q=p-vec2(asp*.5,.5);float dist=length(q);
   float ring=uP>0.?exp(-pow((dist-(1.-uP)*1.6)*9.,2.))*uP:0.;
+  vec2 still=p;
   p+=normalize(q+1e-4)*ring*.06;
   vec3 col=mix(vec3(.018,.036,.09),vec3(.008,.014,.04),uv.y);
   col+=mix(uB,uA,.5)*.16*exp(-uv.y*3.2);
@@ -42,7 +43,7 @@ void main(){
   col=mix(col,vec3(.008,.02,.04),pines(vec2(p.x+uT*.004,p.y-g*.9),13.,3.));
   col=mix(col,vec3(.003,.009,.02),pines(vec2(p.x+uT*.008,p.y-g*.2+.02),7.5,9.));
   for(int i=0;i<5;i++){float k=float(i);float s=20.-k*3.6;
-    vec2 f=vec2(p.x+sin(uT*.35+k*2.+p.y*2.5)*.03,p.y+uT*(.028+.017*k)*(1.+uE*.6))*s;
+    vec2 f=vec2(still.x+sin(uT*.3+k*2.)*.02,still.y+uS*(.06+.032*k))*s;
     vec2 id=floor(f);float r=h2(id+k*17.);
     vec2 o=fract(f)-.5-(vec2(r,fract(r*13.))-.5)*.6;
     col+=step(.8,r)*smoothstep(.09+.02*k,.0,length(o))*(.24+.1*k);}
@@ -78,7 +79,7 @@ export function createWorld(getEnergy = () => 0) {
   gl.enableVertexAttribArray(0);
   gl.bindAttribLocation(prog, 0, 'p');
   gl.vertexAttribPointer(gl.getAttribLocation(prog, 'p'), 2, gl.FLOAT, false, 0, 0);
-  const u = Object.fromEntries(['uR', 'uT', 'uE', 'uD', 'uP', 'uA', 'uB'].map((n) => [n, gl.getUniformLocation(prog, n)]));
+  const u = Object.fromEntries(['uR', 'uT', 'uE', 'uD', 'uP', 'uS', 'uA', 'uB'].map((n) => [n, gl.getUniformLocation(prog, n)]));
   // La résolution baisse d'elle-même si le PC peine à suivre.
   let quality = 0.62; let slow = 0;
   const size = () => {
@@ -90,6 +91,7 @@ export function createWorld(getEnergy = () => 0) {
   addEventListener('resize', size);
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let last = performance.now(); let t = 40;
+  let fallen = 40; // chemin parcouru par la neige : il ne fait que grandir, même quand la musique change de force
   (function frame(now) {
     const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
     last = now;
@@ -98,10 +100,11 @@ export function createWorld(getEnergy = () => 0) {
     t += calm ? 0 : dt;
     energy += (getEnergy() - energy) * Math.min(1, dt * 9);
     dim += (world.dim - dim) * Math.min(1, dt * 3);
+    fallen += calm ? 0 : dt * (1 + energy * 0.5);
     pulse = Math.max(0, pulse - dt * 0.75);
     const cs = getComputedStyle(document.body);
     gl.uniform2f(u.uR, canvas.width, canvas.height);
-    gl.uniform1f(u.uT, t); gl.uniform1f(u.uE, energy); gl.uniform1f(u.uD, dim); gl.uniform1f(u.uP, pulse);
+    gl.uniform1f(u.uT, t); gl.uniform1f(u.uS, fallen); gl.uniform1f(u.uE, energy); gl.uniform1f(u.uD, dim); gl.uniform1f(u.uP, pulse);
     gl.uniform3fv(u.uA, rgb(cs.getPropertyValue('--a').trim())); gl.uniform3fv(u.uB, rgb(cs.getPropertyValue('--b').trim()));
     if (!canvas.hidden) gl.drawArrays(gl.TRIANGLES, 0, 3);
     requestAnimationFrame(frame);
