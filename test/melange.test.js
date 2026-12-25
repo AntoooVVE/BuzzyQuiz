@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import { loadContent } from '../server/content.js';
 import { Game } from '../server/game.js';
 import { ROUNDS } from '../server/rounds.js';
-import { playerView, screenView } from '../server/views.js';
+import { adminView, playerView, screenView } from '../server/views.js';
 import { Media } from '../server/media.js';
 
 const { content, problems } = loadContent();
@@ -101,4 +101,22 @@ test('thèmes décochés ou médias absents : la manche reste complète', () => 
   h.media.items.forEach((m) => { m.status = 'error'; });
   const plan = h.buildPlan();
   assert.ok(plan.length > 60 && plan.every((q) => !q.media));
+});
+
+test('énoncé : complet sur le grand écran, jamais sur les téléphones', () => {
+  for (const type of ['qcm', 'plusmoins', 'paroles', 'proche', 'gobelets', 'vraifaux']) {
+    const g = make();
+    g.configure({ rounds: [{ type, count: 1 }] });
+    g.join('joueur-un', { name: 'A' });
+    g.start(); g.next();
+    while (g.phase === 'explain') g.next();
+    for (const phase of ['ready', 'question']) {
+      assert.equal(g.phase, phase);
+      const big = screenView(g).question; const small = playerView(g, 'joueur-un').question;
+      assert.equal(big.text, g.question.text);
+      assert.equal(adminView(g, {}).question.text, g.question.text);
+      for (const k of ['text', 'repere', 'start']) assert.ok(!(k in small), `${type} ${phase} ${k}`);
+      if (phase === 'question') { assert.deepEqual(small.options, g.question.options); assert.deepEqual(big.options, g.question.options); g.toLobby(); } else g.next();
+    }
+  }
 });

@@ -24,15 +24,16 @@ function roundView(q, g) {
   };
 }
 
+/** L'énoncé va au grand écran et à l'animateur ; les téléphones ne reçoivent que de quoi répondre. */
+const statement = (q) => Object.fromEntries(['text', 'focus', 'speed', 'repere', 'start', 'media'].filter((k) => q[k]).map((k) => [k, q[k]]));
+
 function questionView(q, { withOptions }) {
-  const v = { qid: q.qid, type: q.type, kind: q.kind, text: q.text, mult: q.mult };
+  const v = { qid: q.qid, type: q.type, kind: q.kind, mult: q.mult };
   if (q.options) v.options = withOptions ? q.options : null;
   if (q.unit) v.unit = q.unit;
   if (q.annee) v.annee = true;
   if (q.gold) v.gold = true;
-  if (q.focus) v.focus = q.focus;
-  if (q.speed) v.speed = q.speed;
-  for (const k of ['sled', 'repere', 'start']) if (q[k]) v[k] = q[k];
+  if (q.sled) v.sled = q.sled;
   return v;
 }
 
@@ -110,8 +111,7 @@ export function screenView(g) {
   if (IN_QUESTION.has(g.phase)) {
     const q = g.question;
     if (g.phase !== 'wager') {
-      v.question = questionView(q, { withOptions: g.phase !== 'ready' });
-      if (q.media) v.question.media = q.media;
+      v.question = { ...questionView(q, { withOptions: g.phase !== 'ready' }), ...statement(q) };
       if (q.acteur) v.actor = actorView(g);
       if (q.cups) v.question.cups = q.cups;
       if (q.tune) v.question.tune = q.tune;
@@ -146,6 +146,6 @@ export function adminView(g, extra) {
   v.teamBoard = g.teamBoard();
   v.buzz = buzzView(g);
   v.actor = q?.acteur ? actorView(g) : null;
-  if (q && g.phase !== 'podium') v.question = { ...questionView(q, { withOptions: true }), media: q.media, info: q.info, ...q.secret };
+  if (q && g.phase !== 'podium') v.question = { ...questionView(q, { withOptions: true }), ...statement(q), info: q.info, ...q.secret };
   return v;
 }

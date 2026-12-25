@@ -433,11 +433,11 @@ const VIEWS = {
     if (q.cups) { const box = cups(q, '', 0); placeCups(box, 1); return [heading(s), kin(q.text, 'ask small', 'h2'), box, answers(q), stakes(q)]; }
     if (q.type === 'paroles') return [heading(s), kin(q.text, 'ask small', 'h2'), lyrics(q), answers(q), stakes(q)];
     if (q.type === 'plusmoins') return [heading(s), h('section', { class: 'center' }, kin(q.text, 'ask small', 'h2'), h('p', { class: 'mark-nb', style: { '--len': q.repere.length + 2 } }, `${q.repere} ?`)), answers(q), stakes(q)];
-    if (q.type === 'expression') return [heading(s), h('section', { class: 'center' }, tiles(q.letters), h('p', { class: 'hint' })), stakes(q)];
+    if (q.type === 'expression') return [heading(s), h('section', { class: 'center' }, kin(q.text, 'ask small', 'h2'), tiles(q.letters), h('p', { class: 'hint' })), stakes(q)];
     if (q.kind === 'choice') return [heading(s), kin(q.text, 'ask top'), answers(q), stakes(q)];
-    if (q.kind === 'number') return [heading(s), h('section', { class: 'center' }, kin(q.text, 'ask'), h('p', { class: 'sub' }, `Réponds sur ton téléphone${['mètres', 'km'].includes(q.unit) ? `, en ${q.unit}` : ''}.`))];
+    if (q.kind === 'number') return [heading(s), h('section', { class: 'center' }, kin(q.text, 'ask'), h('p', { class: 'sub' }, `Écris ton estimation sur ton téléphone${q.annee ? ' : une année' : q.unit ? `, en ${q.unit}` : ''}.`))];
     const visual = { zoom: () => lens(q, true), blindtest: () => crystal() }[q.type]();
-    return [heading(s), h('section', { class: `center v-${q.type}` }, visual, q.type !== 'blindtest' && kin(q.text, 'ask small', 'h2'), q.speed && pace(q)), stakes(q)];
+    return [heading(s), h('section', { class: `center v-${q.type}` }, visual, kin(q.text, 'ask small', 'h2'), q.speed && pace(q)), stakes(q)];
   },
 
   reveal(s) {

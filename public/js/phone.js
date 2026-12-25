@@ -1,6 +1,5 @@
 // Télécommande du joueur.
 import { $, ESSAI, colorOf, connect, h, keepAwake, nb, points, rang, shape, timeLeft } from './common.js';
-import { penalty, worth } from './progression.js';
 import { play, setLevels, tapSound, unlock } from './sounds.js';
 
 // Vingt téléphones ensemble ne doivent pas couvrir le grand écran.
@@ -119,8 +118,6 @@ function snowball() {
 const bar = () => h('div', { class: 'bar' }, h('i'));
 /** Petit chrono avant le début. */
 const starts = (label) => h('p', { class: 'starts' }, label, h('b', {}));
-/** Le temps, et ce que rapporte encore une bonne réponse. */
-const stakes = (q) => [bar(), h('p', { class: 'worth' }, h('b', {}, nb(1000 * q.mult)), ' points', h('span', {}, `Erreur : ${points(-penalty(q.type) * q.mult)}`))];
 
 const VIEWS = {
   join(s) {
@@ -184,9 +181,9 @@ const VIEWS = {
       return h('section', { class: 'msg mine' }, h('div', { class: 'big', 'aria-hidden': 'true' }, '🤹'), h('h1', {}, s.word),
         h('p', {}, 'Ton mot secret : lève-toi et mime-le, sans parler !'), passButton());
     }
-    if (s.actor) return message(s.actor.avatar, `${s.actor.name} monte sur scène !`, s.round.consigne);
-    if (q.kind === 'buzzer') return h('section', { class: 'buzz' }, h('p', {}, s.round.consigne), h('button', { class: 'buzzer', disabled: true }, 'Buzz'));
-    return message(q.gold ? '⭐' : s.round.themeIcon, q.gold ? 'Question en or' : s.round.theme, s.round.consigne);
+    if (s.actor) return message(s.actor.avatar, `${s.actor.name} monte sur scène !`, 'Regarde le grand écran.');
+    if (q.kind === 'buzzer') return h('section', { class: 'buzz' }, h('p', {}, 'Prépare-toi à buzzer !'), h('button', { class: 'buzzer', disabled: true }, 'Buzz'), s.clock && starts('Départ dans'));
+    return h('section', { class: 'msg' }, h('div', { class: 'big', 'aria-hidden': 'true' }, '👀'), h('h1', {}, 'Regarde le grand écran'), s.clock && starts(q.kind === 'tap' ? 'Départ dans' : 'Tu réponds dans'));
   },
 
   question(s, before) {
@@ -198,7 +195,7 @@ const VIEWS = {
     if (s.answer) return message('⏳', 'Réponse envoyée', q.kind === 'number' ? `Ton estimation : ${q.annee ? s.answer.value : nb(s.answer.value)} ${q.unit ?? ''}` : 'Regarde le grand écran.');
     if (q.kind === 'number') return number(q);
     let sent = false;
-    return h('section', { class: 'choices' }, stakes(q), h('p', { class: 'ask' }, q.text, q.repere && ` Plus ou moins que ${q.repere} ?`, q.start && h('b', {}, ` ${q.start} …`)),
+    return h('section', { class: 'choices' }, bar(),
       h('div', { class: `grid n${q.options.length}` }, q.options.map((o, i) => {
         const c = colorOf(q.type, i);
         return h('button', {
@@ -254,7 +251,7 @@ function buzzer(s, before) {
   const press = (e) => { e.preventDefault(); if (e.currentTarget.disabled) return; e.currentTarget.classList.add('down'); buzz(40); send('buzz', { qid: s.question.qid }); };
   const btn = h('button', { class: `buzzer ${s.blocked ? 'blocked' : ''}`, disabled: off, onpointerdown: press, onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') press(e); } }, s.blocked ? 'Bloqué' : 'Buzz');
   if (before?.includes('q-') && !off) btn.classList.add('back');
-  return h('section', { class: 'buzz' }, stakes(s.question), h('p', { role: 'status' }, label), btn);
+  return h('section', { class: 'buzz' }, bar(), h('p', { role: 'status' }, label), btn);
 }
 
 /** Course : on compte ici, le serveur reçoit le total quelques fois par seconde. */
@@ -291,7 +288,7 @@ function number(q) {
       send('answer', { qid: q.qid, value });
       input.blur();
     },
-  }, bar(), h('label', { htmlFor: 'num' }, q.text), h('div', { class: 'field' }, input, q.unit && h('span', {}, q.unit)), error, h('button', { class: 'gold' }, 'Envoyer'));
+  }, bar(), h('label', { htmlFor: 'num' }, q.annee ? 'Quelle année ?' : 'Ton estimation'), h('div', { class: 'field' }, input, q.unit && h('span', {}, q.unit)), error, h('button', { class: 'gold' }, 'Envoyer'));
 }
 
 // Barre de temps
@@ -300,8 +297,6 @@ function number(q) {
   if (i && state?.clock) i.style.transform = `scaleX(${timeLeft(state.clock) / state.clock.total})`;
   const start = $('.starts b');
   if (start && state?.clock) start.textContent = Math.ceil(timeLeft(state.clock) / 1000);
-  const value = $('.worth b');
-  if (value && state?.clock && state.question) value.textContent = nb(worth(timeLeft(state.clock) / state.clock.total) * state.question.mult);
   requestAnimationFrame(tick);
 }());
 
