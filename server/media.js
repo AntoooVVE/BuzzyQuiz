@@ -6,14 +6,13 @@ import { ROOT } from './content.js';
 
 const UA = { 'user-agent': 'quiz-client/1.0 (node)' };
 const PHOTOS = path.join(ROOT, 'data', 'photos');
-const MAX_BYTES = 15 * 1024 * 1024;
 const token = () => randomBytes(12).toString('hex');
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function request(url, tries = 3) {
   for (let i = 1; ; i++) {
     try {
-      const res = await fetch(url, { headers: UA, signal: AbortSignal.timeout(12000) });
+      const res = await fetch(url, { headers: UA, signal: AbortSignal.timeout(25000) });
       if (res.ok) return res;
       if (i >= tries || (res.status < 500 && res.status !== 429 && res.status !== 403)) throw new Error(`HTTP ${res.status}`);
       await wait(Math.min(20, Number(res.headers.get('retry-after')) || i * 2) * 1000);
@@ -28,7 +27,7 @@ const json = async (url, tries) => (await request(url, tries)).json();
 async function download(url) {
   const res = await request(url);
   const data = Buffer.from(await res.arrayBuffer());
-  if (!data.length || data.length > MAX_BYTES) throw new Error('fichier vide ou trop lourd');
+  if (!data.length || data.length > 15 * 1024 * 1024) throw new Error('fichier vide ou trop lourd');
   return { data, mime: res.headers.get('content-type')?.split(';')[0] ?? '' };
 }
 
@@ -41,21 +40,32 @@ export class Media {
     this.results = new Map(); // résultats de recherche proposés à l'admin
     fs.mkdirSync(dir, { recursive: true });
     const item = (kind) => (q) => ({ ...q, kind, token: token(), status: 'pending', original: q });
-    this.items = [...content.musiques.map(item('audio')), ...content.celebrites.map(item('image'))];
+    this.items = [...content.musiques.map(item('audio')), ...[...content.celebrites, ...content.zooms].map(item('image'))];
   }
 
-  ready(kind) {
-    return this.items.filter((m) => m.kind === kind && m.status === 'ready');
+  ready(kind, theme = '') {
+    return this.items.filter((m) => m.kind === kind && m.status === 'ready' && m.id.startsWith(theme));
   }
 
   byToken(t) {
-    return this.items.find((m) => m.token === t && m.status === 'ready');
+    for (const m of this.items) {
+      if (m.token === t && m.status === 'ready') return m;
+      if (m.clip?.token === t) return m.clip;
+      if (m.cover?.token === t) return m.cover;
+    }
+    return undefined;
+  }
+
+  /** Clip et pochette à montrer avec la réponse, s'ils correspondent toujours au morceau. */
+  extras(m) {
+    if (m.replaced) return {};
+    return { ...(m.clip && { clip: m.clip.token }), ...(m.cover && { cover: m.cover.token }) };
   }
 
   list() {
     return this.items.map((m) => ({
       id: m.id, kind: m.kind, titre: m.titre, artiste: m.artiste, nom: m.nom, categorie: m.categorie, credit: m.credit,
-      status: m.status, error: m.error, token: m.status === 'ready' ? m.token : null, replaced: !!m.replaced, source: m.source,
+      theme: m.id.split('-')[0], clip: m.replaced ? undefined : m.clip?.token, status: m.status, error: m.error, token: m.status === 'ready' ? m.token : null, replaced: !!m.replaced, source: m.source,
     }));
   }
 
@@ -69,24 +79,60 @@ export class Media {
   async init() {
     this.loadOverrides();
     const todo = this.items.filter((m) => m.status !== 'ready');
-    const ids = todo.filter((m) => m.itunesId && !this.cached(m)).map((m) => m.itunesId);
+    const music = this.items.filter((m) => m.kind === 'audio');
     // Une seule requête pour tous les morceaux : le service limite leur nombre par minute.
     this.itunes = new Map();
-    if (ids.length) {
+    this.covers = new Map();
+    const lookup = async (ids, country) => {
+      if (!ids.length) return;
       try {
-        const r = await json(`https://itunes.apple.com/lookup?id=${ids.join(',')}&country=FR&entity=song`, 2);
-        for (const t of r.results) if (t.previewUrl) this.itunes.set(t.trackId, t.previewUrl);
+        const r = await json(`https://itunes.apple.com/lookup?id=${ids.join(',')}&country=${country}`, 2);
+        for (const t of r.results) {
+          if (t.previewUrl) this.itunes.set(t.trackId, t.previewUrl);
+          if (t.artworkUrl100) this.covers.set(t.trackId, t.artworkUrl100.replace('100x100', '600x600'));
+        }
       } catch (e) {
         console.warn(`Première source musicale indisponible (${e.message}), passage à la seconde.`);
       }
-    }
+    };
+    const clips = (country) => music.filter((m) => m.clipId && (m.clipPays ?? 'FR') === country).map((m) => m.clipId);
+    await lookup([...music.map((m) => m.itunesId).filter(Boolean), ...clips('FR')], 'FR');
+    await lookup(clips('US'), 'US');
     const queue = [...todo];
     await Promise.all(Array.from({ length: 5 }, async () => {
       while (queue.length) await this.load(queue.shift());
     }));
+    await this.loadExtras(music);
     const bad = this.items.filter((m) => m.status === 'error');
     console.log(`Médias prêts : ${this.items.length - bad.length}/${this.items.length}`);
     bad.forEach((m) => console.warn(`  indisponible : ${m.titre ?? m.nom} (${m.error})`));
+  }
+
+  /** Clips et pochettes : un bonus, dont l'absence n'empêche jamais de jouer.
+   *  Les clips restent sur leur serveur d'origine : ensemble, ils pèsent plus de 500 Mo. */
+  async loadExtras(music) {
+    for (const m of music) {
+      const url = this.itunes.get(m.clipId);
+      if (url) this.update(m, { clip: { url, token: token() } });
+    }
+    const jobs = [...music];
+    await Promise.all(Array.from({ length: 5 }, async () => {
+      while (jobs.length) {
+        const m = jobs.shift();
+        const file = path.join(this.dir, `pochette-${m.itunesId ?? m.clipId}`);
+        try {
+          if (!fs.existsSync(file)) {
+            const url = this.covers.get(m.itunesId) ?? this.covers.get(m.clipId);
+            if (!url) continue;
+            fs.writeFileSync(file, (await download(url)).data);
+          }
+          this.update(m, { cover: { file, mime: 'image/jpeg', token: token() } });
+        } catch (e) {
+          console.warn(`  pochette indisponible : ${m.titre} (${e.message})`);
+        }
+      }
+    }));
+    console.log(`Clips prêts : ${music.filter((m) => m.clip).length}/${music.length}`);
   }
 
   async load(m) {

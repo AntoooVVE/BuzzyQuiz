@@ -36,7 +36,11 @@ Ouvrir `http://localhost:3000/ecran`. Le QR code donne l'adresse du PC : les té
 3. Cliquer sur « Lancer la partie ». Ensuite, le gros bouton doré passe toujours à l'étape suivante.
 4. Aux manches à buzzer, écouter la réponse puis toucher « Valider » ou « Refuser ».
 
-Par défaut : 5 manches de 3 questions, soit 15 questions. Quatre thèmes sont tirés au hasard, suivis de la finale.
+Par défaut : 5 manches de 15 questions où tous les thèmes se mélangent (blindtest, célébrité floue, zoom, emojis, QCM, vrai ou faux, estimation). Le tirage change à chaque partie et aucune question ne revient dans une même partie. Chaque manche cache une question en or, aux points doublés, et la dernière se termine par trois questions de finale avec mise. Le classement s'affiche toutes les 5 questions.
+
+Pour une soirée plus courte, réduire le nombre de manches ou de questions dans `/admin`. Les thèmes se décochent au même endroit.
+
+Entre les questions, les joueurs peuvent lancer des boules de neige sur le grand écran depuis leur téléphone.
 
 ## Points
 
@@ -45,8 +49,10 @@ Par défaut : 5 manches de 3 questions, soit 15 questions. Quatre thèmes sont t
 | QCM, vrai ou faux | Juste : 1000 à 500 selon la rapidité. Faux : −400 à −100, plus sévère si la réponse est précipitée. |
 | Finale | Barème QCM doublé, plus ou moins la mise. Sans réponse, la mise est perdue. |
 | Blindtest, emojis | 800 pour la bonne réponse. |
-| Célébrité floue | 1000 à 300 selon la rapidité. |
+| Célébrité floue, zoom mystère | 1000 à 300 selon la rapidité. |
 | Le plus proche | 1000, 800, 650, 500, 400… et au moins 100 pour toute réponse. |
+
+Les points d'une question en or sont doublés.
 
 Un score ne descend jamais sous zéro. En équipes, le score est la moyenne des membres ; un retardataire arrive à la moyenne de son équipe.
 
@@ -58,7 +64,7 @@ Tout est dans `data/questions.json`. Après une modification :
 npm run verifier
 ```
 
-Une musique peut n'avoir que `titre` et `artiste` : l'extrait est alors cherché automatiquement. Une célébrité peut n'avoir que `nom` : la photo est cherchée sur Wikipédia. Les remplacements faits dans l'admin durent jusqu'au redémarrage du serveur sur Render.
+Une musique peut n'avoir que `titre` et `artiste` : l'extrait est alors cherché automatiquement. `clipId` est le numéro du clip sur iTunes : il s'ouvre à la révélation, lu en direct par le grand écran, qui a donc besoin d'Internet. Sans clip, la pochette s'anime à sa place. Une célébrité ou une image à zoomer peut n'avoir que `nom` : la photo est cherchée sur Wikipédia. Pour un zoom, `centre` indique le point de départ. Les remplacements faits dans l'admin durent jusqu'au redémarrage du serveur sur Render.
 
 ## Organisation
 

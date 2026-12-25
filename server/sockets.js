@@ -2,6 +2,8 @@
 import { randomUUID } from 'node:crypto';
 import { adminView, playerView, screenView } from './views.js';
 
+const SNOW_PHASES = new Set(['lobby', 'intro', 'reveal', 'board', 'roundwin', 'podium']);
+
 export function attachSockets(io, { game, media, auth }) {
   const bootId = randomUUID();
   let queued = false;
@@ -70,6 +72,14 @@ export function attachSockets(io, { game, media, auth }) {
     on('wager', ({ qid, percent }) => game.wager(me(), qid, percent));
     on('answer', ({ qid, value }) => game.answer(me(), qid, value));
     on('buzz', ({ qid }) => game.press(me(), qid));
+    // Boules de neige lancées sur le grand écran, hors des questions.
+    on('snowball', () => {
+      const p = game.players.get(me());
+      const now = Date.now();
+      if (!p || !SNOW_PHASES.has(game.phase) || game.paused || now - (socket.data.threw ?? 0) < 350) return;
+      socket.data.threw = now;
+      for (const s of io.sockets.sockets.values()) if (s.data.role === 'screen') s.volatile.emit('snowball', { avatar: p.avatar, color: p.team });
+    });
     socket.on('disconnect', () => {
       if (me()) game.disconnect(me(), socket.id);
       if (socket.data.role === 'screen') broadcast();

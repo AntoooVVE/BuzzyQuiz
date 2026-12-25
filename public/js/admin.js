@@ -83,7 +83,7 @@ function controls(s) {
   const last = s.round.index === s.round.all;
   const LABEL = {
     intro: 'Commencer la manche', wager: 'Fermer les mises', ready: 'Afficher la question maintenant', question: 'Révéler la réponse',
-    reveal: last ? 'Voir le podium' : 'Voir le classement', board: s.round.q === s.round.count ? 'Terminer la manche' : 'Question suivante', roundwin: 'Manche suivante',
+    reveal: last ? 'Voir le podium' : s.round.boardNext ? 'Voir le classement' : 'Question suivante', board: s.round.q === s.round.count ? 'Terminer la manche' : 'Question suivante', roundwin: 'Manche suivante',
   };
   const { buzz } = s;
   return [
@@ -105,7 +105,7 @@ function live(s) {
   if (!q) return h('p', {}, 'La partie est terminée. Le podium est affiché sur le grand écran.');
   return [
     noScreen(s),
-    h('p', { class: 'where' }, `${s.round.icone} ${s.round.nom}, manche ${s.round.n} sur ${s.round.total}, question ${s.round.q} sur ${s.round.count}`),
+    h('p', { class: 'where' }, `${s.round.themeIcon} ${s.round.theme}, manche ${s.round.n} sur ${s.round.total}, question ${s.round.q} sur ${s.round.count}`, q.gold && h('b', {}, ' Question en or, points doublés')),
     h('h2', {}, q.text, q.emojis && ` ${q.emojis}`),
     h('p', { class: 'answer' }, h('small', {}, 'Bonne réponse'), q.answer, q.detail && `, ${q.detail}`),
     q.info && h('p', { class: 'info' }, q.info),
@@ -142,12 +142,14 @@ function lobby(s) {
       h('ol', { class: 'rounds' }, rounds.map((r, i) => h('li', {},
         h('span', { class: 'n' }, i + 1),
         h('select', { 'aria-label': `Thème de la manche ${i + 1}`, onchange: (e) => set(rounds.map((x, j) => (j === i ? { ...x, type: e.target.value } : x))) }, Object.entries(s.roundTypes).map(([k, t]) => h('option', { value: k, selected: k === r.type }, `${t.icone} ${t.nom}`))),
-        h('select', { 'aria-label': `Nombre de questions de la manche ${i + 1}`, onchange: (e) => set(rounds.map((x, j) => (j === i ? { ...x, count: +e.target.value } : x))) }, Array.from({ length: 10 }, (_, n) => h('option', { value: n + 1, selected: n + 1 === r.count }, `${n + 1} q.`))),
+        h('select', { 'aria-label': `Nombre de questions de la manche ${i + 1}`, onchange: (e) => set(rounds.map((x, j) => (j === i ? { ...x, count: +e.target.value } : x))) }, Array.from({ length: 20 }, (_, n) => h('option', { value: n + 1, selected: n + 1 === r.count }, `${n + 1} q.`))),
         h('button', { type: 'button', 'aria-label': 'Monter', disabled: i === 0, onclick: () => move(i, -1) }, '↑'),
         h('button', { type: 'button', 'aria-label': 'Descendre', disabled: i === rounds.length - 1, onclick: () => move(i, 1) }, '↓'),
         h('button', { type: 'button', 'aria-label': 'Supprimer la manche', disabled: rounds.length < 2, onclick: () => set(rounds.filter((_, j) => j !== i)) }, '✕')))),
-      h('div', { class: 'row' }, h('button', { type: 'button', onclick: () => configure({ rounds: 'random' }) }, 'Tirer 5 manches au hasard'),
-        h('button', { type: 'button', onclick: () => set([...rounds, { type: Object.keys(s.roundTypes).find((t) => !rounds.some((r) => r.type === t)) ?? 'qcm', count: 3 }]) }, 'Ajouter une manche'))),
+      h('div', { class: 'row' }, h('button', { type: 'button', onclick: () => configure({ rounds: 'default' }) }, 'Revenir à 5 manches de 15'),
+        h('button', { type: 'button', onclick: () => set([...rounds, { type: 'mix', count: 15 }]) }, 'Ajouter une manche'))),
+    rounds.some((r) => r.type === 'mix') && h('fieldset', {}, h('legend', {}, 'Thèmes du grand mélange'), h('div', { class: 'row' }, s.mixThemes.map((t) => h('label', { class: 'radio' }, h('input', { type: 'checkbox', checked: c.themes.includes(t), onchange: (e) => configure({ themes: e.target.checked ? [...c.themes, t] : c.themes.filter((x) => x !== t) }) }), h('span', {}, `${s.roundTypes[t].icone} ${s.roundTypes[t].nom}`)))),
+      h('p', { class: 'info' }, 'Les questions sont tirées au sort à chaque partie. La dernière manche se termine par 3 questions de finale avec mise.')),
     h('fieldset', {}, h('legend', {}, 'Rythme'), h('div', { class: 'row' }, h('span', {}, 'Temps pour un QCM'), [10, 15, 20, 30].map((n) => radio('dur', n, c.dureeQcm, `${n} s`, 'dureeQcm'))), autoBox(s)),
   ];
 }

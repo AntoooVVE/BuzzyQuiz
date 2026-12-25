@@ -1,43 +1,50 @@
-@font-face { font-family: 'Lilita One'; src: url('/fonts/lilita-one-latin-ext-400-normal.woff2') format('woff2'); font-display: swap; unicode-range: U+0100-02BA, U+1E00-1E9F, U+20A0-20AB; }
-@font-face { font-family: 'Lilita One'; src: url('/fonts/lilita-one-latin-400-normal.woff2') format('woff2'); font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F, U+20AC, U+2122; }
+@font-face { font-family: 'Anybody'; src: url('/fonts/anybody-latin-ext-standard-normal.woff2') format('woff2'); font-weight: 100 900; font-stretch: 50% 150%; font-display: swap; unicode-range: U+0100-02BA, U+1E00-1E9F; }
+@font-face { font-family: 'Anybody'; src: url('/fonts/anybody-latin-standard-normal.woff2') format('woff2'); font-weight: 100 900; font-stretch: 50% 150%; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F, U+20AC, U+2122; }
 @font-face { font-family: 'Figtree'; src: url('/fonts/figtree-latin-ext-wght-normal.woff2') format('woff2'); font-weight: 300 900; font-display: swap; unicode-range: U+0100-02BA, U+1E00-1E9F; }
 @font-face { font-family: 'Figtree'; src: url('/fonts/figtree-latin-wght-normal.woff2') format('woff2'); font-weight: 300 900; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F, U+20AC, U+2122; }
 
+@property --a { syntax: '<color>'; inherits: true; initial-value: #1fd79a; }
+@property --b { syntax: '<color>'; inherits: true; initial-value: #e8324a; }
+
 :root {
-  --nuit: #06281f;
-  --sapin: #0d4335;
-  --aiguille: #17614c;
-  --velours: #b41f30;
-  --or: #f0bd4a;
-  --neige: #f7f5ea;
-  --encre: #0a231c;
+  --nuit: #050b18;
+  --bleu: #101c36;
+  --neige: #f5f8ff;
+  --or: #ffcb47;
+  --rouge: #ef2b45;
 
-  --rep-0: #d6303f;
-  --rep-1: #1b8a4b;
-  --rep-2: #edae22;
-  --rep-3: #2a72d8;
+  --rep-0: #ef2b45;
+  --rep-1: #0fa968;
+  --rep-2: #ffc02e;
+  --rep-3: #2f6bff;
 
-  --titre: 'Lilita One', 'Arial Rounded MT Bold', sans-serif;
+  --titre: 'Anybody', 'Arial Black', sans-serif;
   --texte: 'Figtree', system-ui, sans-serif;
+  --ressort: linear(0, .009, .035 2.1%, .141, .281 6.7%, .723 12.9%, .938 16.7%, 1.017, 1.077, 1.121, 1.149 24.3%, 1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%, 1.051 39.6%, 1.017 43.1%, .991, .977 51%, .974 53.8%, .975 57.1%, .997 69.8%, 1.003 76.9%, 1.004 83.8%, 1);
 }
+/* Deux couleurs par thème : tout l'écran, les téléphones et le ciel les suivent. */
+[data-theme=qcm] { --a: #7c5cff; --b: #22d3ee; }
+[data-theme=blindtest] { --a: #ff2e88; --b: #7a3cff; }
+[data-theme=celebrite] { --a: #ffab1f; --b: #ff4d6a; }
+[data-theme=zoom] { --a: #14d99b; --b: #1f8bff; }
+[data-theme=vraifaux] { --a: #17c26b; --b: #ff3b4e; }
+[data-theme=emojis] { --a: #ff7a1a; --b: #ff3d9a; }
+[data-theme=proche] { --a: #2ea8ff; --b: #58e6c2; }
+[data-theme=finale], [data-theme=gold] { --a: #ffc93c; --b: #e5173f; }
 
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html { -webkit-text-size-adjust: 100%; }
-body {
-  margin: 0; min-height: 100dvh; font-family: var(--texte); color: var(--neige);
-  background: radial-gradient(120% 90% at 50% 0%, var(--sapin), var(--nuit)) fixed var(--nuit);
-}
+body { margin: 0; min-height: 100dvh; font-family: var(--texte); color: var(--neige); background: var(--nuit); transition: --a .9s, --b .9s; }
 h1, h2, h3, p, ul, ol { margin: 0; padding: 0; }
 ul, ol { list-style: none; }
-h1, h2, h3 { font-family: var(--titre); font-weight: 400; line-height: 1.05; text-wrap: balance; }
+h1, h2, h3 { font-family: var(--titre); font-weight: 850; font-stretch: 105%; line-height: 1; letter-spacing: -.02em; text-wrap: balance; }
 button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; border: 0; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 button:disabled { cursor: default; }
 :focus-visible { outline: 3px solid var(--or); outline-offset: 3px; }
 .shape { display: block; fill: currentColor; }
-.flakes { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }

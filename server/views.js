@@ -1,6 +1,6 @@
 // Ce que chaque page a le droit de voir. La réponse (question.secret) ne sort d'ici
 // que pour l'admin, ou pour tous une fois la question révélée.
-import { ROUNDS, TEAMS, WAGERS } from './rounds.js';
+import { MIX, MIX_ROUND, ROUNDS, TEAMS, WAGERS } from './rounds.js';
 
 const REVEALED = new Set(['reveal']);
 const IN_QUESTION = new Set(['wager', 'ready', 'question', 'reveal']);
@@ -16,8 +16,12 @@ function base(g) {
 }
 
 function roundView(q, g) {
-  const { nom, icone, regle, kind } = ROUNDS[q.type];
-  return { type: q.type, kind, nom, icone, regle, n: q.round + 1, total: q.rounds, q: q.n, count: q.count, index: g.index + 1, all: g.plan.length };
+  const { nom, icone, kind } = ROUNDS[q.type];
+  return {
+    type: q.type, kind, theme: nom, themeIcon: icone, nom: q.roundName, icone: q.roundIcon, regle: q.roundRule, mixed: q.mixed,
+    themes: [...new Set(g.plan.filter((x) => x.round === q.round).map((x) => x.type))].map((t) => ({ type: t, nom: ROUNDS[t].nom, icone: ROUNDS[t].icone })),
+    boardNext: g.showsBoard(), n: q.round + 1, total: q.rounds, q: q.n, count: q.count, index: g.index + 1, all: g.plan.length,
+  };
 }
 
 function questionView(q, { withOptions }) {
@@ -25,6 +29,8 @@ function questionView(q, { withOptions }) {
   if (q.options) v.options = withOptions ? q.options : null;
   if (q.unit) v.unit = q.unit;
   if (q.annee) v.annee = true;
+  if (q.gold) v.gold = true;
+  if (q.focus) v.focus = q.focus;
   if (q.speed) v.speed = q.speed;
   return v;
 }
@@ -76,7 +82,9 @@ export function screenView(g) {
     pid: p.pid, name: p.name, avatar: p.avatar, team: p.team, on: p.sockets.size > 0,
     done: g.phase === 'wager' ? g.wagers.has(p.id) : g.answers.has(p.id), blocked: g.isBlocked(p),
   }));
-  v.preload = g.plan.filter((q) => q.media && q.round >= (g.question?.round ?? 0)).map((q) => q.media);
+  v.preload = g.plan.slice(Math.max(0, g.index), g.index + 6).filter((q) => q.media).map((q) => q.media);
+  // Le clip et la pochette se chargent pendant la question, sous un nom opaque ; ils ne sont montrés qu'à la révélation.
+  if (g.question?.type === 'blindtest' && IN_QUESTION.has(g.phase)) v.soon = g.media.extras(g.question.src);
   if (IN_QUESTION.has(g.phase)) {
     const q = g.question;
     if (g.phase !== 'wager') {
@@ -100,7 +108,7 @@ export function screenView(g) {
 
 export function adminView(g, extra) {
   const q = g.question;
-  const v = { ...base(g), ...extra, settings: g.settings, roundTypes: Object.fromEntries(Object.entries(ROUNDS).map(([k, r]) => [k, { nom: r.nom, icone: r.icone }])) };
+  const v = { ...base(g), ...extra, settings: g.settings, mixThemes: Object.keys(MIX), roundTypes: Object.fromEntries([['mix', { nom: MIX_ROUND.nom, icone: MIX_ROUND.icone }], ...(Object.entries(ROUNDS).map(([k, r]) => [k, { nom: r.nom, icone: r.icone }]))]) };
   v.players = boardRows(g).map((r) => {
     const p = g.byPid(r.pid);
     const a = g.answers.get(p.id);

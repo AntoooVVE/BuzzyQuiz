@@ -2,11 +2,12 @@
 // Il ne connaît ni le réseau ni les pages ; il prévient via onChange().
 import { randomBytes } from 'node:crypto';
 import { draw, shuffle } from './content.js';
-import { ROUNDS, SPEEDS, TEAMS, WAGERS, buzzerPoints, choicePoints, rankPoints } from './rounds.js';
+import { BOARD_EVERY, MIX, MIX_NAMES, MIX_ROUND, ROUNDS, SPEEDS, TEAMS, WAGERS, buzzerPoints, choicePoints, rankPoints } from './rounds.js';
 
 const uid = () => randomBytes(6).toString('hex');
 const GRACE_MS = 5000; // un téléphone coupé depuis moins de 5 s est encore attendu
-const QUESTIONS_PER_ROUND = 3;
+const QUESTIONS_PER_ROUND = 15;
+const ROUND_COUNT = 5;
 
 export class Game {
   constructor({ content, media, onChange = () => {}, timeScale = 1 }) {
@@ -18,7 +19,7 @@ export class Game {
     this.used = new Set();
     this.banned = new Set();
     this.settings = {
-      mode: 'solo', teamCount: 3, teamAssign: 'choice', auto: false, dureeQcm: 20, rounds: this.randomRounds(),
+      mode: 'solo', teamCount: 3, teamAssign: 'choice', auto: false, dureeQcm: 20, rounds: this.mixedRounds(), themes: Object.keys(MIX),
     };
     this.fx = { n: 0, type: '' };
     this.step = 0;
@@ -160,9 +161,8 @@ export class Game {
 
   // ---------- Réglages ----------
 
-  randomRounds() {
-    const types = shuffle(Object.keys(ROUNDS).filter((t) => t !== 'finale')).slice(0, 4);
-    return [...types, 'finale'].map((type) => ({ type, count: QUESTIONS_PER_ROUND }));
+  mixedRounds() {
+    return Array.from({ length: ROUND_COUNT }, () => ({ type: 'mix', count: QUESTIONS_PER_ROUND }));
   }
 
   configure(s = {}) {
@@ -173,10 +173,14 @@ export class Game {
     if (s.teamCount >= 2 && s.teamCount <= 5) cur.teamCount = Math.floor(s.teamCount);
     if (s.teamAssign === 'choice' || s.teamAssign === 'random') cur.teamAssign = s.teamAssign;
     if (s.dureeQcm >= 5 && s.dureeQcm <= 90) cur.dureeQcm = Math.floor(s.dureeQcm);
-    if (s.rounds === 'random') cur.rounds = this.randomRounds();
+    if (Array.isArray(s.themes)) {
+      const themes = Object.keys(MIX).filter((t) => s.themes.includes(t));
+      if (themes.length) cur.themes = themes;
+    }
+    if (s.rounds === 'default') cur.rounds = this.mixedRounds();
     else if (Array.isArray(s.rounds)) {
-      cur.rounds = s.rounds.filter((r) => r && Object.hasOwn(ROUNDS, r.type)).slice(0, 12)
-        .map((r) => ({ type: r.type, count: Math.min(15, Math.max(1, Math.floor(r.count) || QUESTIONS_PER_ROUND)) }));
+      cur.rounds = s.rounds.filter((r) => r && (r.type === 'mix' || Object.hasOwn(ROUNDS, r.type))).slice(0, 12)
+        .map((r) => ({ type: r.type, count: Math.min(20, Math.max(1, Math.floor(r.count) || QUESTIONS_PER_ROUND)) }));
     }
     if (before !== `${cur.mode}${cur.teamCount}${cur.teamAssign}`) {
       for (const p of this.players.values()) {
@@ -191,7 +195,7 @@ export class Game {
   setAuto(on) {
     this.settings.auto = !!on;
     const auto = AUTO[this.phase];
-    if (auto && on && !this.clock) this.startClock(auto, () => this.next(), true);
+    if (auto && on && !this.clock) this.startClock(this.autoDelay(), () => this.next(), true);
     if (auto && !on && this.clock?.auto) this.stopClock();
     this.changed();
   }
@@ -221,6 +225,11 @@ export class Game {
     clearTimeout(c.handle);
     c.handle = null;
     c.left = Math.max(0, c.endsAt - Date.now());
+  }
+
+  /** Le clip mérite plus de temps que les autres réponses. */
+  autoDelay() {
+    return this.phase === 'reveal' && this.question.type === 'blindtest' ? 15 : AUTO[this.phase];
   }
 
   stopClock() {
@@ -255,7 +264,7 @@ export class Game {
     this.paused = false;
     this.step++;
     const auto = AUTO[phase];
-    if (auto && this.settings.auto) this.startClock(auto, () => this.next(), true);
+    if (auto && this.settings.auto) this.startClock(this.autoDelay(), () => this.next(), true);
     this.changed();
   }
 
@@ -309,24 +318,59 @@ export class Game {
 
   buildPlan() {
     const plan = [];
+    const current = new Set(); // questions déjà placées dans cette partie
+    const rounds = this.settings.rounds;
     let round = 0;
-    for (const { type, count } of this.settings.rounds) {
-      const def = ROUNDS[type];
-      let pool = this.content[def.source];
-      if (type === 'blindtest') pool = this.media.ready('audio');
-      if (type === 'celebrite') pool = this.media.ready('image');
-      const items = draw(pool, count, this.used);
-      if (!items.length) continue;
-      items.forEach((src, i) => plan.push(this.makeQuestion(type, def, src, i, items.length, round)));
+    rounds.forEach(({ type, count }, r) => {
+      const mixed = type === 'mix';
+      const list = mixed ? this.mixRound(count, r === rounds.length - 1, current) : this.pick(type, count, current);
+      if (!list.length) return;
+      const def = mixed ? { ...MIX_ROUND, nom: r === rounds.length - 1 && r > 0 ? 'La grande finale' : MIX_NAMES[r % MIX_NAMES.length] } : ROUNDS[type];
+      const music = list.filter((x) => x.type === 'blindtest');
+      const gold = mixed ? shuffle(list.filter((x) => x.type !== 'finale').slice(2))[0] : null;
+      list.forEach((x, i) => {
+        const speed = SPEEDS[Math.min(2, Math.floor((music.indexOf(x) * 3) / Math.max(3, music.length)))];
+        const q = this.makeQuestion(x.type, ROUNDS[x.type], x.src, i, list.length, round, speed);
+        if (x === gold) Object.assign(q, { gold: true, mult: 2 });
+        Object.assign(q, { roundName: def.nom, roundIcon: def.icone, roundRule: def.regle, mixed });
+        plan.push(q);
+      });
       round++;
-    }
+    });
     return plan.map((q) => ({ ...q, rounds: round }));
   }
 
-  makeQuestion(type, def, src, i, count, round) {
+  pool(type) {
+    if (type === 'blindtest') return this.media.ready('audio');
+    if (type === 'celebrite') return this.media.ready('image', 'celebrites');
+    if (type === 'zoom') return this.media.ready('image', 'zooms');
+    return this.content[ROUNDS[type].source];
+  }
+
+  pick(type, n, current) {
+    return n > 0 ? draw(this.pool(type), n, this.used, current).map((src) => ({ type, src })) : [];
+  }
+
+  /** Compose une manche variée ; la dernière se termine par des questions de finale. */
+  mixRound(count, last, current) {
+    const end = last && count >= 6 ? this.pick('finale', 3, current) : [];
+    const n = count - end.length;
+    const themes = this.settings.themes;
+    const sum = themes.reduce((t, k) => t + MIX[k], 0);
+    const list = [];
+    for (const t of shuffle(themes)) list.push(...this.pick(t, Math.min(n - list.length, Math.floor((MIX[t] * n) / sum)), current));
+    // Complète les arrondis, et remplace un thème à court de questions.
+    for (let misses = 0; list.length < n && misses < 20;) {
+      const extra = this.pick(shuffle(themes)[0], 1, current);
+      if (extra.length) list.push(...extra); else misses++;
+    }
+    return [...spread(list), ...end];
+  }
+
+  makeQuestion(type, def, src, i, count, round, speed) {
     const q = {
       qid: uid(), type, kind: def.kind, round, n: i + 1, count, mult: def.mult ?? 1, info: src.info ?? '',
-      duration: def.duree, text: src.question ?? '', secret: {},
+      duration: def.duree, text: src.question ?? '', secret: {}, src,
     };
     if (type === 'qcm' || type === 'finale') {
       q.duration = this.settings.dureeQcm;
@@ -344,12 +388,17 @@ export class Game {
       q.unit = src.unite ?? '';
       q.secret = { value: src.reponse, answer: `${q.annee ? src.reponse : src.reponse.toLocaleString('fr-FR')} ${q.unit}`.trim() };
     } else if (type === 'blindtest') {
-      q.speed = SPEEDS[Math.min(2, Math.floor((i * 3) / Math.max(3, count)))];
+      q.speed = speed;
       q.text = 'Quel est ce morceau ?';
       q.media = src.token;
       q.secret = { answer: src.titre, detail: src.artiste };
     } else if (type === 'celebrite') {
       q.text = 'Qui est-ce ?';
+      q.media = src.token;
+      q.secret = { answer: src.nom, credit: src.credit };
+    } else if (type === 'zoom') {
+      q.text = 'Qu\'est-ce que c\'est ?';
+      q.focus = src.centre;
       q.media = src.token;
       q.secret = { answer: src.nom, credit: src.credit };
     }
@@ -397,6 +446,7 @@ export class Game {
       case 'question': return this.buzz ? undefined : this.doReveal();
       case 'reveal':
         if (this.index === this.plan.length - 1) return this.toPodium();
+        if (!this.showsBoard()) return this.advance();
         this.effect('board');
         return this.setPhase('board');
       case 'board': return this.endsRound() ? this.finishRound() : this.advance();
@@ -414,6 +464,10 @@ export class Game {
     }
     if (['reveal', 'board'].includes(this.phase)) { this.next(); return; }
     this.advance();
+  }
+
+  showsBoard() {
+    return this.endsRound() || this.question.n % BOARD_EVERY === 0;
   }
 
   endsRound() {
@@ -551,7 +605,7 @@ export class Game {
   scoreOthers(q) {
     const out = new Map();
     for (const [id, a] of this.answers) {
-      if (q.kind === 'buzzer') { out.set(id, { ok: true, delta: buzzerPoints(q.type, a.part), part: a.part }); continue; }
+      if (q.kind === 'buzzer') { out.set(id, { ok: true, delta: q.mult * buzzerPoints(q.type, a.part), part: a.part }); continue; }
       const ok = a.value === q.secret.correct;
       const stake = this.wagers.get(id)?.amount ?? 0;
       out.set(id, { ok, delta: choicePoints(ok, a.part, q.mult) + (ok ? stake : -stake), part: a.part });
@@ -568,7 +622,7 @@ export class Game {
     let rank = 0;
     list.forEach((e, i) => {
       if (i === 0 || e.gap !== list[i - 1].gap) rank = i + 1;
-      out.set(e.id, { ok: rank === 1, delta: rankPoints(rank), rank });
+      out.set(e.id, { ok: rank === 1, delta: q.mult * rankPoints(rank), rank });
     });
     return out;
   }
@@ -577,6 +631,7 @@ export class Game {
     const who = (id) => { const p = this.players.get(id); return { pid: p.pid, name: p.name, avatar: p.avatar, team: p.team, delta: p.result.delta }; };
     const good = [...results].filter(([, r]) => r.ok).sort((a, b) => (a[1].part ?? 0) - (b[1].part ?? 0));
     const r = { ...q.secret, info: q.info, timeout, good: good.length, answered: this.answers.size, winner: good[0] ? who(good[0][0]) : null };
+    if (q.type === 'blindtest') Object.assign(r, this.media.extras(q.src));
     if (q.kind === 'choice') r.counts = q.options.map((_, i) => [...this.answers.values()].filter((a) => a.value === i).length);
     if (q.kind === 'number') {
       r.closest = [...results].sort((a, b) => a[1].rank - b[1].rank).slice(0, 5)
@@ -608,6 +663,26 @@ export class Game {
 }
 
 /** Durée d'affichage quand l'enchaînement automatique est actif. */
-const AUTO = { intro: 9, reveal: 8, board: 7, roundwin: 7 };
+const AUTO = { intro: 9, reveal: 9, board: 7, roundwin: 7 };
+
+/** Mélange en évitant deux thèmes identiques à la suite. */
+function spread(list) {
+  const groups = new Map();
+  for (const x of shuffle(list)) groups.set(x.type, [...(groups.get(x.type) ?? []), x]);
+  const out = [];
+  while (out.length < list.length) {
+    const prev = out.at(-1)?.type;
+    const open = [...groups.values()].filter((g) => g.length);
+    const other = open.filter((g) => g[0].type !== prev);
+    const from = other.length ? other : open;
+    // Le thème le plus fourni passe en priorité dès qu'il risque de se retrouver seul.
+    const left = list.length - out.length;
+    const urgent = from.find((g) => g.length * 2 > left);
+    // Sinon, tirage proportionnel à ce qu'il reste.
+    const bag = shuffle(from.flatMap((g) => g.map(() => g)));
+    out.push((urgent ?? bag[0]).pop());
+  }
+  return out;
+}
 
 const avg = (list) => (list.length ? list.reduce((a, b) => a + b, 0) / list.length : 0);

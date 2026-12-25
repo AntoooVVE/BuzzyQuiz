@@ -41,7 +41,7 @@ function draw() {
   const list = (kind) => items.filter((m) => m.kind === kind);
   $('#media').replaceChildren(
     h('p', { class: 'info' }, 'Les noms sont visibles ici : gardez cette page loin des joueurs. Un remplacement dure jusqu\'au redémarrage du serveur.'),
-    h('h2', {}, `Photos (${list('image').length})`), h('ul', { class: 'photos' }, list('image').map(card)),
+    ...[['celebrites', 'Célébrités'], ['zooms', 'Images à zoomer']].flatMap(([k, t]) => { const l = items.filter((m) => m.theme === k); return [h('h2', {}, `${t} (${l.length})`), h('ul', { class: 'photos' }, l.map(card))]; }),
     h('h2', {}, `Musiques (${list('audio').length})`), h('ul', { class: 'songs' }, list('audio').map(card)),
   );
 }
@@ -53,9 +53,16 @@ function card(m) {
     !audio && (m.token ? h('img', { src: `/media/${m.token}`, alt: m.nom, loading: 'lazy' }) : h('div', { class: 'noimg' })),
     h('div', {}, h('b', {}, audio ? m.titre : m.nom), h('small', {}, audio ? `${m.artiste} (${m.categorie})` : m.credit ?? ''), state && h('small', { class: 'error' }, state), m.replaced && h('small', { class: 'new' }, 'Remplacé')),
     h('div', { class: 'row' },
+      m.clip && h('button', { type: 'button', onclick: () => watch(m) }, 'Clip'),
       audio && m.token && h('button', { type: 'button', onclick: (e) => listen(`/media/${m.token}`, e.currentTarget) }, 'Écouter'),
       h('button', { type: 'button', onclick: () => replace(m) }, 'Remplacer'),
       m.replaced && h('button', { type: 'button', onclick: () => save(() => call(`/${m.id}/retablir`, { method: 'POST' }), 'Élément d\'origine rétabli') }, 'Rétablir')));
+}
+
+function watch(m) {
+  const dialog = $('#dialog');
+  dialog.replaceChildren(h('h2', {}, m.titre), h('video', { src: `/media/${m.clip}`, controls: true, autoplay: true, playsInline: true }), h('button', { type: 'button', onclick: () => { dialog.replaceChildren(); dialog.close(); } }, 'Fermer'));
+  dialog.showModal();
 }
 
 async function save(fn, done) {
@@ -65,7 +72,7 @@ async function save(fn, done) {
 function replace(m) {
   const audio = m.kind === 'audio';
   const dialog = $('#dialog');
-  const q = h('input', { type: 'search', id: 'q', placeholder: audio ? 'Titre et artiste' : 'Nom de la personne' });
+  const q = h('input', { type: 'search', id: 'q', placeholder: audio ? 'Titre et artiste' : 'Nom à chercher' });
   const results = h('ul', { class: 'results' });
   const search = async (e) => {
     e.preventDefault();
@@ -93,12 +100,12 @@ function replace(m) {
     }, 'Élément remplacé');
   };
   dialog.replaceChildren(h('h2', {}, `Remplacer ${audio ? m.titre : m.nom}`),
-    h('form', { onsubmit: search }, h('label', { htmlFor: 'q' }, audio ? 'Chercher un morceau' : 'Chercher une personne sur Wikipédia'), h('div', { class: 'row' }, q, h('button', {}, 'Chercher'))), results,
+    h('form', { onsubmit: search }, h('label', { htmlFor: 'q' }, audio ? 'Chercher un morceau' : 'Chercher sur Wikipédia'), h('div', { class: 'row' }, q, h('button', {}, 'Chercher'))), results,
     h('form', { onsubmit: upload }, h('p', {}, h('b', {}, 'Ou charger un fichier de cet appareil')), file, a, b || '', h('button', {}, 'Charger ce fichier')),
     h('button', { type: 'button', onclick: () => dialog.close() }, 'Annuler'));
   dialog.showModal();
 }
-$('#dialog').addEventListener('close', () => { player.pause(); reset(); });
+$('#dialog').addEventListener('close', () => { player.pause(); reset(); $('#dialog video')?.pause(); });
 
 /** Réduit la photo et la convertit dans un format lisible partout. */
 async function toJpeg(file) {

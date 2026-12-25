@@ -37,7 +37,7 @@ app.get('/', page('index.html'));
 app.get('/ecran', page('ecran.html'));
 app.get('/admin', page('admin.html'));
 const fonts = { immutable: true, maxAge: '30d' };
-app.use('/fonts', express.static(path.join(ROOT, 'node_modules/@fontsource/lilita-one/files'), fonts));
+app.use('/fonts', express.static(path.join(ROOT, 'node_modules/@fontsource-variable/anybody/files'), fonts));
 app.use('/fonts', express.static(path.join(ROOT, 'node_modules/@fontsource-variable/figtree/files'), fonts));
 app.use(express.static(pub, { index: false, setHeaders: (res) => res.setHeader('Cache-Control', 'no-cache') }));
 app.get('/healthz', (req, res) => res.json({ ok: true }));
@@ -65,6 +65,7 @@ app.get('/api/rejoindre', async (req, res) => {
 app.get('/media/:token', (req, res) => {
   const m = media.byToken(req.params.token);
   if (!m) return res.sendStatus(404);
+  if (m.url) return res.set('Cache-Control', 'no-store').redirect(m.url); // clip, lu depuis son serveur d'origine
   res.type(m.mime);
   res.set({ 'Cache-Control': 'private, max-age=3600', 'X-Content-Type-Options': 'nosniff' });
   return res.sendFile(path.basename(m.file), { root: path.dirname(m.file), cacheControl: false });

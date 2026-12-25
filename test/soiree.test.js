@@ -3,16 +3,16 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { party, startServer, wait } from './outils/client.js';
 
-const TYPES = ['qcm', 'blindtest', 'celebrite', 'vraifaux', 'emojis', 'proche', 'finale'];
+const TYPES = ['mix', 'zoom', 'qcm', 'blindtest', 'celebrite', 'vraifaux', 'emojis', 'proche', 'finale'];
 
 test('soirées complètes', { concurrency: true, timeout: 60000 }, (t) => Promise.all(['solo', 'teams'].map((mode) => (
   t.test(`mode ${mode}`, async () => {
     const server = await startServer({ scale: 0.03 });
     try {
       const { admin, screen, players } = await party(server, 20);
-      await admin.admin('configure', { mode, teamCount: 3, teamAssign: 'random', rounds: TYPES.map((type) => ({ type, count: 3 })) });
+      await admin.admin('configure', { mode, teamCount: 3, teamAssign: 'random', rounds: TYPES.map((type) => ({ type, count: type === 'mix' ? 15 : 3 })) });
       await admin.admin('auto', { on: true });
-      await admin.until((s) => s.settings.auto && s.settings.rounds.length === 7);
+      await admin.until((s) => s.settings.auto && s.settings.rounds.length === TYPES.length);
       const names = players.map((p) => p.name).sort();
 
       let over = false;
@@ -56,11 +56,11 @@ test('soirées complètes', { concurrency: true, timeout: 60000 }, (t) => Promis
       assert.ok(end.board[0].score > 0);
       assert.equal(end.teamBoard.length, mode === 'teams' ? 3 : 0);
       const played = new Set(screen.seen.filter((s) => s.phase === 'reveal').map((s) => s.question.qid));
-      assert.equal(played.size, 21);
+      assert.equal(played.size, 39);
       // Avant chaque révélation, rien ne doit trahir la réponse.
       for (const s of screen.seen.filter((x) => x.phase !== 'reveal')) assert.ok(!('reveal' in s) && !JSON.stringify(s).includes('"credit"'));
       const speeds = [...new Map(screen.seen.filter((s) => s.question?.speed).map((s) => [s.question.qid, s.question.speed])).values()];
-      assert.deepEqual(speeds, [1, 0.5, 2]);
+      assert.deepEqual(speeds, [1, 0.5, 2, 1, 0.5, 2]);
       assert.deepEqual(server.errors(), []);
     } finally { server.stop(); }
   })

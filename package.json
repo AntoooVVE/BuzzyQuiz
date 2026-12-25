@@ -11,11 +11,11 @@
   "scripts": {
     "start": "node server/index.js",
     "verifier": "node scripts/verifier-questions.js",
-    "test": "node --test test/solo.test.js test/equipes.test.js test/soiree.test.js"
+    "test": "node --test test/solo.test.js test/equipes.test.js test/soiree.test.js test/melange.test.js"
   },
   "dependencies": {
+    "@fontsource-variable/anybody": "^5.3.1",
     "@fontsource-variable/figtree": "^5.3.1",
-    "@fontsource/lilita-one": "^5.3.1",
     "express": "^5.3.0",
     "qrcode": "^1.5.4",
     "socket.io": "^4.8.4"

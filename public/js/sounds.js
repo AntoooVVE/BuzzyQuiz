@@ -1,5 +1,6 @@
 // Tous les bruitages sont fabriqués avec Web Audio, sans fichier.
 let ctx; let out;
+export const audioContext = () => ctx;
 
 export function unlock() {
   if (!ctx) {
@@ -67,6 +68,11 @@ const SOUNDS = {
   step: () => { noise(0, 0.25, { freq: 300, vol: 0.4 }); run([523, 784], 0.08, 0.8, 0.22); },
   final: () => { fanfare(); run([1047, 1319, 1568, 2093], 0.12, 1.6, 0.14); },
   podium: () => {},
+  sting: () => { noise(0, 0.55, { freq: 260, to: 6200, vol: 0.3, q: 0.8 }); note(70, 0.34, 0.6, { type: 'sine', vol: 0.5, to: 38 }); bell(1175, 0.42, 1, 0.13); },
+  gold: () => { noise(0, 0.6, { freq: 400, to: 8000, vol: 0.28 }); run([784, 988, 1175, 1568, 1976, 2349], 0.07, 1.4, 0.16); note(98, 0.3, 0.9, { type: 'triangle', vol: 0.4 }); },
+  iris: () => { note(60, 0, 1, { type: 'sine', vol: 0.55, to: 34 }); noise(0, 0.7, { freq: 5000, to: 300, vol: 0.2 }); },
+  splat: () => { noise(0, 0.12, { freq: 900, to: 260, vol: 0.2, q: 0.6 }); },
+  drop: () => note(320, 0, 0.35, { type: 'triangle', vol: 0.12, to: 80 }),
 };
 
 function fanfare() {

@@ -58,12 +58,14 @@ function keyOf(s) {
 
 function render() {
   const key = keyOf(state);
+  document.body.dataset.theme = ['wager', 'ready', 'question', 'reveal'].includes(state.phase) ? (state.question?.gold ? 'gold' : state.round.type) : '';
   header();
   if (key === shown) return;
   const before = shown;
   shown = key;
   view.className = state.me ? `v-${state.phase}` : 'v-join';
-  view.replaceChildren(state.paused ? message('⏸️', 'Pause', 'Le jeu reprend bientôt.') : VIEWS[state.me ? state.phase : 'join'](state, before));
+  const play = !!state.me && !state.paused && ['lobby', 'intro', 'reveal', 'board', 'roundwin', 'podium'].includes(state.phase);
+  view.replaceChildren(state.paused ? message('⏸️', 'Pause', 'Le jeu reprend bientôt.') : VIEWS[state.me ? state.phase : 'join'](state, before), play ? snowball() : '');
 }
 
 function header() {
@@ -81,6 +83,21 @@ function header() {
 }
 
 const message = (icon, title, text, cls = '') => h('section', { class: `msg ${cls}` }, h('div', { class: 'big', 'aria-hidden': 'true' }, icon), h('h1', {}, title), text && h('p', {}, text));
+
+/** Entre les questions, on bombarde le grand écran. */
+function snowball() {
+  let count = 0;
+  return h('button', {
+    class: 'snowball', type: 'button',
+    onpointerdown(e) {
+      send('snowball', {});
+      buzz(15);
+      const b = e.currentTarget;
+      b.style.setProperty('--turn', `${(++count % 2 ? -1 : 1) * 14}deg`);
+      b.classList.remove('throw'); void b.offsetWidth; b.classList.add('throw');
+    },
+  }, h('i'), 'Lance une boule de neige sur l\'écran');
+}
 const bar = () => h('div', { class: 'bar' }, h('i'));
 
 const VIEWS = {
@@ -137,8 +154,8 @@ const VIEWS = {
 
   ready(s) {
     const q = s.question;
-    if (q.kind === 'buzzer') return h('section', { class: 'buzz' }, h('p', {}, 'Prépare-toi…'), h('button', { class: 'buzzer', disabled: true }, 'Buzz'));
-    return message('👀', 'Prépare-toi', q.text);
+    if (q.kind === 'buzzer') return h('section', { class: 'buzz' }, h('p', {}, `${s.round.themeIcon} ${s.round.theme}`), h('button', { class: 'buzzer', disabled: true }, 'Buzz'));
+    return message(q.gold ? '⭐' : s.round.themeIcon, q.gold ? 'Question en or' : s.round.theme, q.text);
   },
 
   question(s, before) {

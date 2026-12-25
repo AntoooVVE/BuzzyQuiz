@@ -19,6 +19,7 @@ const RULES = {
   proche: (q) => text(q.question) && Number.isFinite(q.reponse),
   musiques: (q) => text(q.titre) && text(q.artiste),
   celebrites: (q) => text(q.nom),
+  zooms: (q) => text(q.nom),
 };
 
 /** Lit le fichier. Une question mal écrite est ignorée et signalée, sans bloquer le jeu. */
@@ -50,12 +51,13 @@ export function shuffle(list) {
   return a;
 }
 
-/** Tire n questions en alternant les niveaux et en évitant celles déjà jouées. */
-export function draw(pool, n, used) {
+/** Tire n questions en alternant les niveaux. Une question ne revient jamais dans la même partie,
+ *  et seulement quand tout le thème a été épuisé d'une partie à l'autre. */
+export function draw(pool, n, used, current = new Set()) {
   let free = pool.filter((q) => !used.has(q.id));
   if (free.length < n) {
-    pool.forEach((q) => used.delete(q.id));
-    free = pool;
+    pool.forEach((q) => { if (!current.has(q.id)) used.delete(q.id); });
+    free = pool.filter((q) => !used.has(q.id));
   }
   const byLevel = new Map();
   for (const q of shuffle(free)) {
@@ -68,6 +70,6 @@ export function draw(pool, n, used) {
   while (picked.length < n && groups.some((g) => g.length)) {
     for (const g of groups) if (g.length && picked.length < n) picked.push(g.pop());
   }
-  picked.forEach((q) => used.add(q.id));
+  picked.forEach((q) => { used.add(q.id); current.add(q.id); });
   return picked;
 }
