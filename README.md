@@ -41,7 +41,7 @@ Par défaut : une seule manche de 50 questions où tous les thèmes se mélangen
 
 Pour une soirée plus courte, réduire le nombre de questions dans `/admin`. Les thèmes se décochent au même endroit. On y règle aussi le rythme (tranquille, normal, rapide) et le volume de la musique, de l'ambiance et des effets.
 
-La première fois qu'un jeu apparaît dans une manche, sa règle s'affiche en trois étapes, pendant 10 secondes, sur l'écran et les téléphones en même temps, avec un chrono avant le départ.
+Avant la première question, les règles de toutes les épreuves de la partie s'enchaînent, 8 secondes chacune, sur l'écran et les téléphones en même temps. Elles ne reviennent plus ensuite. Dans `/admin`, « Règle suivante » en passe une et « Passer toutes les règles » lance le jeu.
 
 Chaque question laisse 20 secondes pour répondre (réglable dans `/admin`), sauf le Traîneau turbo : 10 secondes de course.
 
@@ -69,12 +69,11 @@ Tous les jeux sont cochés au départ ; ils se décochent dans `/admin`.
 
 | Jeu | Barème |
 | --- | --- |
-| Choix et buzzer | Juste : de 1000 à 200, de moins en moins avec le temps. Faux : −300. |
-| Vrai ou faux, plus ou moins | Juste : de 1000 à 200. Faux : −500. |
-| Finale | Points et pénalités doublés, plus ou moins la mise. Sans réponse, la mise est perdue. |
+| Choix et buzzer | Juste : de 1000 à 200, de moins en moins avec le temps. Faux : de −300 (tout de suite) à −100 (à la fin). |
+| Finale | Points gagnés doublés, plus ou moins la mise. Faux : de −300 à −100, et la mise en plus. Sans réponse, la mise est perdue. |
 | Traîneau turbo, le plus proche | 1000, 800, 650, 500, 400… et au moins 100 pour toute réponse. |
 
-Ne pas répondre ne coûte rien, sauf en finale. Les points d'une question en or sont doublés. À partir de trois bonnes réponses d'affilée, un bonus de 100, puis 200, puis 300 s'ajoute.
+Ne pas répondre ne coûte rien, sauf en finale. Les points gagnés à une question en or sont doublés, jamais la perte. À partir de trois bonnes réponses d'affilée, un bonus de 100, puis 200, puis 300 s'ajoute.
 
 Un score ne descend jamais sous zéro. En équipes, le score est la moyenne des membres ; un retardataire arrive à la moyenne de son équipe.
 

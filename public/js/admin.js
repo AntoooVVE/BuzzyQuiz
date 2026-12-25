@@ -60,7 +60,7 @@ function block(name, data, make) {
   $(`#${name}`).replaceChildren(...[make()].flat(2).filter(Boolean));
 }
 
-const PHASE = { lobby: 'Accueil', intro: 'Présentation de la manche', explain: 'Règle du jeu affichée', wager: 'Mises en cours', ready: 'Lecture de la question', question: 'Question en cours', reveal: 'Réponse affichée', board: 'Classement affiché', roundwin: 'Gagnant de la manche', podium: 'Podium' };
+const PHASE = { lobby: 'Accueil', intro: 'Présentation de la manche', explain: 'Règles des épreuves', wager: 'Mises en cours', ready: 'Lecture de la question', question: 'Question en cours', reveal: 'Réponse affichée', board: 'Classement affiché', roundwin: 'Gagnant de la manche', podium: 'Podium' };
 
 function render() {
   const s = state;
@@ -89,7 +89,7 @@ function controls(s) {
   if (s.phase === 'podium') return pick('Nouvelle partie', askNewGame, 'gold');
   const last = s.round.index === s.round.all;
   const LABEL = {
-    intro: 'Commencer la manche', explain: 'Continuer', wager: 'Fermer les mises', ready: 'Afficher la question maintenant', question: 'Révéler la réponse',
+    intro: 'Commencer la manche', explain: 'Règle suivante', wager: 'Fermer les mises', ready: 'Afficher la question maintenant', question: 'Révéler la réponse',
     reveal: last ? 'Voir le podium' : 'Voir le classement', board: s.round.q === s.round.count ? 'Terminer la manche' : 'Question suivante', roundwin: 'Manche suivante',
   };
   const { buzz } = s;
@@ -99,7 +99,7 @@ function controls(s) {
       : pick(LABEL[s.phase], () => actStep('next'), 'gold'),
     h('div', { class: 'row' },
       pick(s.paused ? 'Reprendre' : 'Pause', () => act('pause', { on: !s.paused })),
-      ['intro', 'explain', 'wager', 'ready', 'question'].includes(s.phase) && pick(s.phase === 'intro' ? 'Passer la manche' : 'Passer la question', () => actStep('skip')),
+      ['intro', 'explain', 'wager', 'ready', 'question'].includes(s.phase) && pick(s.phase === 'intro' ? 'Passer la manche' : s.phase === 'explain' ? 'Passer toutes les règles' : 'Passer la question', () => actStep('skip')),
       pick('Arrêter', askNewGame)),
   ];
 }
@@ -114,6 +114,7 @@ const nbx = (n) => String(n).replace('.', ',');
 function live(s) {
   const q = s.question;
   if (!q) return h('p', {}, 'La partie est terminée. Le podium est affiché sur le grand écran.');
+  if (s.phase === 'explain') return [noScreen(s), h('p', { class: 'where' }, `Règles des épreuves, ${s.round.rule} sur ${s.round.rules}`), h('h2', {}, `${s.round.themeIcon} ${s.round.theme}`)];
   return [
     noScreen(s),
     h('p', { class: 'where' }, `${s.round.themeIcon} ${s.round.theme}, manche ${s.round.n} sur ${s.round.total}, question ${s.round.q} sur ${s.round.count}`, q.gold && h('b', {}, ' Question en or, points doublés')),

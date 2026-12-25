@@ -1,6 +1,7 @@
 // Moteur de jeu : seule source de vérité pour le chrono, l'ordre des buzz et les points.
 // Il ne connaît ni le réseau ni les pages ; il prévient via onChange().
 import { randomBytes, randomInt } from 'node:crypto';
+import { songSeconds } from '../public/js/chant.js';
 import { cupsAt } from '../public/js/progression.js';
 import { draw, shuffle } from './content.js';
 import { AUTO, DEFAULT_THEMES, EXPLAIN, LETTERS, MIX, MIX_NAMES, MIX_ROUND, ONE_ROUND, REVEAL, ROUNDS, RYTHMES, SPEEDS, TEAMS, WAGERS, answerPoints, rankPoints, streakBonus, swapsFor } from './rounds.js';
@@ -303,6 +304,7 @@ export class Game {
   resetQuestion() {
     this.answers = new Map();
     this.blocked = new Set();
+    this.misses = new Map(); // au buzzer : moment de chaque erreur
     this.buzz = null;
     this.reveal = null;
     this.taps = new Map();
@@ -313,7 +315,9 @@ export class Game {
     this.index = -1;
     this.wagers = new Map();
     this.roundWinner = null;
-    this.told = new Set(); // jeux dont la règle a déjà été montrée
+    this.rules = []; // épreuves dont la règle reste à montrer, dans l'ordre
+    this.rule = 0;
+    this.told = false;
     this.resetQuestion();
     this.setPhase('lobby');
   }
@@ -487,16 +491,31 @@ export class Game {
     this.resetQuestion();
     this.wagers = new Map();
     for (const p of this.players.values()) p.result = null;
-    if (!this.needsRule()) return this.enterQuestion();
-    this.told.add(this.question.type);
-    this.setPhase('explain');
-    this.startClock(EXPLAIN * this.pace, () => this.enterQuestion());
-    this.changed();
+    return this.enterQuestion();
   }
 
-  /** Dans une manche à thème unique, la présentation de la manche donne déjà la règle. */
-  needsRule() {
-    return this.question.mixed && !this.told.has(this.question.type);
+  /** Avant la toute première question : les règles de toutes les épreuves de la partie, à la suite. */
+  tellRules() {
+    const wanted = this.told ? [] : this.rulesToTell();
+    this.told = true;
+    if (!wanted.length) return this.beginQuestion();
+    this.rules = wanted;
+    this.rule = -1;
+    return this.nextRule();
+  }
+
+  /** Une manche à thème unique donne déjà sa règle dans sa présentation. */
+  rulesToTell() {
+    const here = new Set(this.plan.filter((q) => q.mixed).map((q) => q.type));
+    return Object.keys(ROUNDS).filter((t) => here.has(t));
+  }
+
+  nextRule() {
+    if (this.rule >= this.rules.length - 1) return this.beginQuestion();
+    this.rule++;
+    this.setPhase('explain');
+    this.startClock(EXPLAIN * this.pace, () => this.nextRule());
+    return this.changed();
   }
 
   enterQuestion() {
@@ -508,8 +527,12 @@ export class Game {
   }
 
   getReady() {
+    const q = this.question;
+    const { lecture } = ROUNDS[q.type];
+    if (!lecture) return this.open(); // rien à lire : l'épreuve démarre aussitôt
     this.setPhase('ready');
-    this.startClock(ROUNDS[this.question.type].lecture * this.pace, () => this.open());
+    // Karaoké : on chante d'abord, on répond quand la musique laisse le blanc.
+    this.startClock(q.tune ? songSeconds(q.tune) : lecture * this.pace, () => this.open());
     this.changed();
   }
 
@@ -541,8 +564,8 @@ export class Game {
   next() {
     if (this.paused) this.paused = false;
     switch (this.phase) {
-      case 'intro': return this.beginQuestion();
-      case 'explain': return this.enterQuestion();
+      case 'intro': return this.tellRules();
+      case 'explain': return this.nextRule();
       case 'wager': return this.getReady();
       case 'ready': return this.open();
       case 'question': return this.buzz ? undefined : this.doReveal();
@@ -558,6 +581,7 @@ export class Game {
 
   skip() {
     if (this.phase === 'lobby' || this.phase === 'podium') return;
+    if (this.phase === 'explain') { this.beginQuestion(); return; }
     if (this.phase === 'intro') {
       // Avant la première question, « Passer » saute toute la manche.
       const { round } = this.question;
@@ -669,6 +693,7 @@ export class Game {
       return;
     }
     this.blocked.add(p.id);
+    this.misses.set(p.id, this.buzz.part);
     if (p.team !== null) this.blocked.add(`team-${p.team}`);
     this.buzz = null;
     this.effect('bad');
@@ -755,14 +780,14 @@ export class Game {
   scoreOthers(q) {
     const out = new Map();
     for (const [id, a] of this.answers) {
-      if (q.kind === 'buzzer') { out.set(id, { ok: true, delta: answerPoints(q.type, true, a.part, q.mult), part: a.part }); continue; }
+      if (q.kind === 'buzzer') { out.set(id, { ok: true, delta: answerPoints(true, a.part, q.mult), part: a.part }); continue; }
       const ok = a.value === q.secret.correct;
       const stake = this.wagers.get(id)?.amount ?? 0;
-      out.set(id, { ok, delta: answerPoints(q.type, ok, a.part, q.mult) + (ok ? stake : -stake), part: a.part });
+      out.set(id, { ok, delta: answerPoints(ok, a.part, q.mult) + (ok ? stake : -stake), part: a.part });
     }
     // Finale : ne pas répondre fait perdre la mise, sinon miser serait sans risque.
     for (const [id, w] of this.wagers) if (!out.has(id) && w.amount && this.players.has(id)) out.set(id, { ok: false, delta: -w.amount, part: 1 });
-    if (q.kind === 'buzzer') for (const id of this.blocked) if (this.players.has(id)) out.set(id, { ok: false, delta: answerPoints(q.type, false, 1, q.mult), part: 1 });
+    if (q.kind === 'buzzer') for (const [id, part] of this.misses) if (this.players.has(id)) out.set(id, { ok: false, delta: answerPoints(false, part), part });
     return out;
   }
 

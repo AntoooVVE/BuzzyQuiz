@@ -18,8 +18,8 @@ export const blurAt = (part) => (0.113 * (8 ** part - 1)) / 7;
 
 /** Points d'une bonne réponse : 1000 tout de suite, 200 à la dernière seconde. Le même calcul sert au serveur et à l'affichage. */
 export const worth = (part) => Math.round(200 + 800 * Math.min(1, Math.max(0, part)));
-/** Points perdus en cas d'erreur. À vrai ou faux, une chance sur deux : se tromper coûte plus cher. */
-export const penalty = (type) => (type === 'vraifaux' || type === 'plusmoins' ? 500 : 300);
+/** Points perdus en cas d'erreur : 300 tout de suite, 100 à la dernière seconde. Répondre au hasard très vite coûte donc cher. */
+export const penalty = (part) => Math.round(100 + 200 * Math.min(1, Math.max(0, part)));
 
 /** Place des trois gobelets pendant le mélange. `t` va de 0 à 1 et le rythme accélère. x : place (0 à 2), y : hauteur de l'arc. */
 export function cupsAt(swaps, t) {

@@ -58,7 +58,7 @@ export class Essai extends Game {
   }
 
   /** La règle est montrée à chaque essai, sauf quand on rejoue la même question. */
-  needsRule() { return !this.options.again; }
+  rulesToTell() { return this.options.again ? [] : [this.question.type]; }
 
   /** Un essai enchaîne la réponse et le classement, puis attend. */
   autoplays(phase) { return phase === 'reveal'; }

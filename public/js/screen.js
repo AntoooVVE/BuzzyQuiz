@@ -5,7 +5,8 @@ import { focusLayers, softPhoto } from './defocus.js';
 import { glideTo, instant, local, preload, spectrum, syncMusic } from './music.js';
 import { readTune, words } from './chant.js';
 import { cupsAt, penalty, played, speedAt, worth } from './progression.js';
-import { beat, bed, play, setBedRate, setLevels, karaoke, sungAt, unlock } from './sounds.js';
+import { festive, ornaments } from './noel.js';
+import { beat, bed, calm, play, setBedRate, setLevels, karaoke, sungAt, unlock } from './sounds.js';
 import { createConfetti, createWorld } from './world.js';
 
 const stage = $('#stage');
@@ -13,6 +14,11 @@ const crowd = $('#crowd');
 const overlay = $('#overlay');
 const world = createWorld(() => Math.max(spectrum().energy, beat()));
 const confetti = createConfetti();
+/** Une pluie de confettis s'entend autant qu'elle se voit. */
+const burst = (n) => { confetti.burst(n); play('confetti'); };
+document.body.append(ornaments());
+$('#gate').prepend(festive('Le grand quiz de Noël'));
+document.body.classList.add('home');
 let state = null; let shown = null; let fx = null; let started = false; let joinInfo = null; let lastSecond = null;
 let lastPart = 0; // flou et zoom au moment où la question s'arrête
 let timers = []; let swapTimer = null; let clip = null;
@@ -48,6 +54,8 @@ $('#go').addEventListener('click', async () => {
 });
 
 // ---------- Boucle d'animation liée au chrono ----------
+/** Un seul chrono, toujours en haut à droite. Hors des réponses, un petit mot dit ce que l'on attend. */
+const CAPTION = { intro: 'Début dans', explain: 'Suite dans', ready: 'Prépare-toi' };
 const [edgeGlow, edgeLine] = document.querySelectorAll('#edge rect');
 function tick() {
   const c = state?.clock;
@@ -56,7 +64,12 @@ function tick() {
   const left = c ? timeLeft(c) : 0;
   const part = c ? left / c.total : 0;
   $('#edge').hidden = !live;
-  box.hidden = !live;
+  const caption = started && c && state.question?.type !== 'paroles' ? CAPTION[state.phase] : null;
+  box.hidden = !live && !caption;
+  box.classList.toggle('soft', !live);
+  box.dataset.caption = caption ?? '';
+  // Les cinq dernières secondes : la musique se fait toute petite pour laisser entendre les bips.
+  calm(live && left <= 5200 && c.running);
   if (live) {
     for (const r of [edgeGlow, edgeLine]) r.style.strokeDasharray = `${part} 1`;
     const s = Math.ceil(left / 1000);
@@ -68,7 +81,15 @@ function tick() {
       if (hurry && s > 0 && c.running && lastSecond !== null) { play('tick'); world.pulse(0.35); }
       lastSecond = s;
     }
-  } else lastSecond = null;
+  } else {
+    lastSecond = null;
+    const s = String(Math.ceil(left / 1000));
+    if (caption && box.textContent !== s) {
+      box.replaceChildren(h('span', {}, s));
+      box.classList.remove('hurry');
+      if (state.question?.kind === 'tap' && state.phase === 'ready' && s > 0 && s <= 3 && c.running) { play('count'); world.pulse(0.9); }
+    }
+  }
   if (c && state.phase === 'question') {
     lastPart = part;
     $('.photo.live canvas')?.paint(part);
@@ -82,46 +103,24 @@ function tick() {
     const zoom = $('.lens.live img');
     if (zoom) zoom.style.transform = `scale(${(11 ** part).toFixed(3)})`;
   }
-  // Le temps de lecture avant la suite, et ce que vaut encore une bonne réponse.
-  const wait = $('.wait');
-  if (wait) {
-    wait.classList.toggle('off', !c);
-    if (c) {
-      $('i', wait).style.transform = `scaleX(${part})`;
-      const n = Math.ceil(left / 1000); const box = $('b', wait);
-      if (box.textContent !== String(n)) {
-        box.textContent = n;
-        wait.classList.toggle('soon', n <= 3);
-        if (n <= 3 && n > 0 && c.running && started && !$('.count')) play('tick');
-      }
-    }
-  }
   const table = $('.cups.live');
   if (table && state.phase === 'ready' && c) shuffleCups(table, 1 - part, c.running && started);
   const line = $('.lyrics.live');
   if (line) sing(line);
   const value = $('.worth b');
-  if (value && c && state.phase === 'question') value.textContent = nb(worth(part) * state.question.mult);
+  if (value && c && state.phase === 'question') {
+    value.textContent = nb(worth(part) * state.question.mult);
+    $('.worth i').textContent = `Erreur : ${points(-penalty(part))}`;
+  }
   if (started) {
     // La musique presse à la fin du chrono, et toute la soirée gagne un peu en vitesse.
     const mood = state?.round ? 1 + 0.14 * (state.round.index / state.round.all) : 1;
     setBedRate(mood * (live ? 1 + 0.35 * (1 - part) ** 2 : 1));
-    countdown();
   }
   requestAnimationFrame(tick);
 }
 requestAnimationFrame(tick);
 
-/** 3, 2, 1 avant la course. */
-function countdown() {
-  const on = state?.phase === 'ready' && state.question.kind === 'tap' && state.clock;
-  const n = on ? Math.ceil(timeLeft(state.clock) / 1000) : 0;
-  const box = $('.count');
-  if (!box || n > 3 || n < 1 || box.textContent === String(n)) return;
-  box.replaceChildren(h('b', {}, n));
-  play('count');
-  world.pulse(0.9);
-}
 
 // ---------- Rendu ----------
 function render(old) {
@@ -133,11 +132,13 @@ function render(old) {
   bed(ambience(s));
   melody(s);
   preload(s.preload);
+  if (s.blur) focusLayers(s.blur);
   if (s.soon) prepare(s.soon);
 
-  const theme = s.phase === 'podium' ? 'finale' : ['explain', 'wager', 'ready', 'question', 'reveal'].includes(s.phase) ? (s.question?.gold ? 'gold' : s.round.type) : '';
+  const theme = s.phase === 'lobby' ? 'accueil' : s.phase === 'podium' ? 'finale' : ['explain', 'wager', 'ready', 'question', 'reveal'].includes(s.phase) ? (s.question?.gold ? 'gold' : s.round.type) : '';
   document.body.dataset.theme = theme;
   world.dim = { lobby: 0.15, intro: 0, roundwin: 0.2, podium: 0.1, board: 0.6, explain: 0.3 }[s.phase] ?? 0.55;
+  document.body.classList.toggle('home', s.phase === 'lobby');
 
   const key = `${s.step}-${s.phase === 'lobby' ? `${s.mode}${s.teams.length}` : ''}`;
   if (key !== shown) {
@@ -145,7 +146,7 @@ function render(old) {
     shown = key;
     clearTimeout(swapTimer);
     const card = !first && stinger(s, old);
-    if (s.phase === 'explain' && !first) play('sting');
+    if (!first && s.step !== old?.step) entrance(s, old);
     if (card) { runSting(card); swapTimer = setTimeout(() => swap(s), 560); } else if (first || s.phase === 'lobby') swap(s); else dissolve(s);
   }
   music(s);
@@ -153,6 +154,14 @@ function render(old) {
   if (s.phase === 'question') spell(s.question);
   drawCrowd(s);
   drawOverlay(s);
+}
+
+/** Chaque nouvelle page arrive avec son petit bruit. */
+function entrance(s, old) {
+  if (s.phase === 'explain') play('swap');
+  const fresh = ['wager', 'ready', 'question'].includes(s.phase) && !['wager', 'ready'].includes(old?.phase);
+  if (fresh) play(s.question?.gold ? 'gold' : 'swap');
+  if (s.phase === 'question' && s.question.kind === 'tap') play('crowd');
 }
 
 function effect(type) {
@@ -169,7 +178,7 @@ function ambience(s) {
   if (s.paused) return null;
   if (s.buzz) return 'tense';
   const q = s.question;
-  if (q?.type === 'paroles' && ['question', 'reveal'].includes(s.phase)) return null; // le karaoké a son propre orchestre
+  if (q?.type === 'paroles' && ['ready', 'question', 'reveal'].includes(s.phase)) return null; // le karaoké a son propre orchestre
   if (q && SONGS.has(s.round.type) && s.phase !== 'wager') return ['question', 'reveal'].includes(s.phase) ? null : 'party';
   switch (s.phase) {
     case 'lobby': return 'lobby';
@@ -212,15 +221,7 @@ function swap(s) {
 // ---------- Volets de transition ----------
 function stinger(s, old) {
   if (old?.step === s.step) return null;
-  const q = s.question;
-  const opened = ['explain', 'wager'].includes(old?.phase); // le thème est déjà présenté ; la règle, elle, s'affiche sans volet, en même temps que sur les téléphones
-  if (['wager', 'ready'].includes(s.phase) && (!opened || (q?.gold && old.phase === 'explain'))) {
-    if (q?.gold) return { icon: '⭐', title: 'Question en or', sub: `${s.round.theme}, points doublés`, sound: 'gold' };
-    const sub = q?.speed ? SPEED[q.speed] : `Question ${s.round.q} sur ${s.round.count}`;
-    return { icon: s.round.themeIcon, title: s.round.theme, sub, sound: 'sting' };
-  }
   if (s.phase === 'podium') return { icon: '🏆', title: 'Et le gagnant est', sub: '', sound: 'sting' };
-  if (s.phase === 'intro' && old?.phase !== 'lobby') return { icon: '❄️', title: `Manche ${s.round.n}`, sub: '', sound: 'sting' };
   return null;
 }
 function runSting({ icon, title, sub, sound }) {
@@ -247,15 +248,17 @@ function music(s) {
   syncMusic({ token: q.media, playing: !s.paused && !s.buzz, speed: live ? speedAt(q.speed, part) : 1, natural: !live, at });
 }
 
-/** Karaoké : la chanson s'arrête avant la fin, que l'on entend avec la réponse. */
+/** Karaoké : on chante pendant la lecture, l'orchestre patiente pendant les réponses, puis la fin arrive avec la solution. */
 let humming = '';
 function melody(s) {
-  const end = s.phase === 'reveal';
-  const song = s.paused ? null : end ? s.reveal.tune : s.phase === 'question' ? s.question.tune : null;
+  const mode = { ready: 'sing', question: 'wait', reveal: 'end' }[s.phase];
+  const song = s.paused || !mode ? null : mode === 'end' ? s.reveal.tune : s.question.tune;
   const key = song ? `${s.step}` : '';
   if (key === humming) return;
   humming = key;
-  karaoke(song, end);
+  // Le chant suit le chrono du serveur : après une pause ou une reconnexion, il reprend au bon endroit.
+  karaoke(song, { mode, at: mode === 'sing' && s.clock ? (s.clock.total - timeLeft(s.clock)) / 1000 : 0 });
+  if (song && mode === 'wait') play('blank');
 }
 
 /** Commence à charger le clip pendant que l'on cherche. */
@@ -298,7 +301,7 @@ const pace = (q) => h('p', { class: 'speed' }, SPEED[q.speed], q.speed !== 1 && 
 
 /** Titre cinétique : chaque mot surgit et s'élargit. */
 function kin(text, cls = '', tag = 'h1') {
-  const size = text.length > 75 ? 'long' : text.length > 42 ? 'mid' : '';
+  const size = text.length > 75 ? 'long' : text.length > 36 ? 'mid' : '';
   const el = h(tag, { class: `kin ${size} ${cls}` });
   // Un point d'interrogation ne doit jamais se retrouver seul à la ligne.
   text.replace(/ ([?!:»])/g, '\u00a0$1').split(' ').forEach((w, i) => el.append(i ? ' ' : '', h('span', { style: { '--i': i } }, h('b', {}, w))));
@@ -340,9 +343,6 @@ function lens(q, live) {
 const HUES = [348, 268, 214, 162, 38, 318, 190, 24, 285, 145];
 const hue = (pid) => HUES[parseInt(pid.slice(0, 6), 16) % HUES.length];
 
-/** Petit chrono avant la suite : on sait toujours combien de temps il reste pour lire. */
-const waiting = (label = 'La question arrive dans') => h('div', { class: 'wait' }, h('p', {}, label, h('b', {})), h('div', {}, h('i')));
-
 const CUP = '<svg viewBox="0 0 100 118" aria-hidden="true"><defs><linearGradient id="cupg" x1="0" x2="1"><stop offset="0" stop-color="#ff6b7d"/><stop offset=".35" stop-color="#ef2b45"/><stop offset="1" stop-color="#8f0d26"/></linearGradient></defs><path d="M24 5h52q5 0 6 5l13 98q1 8-8 8H13q-9 0-8-8l13-98q1-5 6-5z" fill="url(#cupg)"/><path d="M15.500 38h69l3.700 28H11.800z" fill="#fff"/><path d="M50 40l3 8 8-2-5 7 5 7-8-2-3 7-3-7-8 2 5-7-5-7 8 2z" fill="#ef2b45"/><ellipse cx="50" cy="109" rx="45" ry="7" fill="#6d0719"/></svg>';
 /** Trois gobelets. `gift` : place du gobelet qui cache le cadeau. */
 function cups(q, cls, gift) {
@@ -371,11 +371,11 @@ const lyrics = (q, end) => h('p', { class: `lyrics live ${end ? 'full' : ''} ${q
   words(q.start).flatMap((w) => [h('span', { class: 'word' }, w.map((x) => h('span', { class: 'syl', style: { '--p': end ? '100%' : '0%' } }, x))), ' ']), h('b', {}, end ?? '?'));
 function sing(line) {
   const song = state.phase === 'reveal' ? state.reveal?.tune : state.question?.tune; // pendant un fondu, l'ancienne vue est encore là
-  if (!song) return;
+  if (!song || state.paused) return;
   line.notes ??= readTune(song.air);
   const last = line.notes.at(-1);
   const stop = last.at + last.len;
-  const u = sungAt();
+  const u = state.phase === 'question' ? Infinity : sungAt(); // les réponses s'affichent : tout est chanté
   const fill = (el, at, len) => el.style.setProperty('--p', `${Math.min(100, Math.max(0, ((u - at) / len) * 100))}%`);
   if (state.phase === 'reveal') {
     line.tail ??= readTune(song.fin).reduce((sum, n) => sum + n.len, 0);
@@ -404,32 +404,34 @@ function spell(q) {
   if (q.hint && !hint.textContent) { hint.textContent = `Indice : ${q.hint}`; hint.classList.add('on'); play('star'); }
 }
 /** Ce que vaut une bonne réponse à cet instant. */
-const stakes = (q) => h('p', { class: 'worth' }, h('b', {}, nb(1000 * q.mult)), ' points', h('i', {}, `Erreur : ${points(-penalty(q.type) * q.mult)}`));
+const stakes = (q) => h('p', { class: 'worth' }, h('b', {}, nb(1000 * q.mult)), ' points', h('i', {}, `Erreur : ${points(-penalty(1))}`));
 
 // ---------- Vues ----------
 const VIEWS = {
   lobby: () => [
-    h('section', { class: 'invite' }, h('div', { class: 'qr' }, qr()), h('p', {}, 'Scanne, ou va sur'), h('strong', {}, joinInfo?.url.replace(/^https?:\/\//, '') ?? '…')),
-    h('section', { class: 'guests' }, kin('Le grand quiz de Noël', 'brand'), h('h2', { id: 'total' }), h('div', { id: 'players' })),
+    festive('Le grand quiz de Noël'),
+    h('section', { class: 'invite' }, h('div', { class: 'qr' }, qr()), h('p', {}, 'Scanne le QR Code'), h('p', { class: 'or' }, 'ou'), h('p', {}, 'Lien : ', h('strong', {}, joinInfo?.url.replace(/^https?:\/\/|\/$/g, '') ?? '…'))),
+    h('section', { class: 'guests' }, h('h2', { id: 'total' }), h('div', { id: 'players' })),
   ],
 
   intro(s) {
     world.pulse(1);
-    return [h('section', { class: 'intro' }, h('span', { class: 'giant' }, s.round.n), h('div', {}, h('p', {}, `Manche ${s.round.n} sur ${s.round.total}, ${s.round.count} question${s.round.count > 1 ? 's' : ''}`), kin(s.round.nom), h('p', { class: 'rule' }, s.round.regle),
-      s.round.mixed && h('ul', { class: 'menu' }, s.round.themes.map((t, i) => h('li', { 'data-theme': t.type, style: { '--i': i } }, `${t.icone} ${t.nom}`))))), waiting('La manche commence dans')];
+    return [h('section', { class: 'intro' }, s.round.total > 1 ? h('span', { class: 'giant' }, s.round.n) : h('span', { class: 'icon tree' }, '🎄'), h('div', {}, h('p', {}, `${s.round.total > 1 ? `Manche ${s.round.n} sur ${s.round.total}, ` : ''}${s.round.count} question${s.round.count > 1 ? 's' : ''}`), kin(s.round.nom), h('p', { class: 'rule' }, s.round.regle),
+      s.round.mixed && h('ul', { class: 'menu' }, s.round.themes.map((t, i) => h('li', { 'data-theme': t.type, style: { '--i': i } }, `${t.icone} ${t.nom}`)))))];
   },
 
   explain: (s) => [h('section', { class: 'explain' }, h('div', { class: 'what' }, h('span', { class: 'icon' }, s.round.themeIcon), kin(s.round.theme)),
-    h('ol', {}, s.round.etapes.map(([icon, text], i) => h('li', { style: { '--i': i } }, h('span', {}, icon), h('p', {}, text))))), waiting('Le jeu commence dans')],
+    h('ol', {}, s.round.etapes.map(([icon, text], i) => h('li', { style: { '--i': i } }, h('span', {}, icon), h('p', {}, text)))), s.round.rules > 1 && h('p', { class: 'nth' }, `Épreuve ${s.round.rule} sur ${s.round.rules}`))],
 
   wager: (s) => [heading(s), h('section', { class: 'center' }, h('span', { class: 'icon' }, '🎁'), kin('Faites vos mises !'), h('p', { class: 'sub' }, 'Choisissez sur votre téléphone la part de vos points à risquer.'))],
 
   ready(s) {
     const q = s.question;
     if (q.type === 'celebrite') focusLayers(q.media);
-    if (q.kind === 'tap') return [heading(s), h('section', { class: 'center' }, h('span', { class: 'icon' }, q.sled), kin(q.text, 'ask'), h('p', { class: 'sub' }, s.round.consigne)), waiting('Départ dans'), h('div', { class: 'count' })];
-    if (q.cups) return [heading(s), kin(q.text, 'ask small', 'h2'), cups(q, 'live', q.cups.start), h('p', { class: 'sub mid' }, s.round.consigne), waiting('À toi de choisir dans')];
-    return [heading(s), h('section', { class: 'center' }, kin(q.text, 'ask'), h('p', { class: 'sub' }, s.round.consigne)), waiting()];
+    if (q.kind === 'tap') return [heading(s), h('section', { class: 'center' }, h('span', { class: 'icon' }, q.sled), kin(q.text, 'ask'), h('p', { class: 'sub' }, s.round.consigne))];
+    if (q.cups) return [heading(s), kin(q.text, 'ask small', 'h2'), cups(q, 'live', q.cups.start), h('p', { class: 'sub mid' }, s.round.consigne)];
+    if (q.type === 'paroles') return [heading(s), h('section', { class: 'center' }, kin(q.text, 'ask small', 'h2'), lyrics(q), h('p', { class: 'sub' }, 'Tout le monde chante !'))];
+    return [heading(s), h('section', { class: 'center' }, kin(q.text, 'ask'))];
   },
 
   question(s) {
@@ -449,11 +451,11 @@ const VIEWS = {
 
   reveal(s) {
     const q = s.question; const r = s.reveal;
-    if (r.winner) later(350, () => confetti.burst(110));
+    if (r.winner) later(350, () => { burst(110); play(r.winner.streak || q.mult > 1 ? 'ovation' : 'applause'); }); else later(300, () => play('aww'));
     const win = winner(s);
     const info = r.info && h('p', { class: 'info' }, r.info);
     if (q.kind === 'tap') {
-      if (r.winner) later(500, () => confetti.burst(200));
+      if (r.winner) later(900, () => { burst(200); play('ovation'); });
       return [heading(s), kin(r.winner ? `${r.winner.name} l'emporte !` : 'Personne n\'a couru !', 'ask small', 'h2'), track(s, r)];
     }
     if (q.type === 'blindtest' || q.type === 'quizson') {
@@ -483,13 +485,18 @@ const VIEWS = {
     return [heading(s), h('section', { class: 'side' }, h('figure', {}, q.type === 'zoom' ? lens(q) : photo(q), h('figcaption', {}, r.credit)), h('div', {}, kin(r.answer, 'answer'), win))];
   },
 
-  board: (s) => [h('header', { class: 'top', style: { '--len': boardTitle(s).length } }, kin(boardTitle(s), 'title'), h('div', { class: 'recap' }, s.recap && h('p', {}, 'La réponse : ', h('b', {}, s.recap)),
-    s.fastest && h('p', { class: 'flash' }, '⚡ ', h('b', {}, s.fastest.name), ` en ${seconds(s.fastest.time)}`))), ranking(s)],
+  board(s) {
+    const title = boardTitle(s);
+    later(500, () => play('slide'));
+    if (title.endsWith('prend la tête !')) later(900, () => play('crowd'));
+    return [h('header', { class: 'top', style: { '--len': title.length } }, kin(title, 'title'), h('div', { class: 'recap' }, s.recap && h('p', {}, 'La réponse : ', h('b', {}, s.recap)),
+    s.fastest && h('p', { class: 'flash' }, '⚡ ', h('b', {}, s.fastest.name), ` en ${seconds(s.fastest.time)}`))), ranking(s)];
+  },
 
   roundwin(s) {
     const w = s.winner;
     world.pulse(1.1);
-    later(450, () => confetti.burst(280));
+    later(450, () => { burst(280); play('ovation'); });
     const line = () => h('p', {}, `${w.name}  `.repeat(12));
     return [h('div', { class: 'wall', 'aria-hidden': 'true' }, line(), line(), line(), line(), line()), h('section', { class: 'spot' }, h('p', {}, `Meilleur score de la manche ${s.round.n}`), h('span', { class: 'face' }, w.avatar), bigName(w.name), h('em', {}, `${points(w.pts)} points`))];
   },
@@ -679,8 +686,9 @@ function podium(s) {
       later({ 0: 7000, 1: 3700, 2: 1500 }[i], () => {
         el.classList.add('up');
         play(i ? 'step' : 'final');
+        play(i ? 'applause' : 'ovation');
         world.pulse(i ? 0.6 : 1.3);
-        if (!i) { podiumParty = true; later(3200, () => bed('party')); stage.classList.add('won'); confetti.burst(340); for (let k = 1; k < 6; k++) later(k * 1300, () => { confetti.burst(170); world.pulse(0.7); }); }
+        if (!i) { podiumParty = true; later(3200, () => bed('party')); stage.classList.add('won'); burst(340); later(4200, () => play('ovation')); for (let k = 1; k < 6; k++) later(k * 1300, () => { burst(170); world.pulse(0.7); }); }
       });
     }
     return el;
@@ -707,7 +715,7 @@ function throwSnow({ avatar }) {
   const box = $('#snow');
   if (!started || box.children.length > 36) return;
   const lobby = state?.phase === 'lobby'; // jamais sur le QR code
-  const x = lobby ? 46 + Math.random() * 46 : 8 + Math.random() * 84; const y = 10 + Math.random() * 62;
+  const x = lobby ? 56 + Math.random() * 38 : 8 + Math.random() * 84; const y = 10 + Math.random() * 62;
   const ball = h('div', { class: 'ball', style: { left: `${x}%`, top: `${y}%` } }, h('i'), h('span', {}, avatar));
   box.append(ball);
   const side = (Math.random() - 0.5) * 60;

@@ -28,7 +28,7 @@ export const local = (token) => load(token).promise;
 export const instant = (token) => cache.get(token)?.url ?? `/media/${token}`;
 
 /** Gain qui met tous les morceaux au même niveau d'écoute : un vieux titre et un tube récent sonnent aussi fort. */
-const TARGET = 0.14; // environ -17 dB
+const TARGET = 0.075; // environ -22,5 dB : sous les bruitages et la voix de l'animateur
 async function loudness(blob) {
   const ctx = audioContext();
   if (!ctx) return undefined;
@@ -45,10 +45,10 @@ async function loudness(blob) {
     // Les passages presque silencieux ne comptent pas.
     const loud = Math.max(...blocks);
     const heard = blocks.filter((x) => x > loud / 20);
-    return Math.min(2.2, Math.max(0.2, TARGET / Math.sqrt(heard.reduce((a, b) => a + b, 0) / heard.length)));
+    return Math.min(2.2, Math.max(0.1, TARGET / Math.sqrt(heard.reduce((a, b) => a + b, 0) / heard.length)));
   } catch { return undefined; }
 }
-const trimOf = (token) => cache.get(token)?.trim ?? 0.5;
+const trimOf = (token) => cache.get(token)?.trim ?? 0.28;
 
 function plug(token) {
   const ctx = audioContext();

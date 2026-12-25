@@ -41,14 +41,20 @@ test('la deuxième partie pose d\'autres questions', () => {
   assert.deepEqual(again.filter((q) => !q.src.id.startsWith('musiques')).map((q) => q.src.id), []);
 });
 
-test('la règle d\'un jeu n\'est montrée qu\'à sa première apparition, le classement après chaque réponse', () => {
+test('toutes les règles s\'enchaînent avant la première question, puis plus jamais ; le classement suit chaque réponse', () => {
   const g = make();
   g.join('joueur-un', { name: 'A' });
   g.settings.auto = false;
   g.start();
   const seen = []; let boards = 0;
   for (let k = 0; k < 900 && g.phase !== 'podium'; k++) {
-    if (g.phase === 'explain') seen.push(g.question.type);
+    if (g.phase === 'explain') {
+      assert.equal(g.index, 0);
+      assert.equal(boards, 0);
+      assert.equal(g.clock.total, 8000);
+      assert.equal(playerView(g, 'joueur-un').round.type, screenView(g).round.type);
+      seen.push(screenView(g).round.type);
+    }
     if (g.phase === 'board') boards++;
     g.next();
   }
@@ -56,6 +62,7 @@ test('la règle d\'un jeu n\'est montrée qu\'à sa première apparition, le cla
   assert.equal(g.phase, 'podium');
   assert.equal(seen.length, new Set(g.plan.map((q) => q.type)).size);
   assert.equal(new Set(seen).size, seen.length);
+  assert.deepEqual(new Set(seen), new Set(g.plan.map((q) => q.type)));
   assert.equal(boards, 49, 'toutes les questions sauf la dernière, suivie du podium');
 });
 
@@ -73,7 +80,8 @@ test('expression : l\'écran ne reçoit que les lettres déjà sorties', () => {
   const g = make();
   g.configure({ rounds: [{ type: 'expression', count: 1 }] });
   g.join('joueur-un', { name: 'A' });
-  g.start(); g.next(); g.next();
+  g.start(); g.next();
+  assert.equal(g.phase, 'question', 'rien à lire : l\'épreuve démarre tout de suite');
   const full = g.question.secret.answer;
   const { letters, hint } = screenView(g).question;
   assert.equal(letters.length, full.length);

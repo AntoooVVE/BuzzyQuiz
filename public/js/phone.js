@@ -162,7 +162,7 @@ const VIEWS = {
 
   intro: (s) => h('section', { class: 'msg' }, h('div', { class: 'big', 'aria-hidden': 'true' }, s.round.icone), h('h1', {}, s.round.nom), h('p', {}, s.round.regle), s.clock && starts('La manche commence dans')),
 
-  explain: (s) => h('section', { class: 'steps' }, bar(), h('h1', {}, `${s.round.themeIcon} ${s.round.theme}`), h('ol', {}, s.round.etapes.map(([icon, text]) => h('li', {}, h('span', {}, icon), text))), starts('Le jeu commence dans')),
+  explain: (s) => h('section', { class: 'steps' }, bar(), h('h1', {}, `${s.round.themeIcon} ${s.round.theme}`), h('ol', {}, s.round.etapes.map(([icon, text]) => h('li', {}, h('span', {}, icon), text))), h('p', { class: 'starts' }, s.round.rules > 1 ? `Épreuve ${s.round.rule} sur ${s.round.rules}` : 'Le jeu va commencer')),
 
   wager(s) {
     if (s.wager) return message('🤞', s.wager.percent ? `Mise : ${nb(s.wager.amount)} points` : 'Aucune mise', 'Regarde le grand écran.');
@@ -174,7 +174,7 @@ const VIEWS = {
   ready(s) {
     const q = s.question;
     if (q.kind === 'buzzer') return h('section', { class: 'buzz' }, h('p', {}, 'Prépare-toi à buzzer !'), h('button', { class: 'buzzer', disabled: true }, 'Buzz'), s.clock && starts('Départ dans'));
-    return h('section', { class: 'msg' }, h('div', { class: 'big', 'aria-hidden': 'true' }, '👀'), h('h1', {}, 'Regarde le grand écran'), s.clock && starts(q.kind === 'tap' ? 'Départ dans' : 'Tu réponds dans'));
+    return h('section', { class: 'msg' }, h('div', { class: 'big', 'aria-hidden': 'true' }, q.type === 'paroles' ? '🎤' : '👀'), h('h1', {}, q.type === 'paroles' ? 'Chante avec le grand écran !' : 'Regarde le grand écran'), s.clock && starts(q.kind === 'tap' ? 'Départ dans' : 'Tu réponds dans'));
   },
 
   question(s, before) {

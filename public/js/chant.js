@@ -39,3 +39,11 @@ export function harmony(notes, { size, levee = 0, mineur = false }) {
   return out;
 }
 export const vamp = (mineur) => { const [a, b, c] = mineur ? MINOR : MAJOR; return [a, b, c, a]; };
+
+/** Mesures d'introduction, en pulsations, puis durée du chant en secondes jusqu'au blanc à compléter. */
+export const barOf = (temps = 4) => (temps === 4 ? 2 : temps);
+export const introOf = ({ temps, pas = 0.46 }) => Math.max(1, Math.ceil(3 / (pas * barOf(temps)))) * barOf(temps);
+export function songSeconds(song) {
+  const last = readTune(song.air).at(-1);
+  return (introOf(song) - (song.levee ?? 0) + last.at + last.len) * (song.pas ?? 0.46);
+}

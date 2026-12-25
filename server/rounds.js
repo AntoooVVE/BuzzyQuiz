@@ -5,52 +5,52 @@ import { penalty, worth } from '../public/js/progression.js';
 // etapes : la règle en trois temps, montrée avant la première question du jeu. consigne : le rappel des fois suivantes.
 export const ROUNDS = {
   quizson: {
-    nom: 'C\'est quoi, ce tube ?', icone: '🎧', kind: 'choice', source: 'musiques', lecture: 5,
+    nom: 'C\'est quoi, ce tube ?', icone: '🎧', kind: 'choice', source: 'musiques', lecture: 0,
     regle: 'Écoute et choisis la bonne réponse sur ton téléphone. Attention, la musique peut dérailler !',
     consigne: 'Écoute, puis choisis sur ton téléphone.',
-    etapes: [['👂', 'Écoute la musique'], ['📱', 'Choisis la réponse sur ton téléphone'], ['⚡', 'Vite, c\'est plus de points. Faux : 300 en moins']],
+    etapes: [['👂', 'Écoute la musique'], ['📱', 'Choisis la réponse sur ton téléphone'], ['⚡', 'Vite, c\'est plus de points… mais une erreur coûte plus cher']],
   },
   blindtest: {
-    nom: 'Blindtest', icone: '🎵', kind: 'buzzer', source: 'musiques', lecture: 5,
-    regle: 'Buzz dès que tu reconnais le morceau et réponds à voix haute. Une erreur coûte 300 points. Parti au ralenti ou en accéléré, il revient peu à peu à la vitesse normale.',
+    nom: 'Blindtest', icone: '🎵', kind: 'buzzer', source: 'musiques', lecture: 0,
+    regle: 'Buzz dès que tu reconnais le morceau et réponds à voix haute. Une erreur trop rapide coûte plus cher : de 300 à 100 points. Parti au ralenti ou en accéléré, il revient peu à peu à la vitesse normale.',
     consigne: 'Buzz dès que tu reconnais, puis réponds à voix haute.',
-    etapes: [['👂', 'Écoute la musique'], ['🔴', 'Buzz dès que tu la reconnais'], ['🗣️', 'Réponds à voix haute. Faux : 300 points en moins']],
+    etapes: [['👂', 'Écoute la musique'], ['🔴', 'Buzz dès que tu la reconnais'], ['🗣️', 'Réponds à voix haute. Faux : jusqu\'à 300 points en moins']],
   },
   turbo: {
-    nom: 'Traîneau turbo', icone: '🛷', kind: 'tap', source: 'turbo', duree: 10, lecture: 6,
+    nom: 'Traîneau turbo', icone: '🛷', kind: 'tap', source: 'turbo', duree: 10, lecture: 5,
     regle: 'Tape sur ton téléphone le plus vite possible pendant 10 secondes !',
     consigne: 'Tape sur ton téléphone le plus vite possible !',
     etapes: [['📱', 'Prends ton téléphone à deux mains'], ['👆', 'Tape l\'écran le plus vite possible'], ['🏁', 'Tu as 10 secondes']],
   },
   celebrite: {
-    nom: 'Célébrité floue', icone: '📸', kind: 'choice', source: 'celebrites', lecture: 5,
+    nom: 'Célébrité floue', icone: '📸', kind: 'choice', source: 'celebrites', lecture: 0,
     regle: 'La photo devient nette peu à peu. Plus tu réponds tôt, plus tu gagnes.',
     consigne: 'La photo devient nette : trouve qui c\'est.',
-    etapes: [['📸', 'La photo devient nette peu à peu'], ['📱', 'Choisis le nom sur ton téléphone'], ['⚡', 'Vite, c\'est plus de points. Faux : 300 en moins']],
+    etapes: [['📸', 'La photo devient nette peu à peu'], ['📱', 'Choisis le nom sur ton téléphone'], ['⚡', 'Vite, c\'est plus de points… mais une erreur coûte plus cher']],
   },
   zoom: {
-    nom: 'Zoom mystère', icone: '🔎', kind: 'buzzer', source: 'zooms', lecture: 5,
-    regle: 'Un détail énorme, puis l\'image recule. Buzz dès que tu reconnais ce que c\'est. Une erreur coûte 300 points.',
+    nom: 'Zoom mystère', icone: '🔎', kind: 'buzzer', source: 'zooms', lecture: 0,
+    regle: 'Un détail énorme, puis l\'image recule. Buzz dès que tu reconnais ce que c\'est. Une erreur trop rapide coûte plus cher : de 300 à 100 points.',
     consigne: 'Buzz dès que tu reconnais, puis réponds à voix haute.',
-    etapes: [['🔎', 'Un détail énorme, puis l\'image recule'], ['🔴', 'Buzz dès que tu reconnais'], ['🗣️', 'Réponds à voix haute. Faux : 300 points en moins']],
+    etapes: [['🔎', 'Un détail énorme, puis l\'image recule'], ['🔴', 'Buzz dès que tu reconnais'], ['🗣️', 'Réponds à voix haute. Faux : jusqu\'à 300 points en moins']],
   },
   qcm: {
     nom: 'Question insolite', icone: '🧠', kind: 'choice', source: 'insolite', lecture: 6,
-    regle: 'Choisis la bonne réponse sur ton téléphone. Plus tu es rapide, plus tu gagnes. Une erreur coûte 300 points.',
+    regle: 'Choisis la bonne réponse sur ton téléphone. Plus tu es rapide, plus tu gagnes. Une erreur trop rapide coûte plus cher : de 300 à 100 points.',
     consigne: 'Lis bien, puis choisis parmi quatre réponses.',
-    etapes: [['👀', 'Lis la question sur l\'écran'], ['📱', 'Choisis parmi quatre réponses'], ['⚡', 'Vite, c\'est plus de points. Faux : 300 en moins']],
+    etapes: [['👀', 'Lis la question sur l\'écran'], ['📱', 'Choisis parmi quatre réponses'], ['⚡', 'Vite, c\'est plus de points… mais une erreur coûte plus cher']],
   },
   culture: {
     nom: 'Culture générale', icone: '🎓', kind: 'choice', source: 'qcm', lecture: 6,
-    regle: 'Choisis la bonne réponse sur ton téléphone. Plus tu es rapide, plus tu gagnes. Une erreur coûte 300 points.',
+    regle: 'Choisis la bonne réponse sur ton téléphone. Plus tu es rapide, plus tu gagnes. Une erreur trop rapide coûte plus cher : de 300 à 100 points.',
     consigne: 'Lis bien, puis choisis parmi quatre réponses.',
-    etapes: [['👀', 'Lis la question sur l\'écran'], ['📱', 'Choisis parmi quatre réponses'], ['⚡', 'Vite, c\'est plus de points. Faux : 300 en moins']],
+    etapes: [['👀', 'Lis la question sur l\'écran'], ['📱', 'Choisis parmi quatre réponses'], ['⚡', 'Vite, c\'est plus de points… mais une erreur coûte plus cher']],
   },
   vraifaux: {
     nom: 'Vrai ou faux', icone: '🤔', kind: 'choice', source: 'vraifaux', lecture: 6,
-    regle: 'On te dit quelque chose d\'étonnant. À toi de décider : vrai ou faux ? Une erreur coûte 500 points.',
+    regle: 'On te dit quelque chose d\'étonnant. À toi de décider : vrai ou faux ? Une erreur trop rapide coûte plus cher : de 300 à 100 points.',
     consigne: 'Vrai ou faux ? Réponds sur ton téléphone.',
-    etapes: [['👀', 'Lis la phrase sur l\'écran'], ['🤔', 'Vrai ou faux ? Choisis sur ton téléphone'], ['⚡', 'Vite, c\'est plus de points. Faux : 500 en moins']],
+    etapes: [['👀', 'Lis la phrase sur l\'écran'], ['🤔', 'Vrai ou faux ? Choisis sur ton téléphone'], ['⚡', 'Vite, c\'est plus de points… mais une erreur coûte plus cher']],
   },
   proche: {
     nom: 'Le plus proche', icone: '🎯', kind: 'number', source: 'proche', lecture: 6,
@@ -62,25 +62,25 @@ export const ROUNDS = {
     nom: 'Le jeu des gobelets', icone: '🥤', kind: 'choice', source: 'gobelets', lecture: 11,
     regle: 'Un cadeau est caché sous un gobelet, puis les gobelets se mélangent. Ne le quitte pas des yeux !',
     consigne: 'Ne le quitte pas des yeux !',
-    etapes: [['🎁', 'Repère le gobelet qui cache le cadeau'], ['👀', 'Suis-le des yeux pendant le mélange'], ['📱', 'Choisis le bon gobelet. Faux : 300 points en moins']],
+    etapes: [['🎁', 'Repère le gobelet qui cache le cadeau'], ['👀', 'Suis-le des yeux pendant le mélange'], ['📱', 'Choisis le bon gobelet. Faux : jusqu\'à 300 points en moins']],
   },
   plusmoins: {
     nom: 'Plus ou moins', icone: '⚖️', kind: 'choice', source: 'plusmoins', lecture: 6,
-    regle: 'Un nombre s\'affiche. La vraie réponse est-elle plus grande ou plus petite ? Une erreur coûte 500 points.',
+    regle: 'Un nombre s\'affiche. La vraie réponse est-elle plus grande ou plus petite ? Une erreur trop rapide coûte plus cher : de 300 à 100 points.',
     consigne: 'La vraie réponse est-elle au-dessus ou en dessous ?',
-    etapes: [['🔢', 'Un nombre s\'affiche sur l\'écran'], ['⚖️', 'La vraie réponse : plus, ou moins ?'], ['⚡', 'Vite, c\'est plus de points. Faux : 500 en moins']],
+    etapes: [['🔢', 'Un nombre s\'affiche sur l\'écran'], ['⚖️', 'La vraie réponse : plus, ou moins ?'], ['⚡', 'Vite, c\'est plus de points… mais une erreur coûte plus cher']],
   },
   expression: {
-    nom: 'Expression mystère', icone: '💬', kind: 'buzzer', source: 'expressions', lecture: 5,
-    regle: 'Une expression française se dévoile lettre par lettre. Buzz dès que tu l\'as trouvée. Une erreur coûte 300 points.',
+    nom: 'Expression mystère', icone: '💬', kind: 'buzzer', source: 'expressions', lecture: 0,
+    regle: 'Une expression française se dévoile lettre par lettre. Buzz dès que tu l\'as trouvée. Une erreur trop rapide coûte plus cher : de 300 à 100 points.',
     consigne: 'Buzz dès que tu as l\'expression, puis dis-la à voix haute.',
-    etapes: [['🔤', 'Les lettres apparaissent une par une'], ['💡', 'Un indice arrive à mi-chemin'], ['🔴', 'Buzz et dis l\'expression. Faux : 300 points en moins']],
+    etapes: [['🔤', 'Les lettres apparaissent une par une'], ['💡', 'Un indice arrive à mi-chemin'], ['🔴', 'Buzz et dis l\'expression. Faux : jusqu\'à 300 points en moins']],
   },
   paroles: {
     nom: 'N\'oubliez pas les paroles', icone: '🎤', kind: 'choice', source: 'paroles', lecture: 5,
     regle: 'Karaoké ! Suivez les paroles et chantez tous ensemble. La chanson s\'arrête : choisis la suite.',
     consigne: 'Chantez tous ensemble, puis choisis la suite !',
-    etapes: [['🎶', 'Chantez en suivant les paroles à l\'écran'], ['🤔', 'Il manque la fin de la phrase'], ['📱', 'Choisis la suite. Faux : 300 points en moins']],
+    etapes: [['🎶', 'Chantez en suivant les paroles à l\'écran'], ['🤔', 'Il manque la fin de la phrase'], ['📱', 'Choisis la suite. Faux : jusqu\'à 300 points en moins']],
   },
   finale: {
     nom: 'La finale', icone: '🏆', kind: 'choice', source: 'finale', lecture: 6, mult: 2, mise: 14,
@@ -103,11 +103,11 @@ export const ONE_ROUND = 'Le grand quiz';
 export const MIX_NAMES = ['L\'échauffement', 'Ça commence à glisser', 'La tempête de neige', 'Le grand froid', 'La nuit la plus longue'];
 
 /** Durée des étapes où l'on regarde sans jouer, quand l'enchaînement automatique est actif. */
-export const AUTO = { intro: 10, reveal: 6, board: 5, roundwin: 7 };
+export const AUTO = { intro: 8, reveal: 6, board: 5, roundwin: 7 };
 /** Le clip, et la fin de la chanson à chanter, méritent un peu plus de temps. */
 export const REVEAL = { blindtest: 9, quizson: 9, paroles: 9 };
-/** Règle du jeu en trois temps, la première fois qu'il apparaît dans la partie. */
-export const EXPLAIN = 10;
+/** Avant la première question, les règles de toutes les épreuves s'enchaînent : durée de chacune. */
+export const EXPLAIN = 8;
 /** Multiplie toutes les durées sauf celle des questions elles-mêmes. */
 export const RYTHMES = { tranquille: 1.35, normal: 1, rapide: 0.65 };
 
@@ -128,8 +128,8 @@ export const WAGERS = [0, 10, 25, 50];
 /** Vitesse de départ des musiques ; elle glisse ensuite jusqu'à la vitesse normale. */
 export const SPEEDS = [1, 0.5, 2];
 
-/** Choix et buzzer : 1000 à 200 points selon la rapidité, et une erreur en fait perdre. `part` : temps écoulé, de 0 à 1. */
-export const answerPoints = (type, ok, part, mult = 1) => mult * (ok ? worth(1 - part) : -penalty(type));
+/** Choix et buzzer : 1000 à 200 points selon la rapidité, et une erreur en coûte 300 à 100. La perte n'est jamais doublée. `part` : temps écoulé, de 0 à 1. */
+export const answerPoints = (ok, part, mult = 1) => (ok ? mult * worth(1 - part) : -penalty(1 - part));
 
 /** Série de bonnes réponses : bonus à partir de la troisième. */
 export const streakBonus = (n) => (n < 3 ? 0 : 100 * Math.min(3, n - 2));

@@ -16,9 +16,11 @@ function base(g) {
 }
 
 function roundView(q, g) {
-  const { nom, icone, kind, consigne, etapes } = ROUNDS[q.type];
+  const type = g.phase === 'explain' ? g.rules[g.rule] : q.type;
+  const { nom, icone, kind, consigne, etapes } = ROUNDS[type];
   return {
-    type: q.type, kind, theme: nom, themeIcon: icone, consigne, etapes, nom: q.roundName, icone: q.roundIcon, regle: q.roundRule, mixed: q.mixed,
+    ...(g.phase === 'explain' && { rule: g.rule + 1, rules: g.rules.length }),
+    type, kind, theme: nom, themeIcon: icone, consigne, etapes, nom: q.roundName, icone: q.roundIcon, regle: q.roundRule, mixed: q.mixed,
     themes: [...new Set(g.plan.filter((x) => x.round === q.round).map((x) => x.type))].map((t) => ({ type: t, nom: ROUNDS[t].nom, icone: ROUNDS[t].icone })),
     n: q.round + 1, total: q.rounds, q: q.n, count: q.count, index: g.index + 1, all: g.plan.length,
   };
@@ -94,6 +96,9 @@ export function screenView(g) {
     ...(g.phase === 'reveal' && { ok: p.result?.ok ?? null, delta: p.result?.delta ?? 0 }),
   }));
   v.preload = g.plan.slice(Math.max(0, g.index), g.index + 6).filter((q) => q.media).map((q) => q.media);
+  // La prochaine photo floue se prépare pendant le classement ou les règles.
+  const next = g.plan[g.index + (g.phase === 'board' ? 1 : 0)];
+  if (next?.type === 'celebrite') v.blur = next.media;
   // Le clip et la pochette se chargent pendant la question, sous un nom opaque ; ils ne sont montrés qu'à la révélation.
   if (['blindtest', 'quizson'].includes(g.question?.type) && IN_QUESTION.has(g.phase)) v.soon = g.media.extras(g.question.src);
   if (IN_QUESTION.has(g.phase)) {

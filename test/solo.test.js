@@ -37,10 +37,9 @@ test('QCM à 20 : points, pertes et aucune fuite de la réponse', async () => {
 
 test('barème : gain décroissant avec le temps, erreur toujours payante', async () => {
   const { answerPoints } = await import('../server/rounds.js');
-  assert.deepEqual([0, 0.5, 1].map((t) => answerPoints('qcm', true, t)), [1000, 600, 200]);
-  assert.equal(answerPoints('qcm', false, 0.5), -300);
-  assert.equal(answerPoints('vraifaux', false, 0.5), -500);
-  assert.equal(answerPoints('finale', false, 0.5, 2), -600);
+  assert.deepEqual([0, 0.5, 1].map((t) => answerPoints(true, t)), [1000, 600, 200]);
+  assert.deepEqual([0, 0.5, 1].map((t) => answerPoints(false, t)), [-300, -200, -100], 'plus on se trompe vite, plus on perd');
+  assert.equal(answerPoints(false, 0, 2), -300, 'la perte n\'est jamais doublée');
 });
 
 test('double réponse, question périmée et valeurs folles sont ignorées', async () => {
@@ -159,7 +158,7 @@ test('finale : mises, points doublés, mise perdue sans réponse', async () => {
   const s = await admin.phase('reveal');
   const score = (i) => s.players.find((p) => p.name === players[i].name).score;
   assert.ok(score(0) > 3300 && score(0) <= 3500, `gagnant à ${score(0)}`);
-  assert.equal(score(1), 0);
+  assert.ok(score(1) >= 200 && score(1) < 260, `mise et erreur très rapide : ${score(1)}`);
   assert.equal(score(19), 500);
 });
 
