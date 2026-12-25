@@ -162,7 +162,7 @@ function lobby(s) {
         h('button', { type: 'button', onclick: () => set([...rounds, { type: 'mix', count: 15 }]) }, 'Ajouter une manche'))),
     rounds.some((r) => r.type === 'mix') && h('fieldset', {}, h('legend', {}, 'Thèmes du grand mélange'), h('div', { class: 'row' }, s.mixThemes.map((t) => h('label', { class: 'radio' }, h('input', { type: 'checkbox', checked: c.themes.includes(t), onchange: (e) => configure({ themes: e.target.checked ? [...c.themes, t] : c.themes.filter((x) => x !== t) }) }), h('span', {}, `${s.roundTypes[t].icone} ${s.roundTypes[t].nom}`)))),
       h('p', { class: 'info' }, 'Les questions sont tirées au sort à chaque partie. La dernière manche se termine par 3 questions de finale avec mise.')),
-    h('fieldset', {}, h('legend', {}, 'Temps pour répondre'), h('div', { class: 'row' }, h('span', {}, 'Questions à quatre choix'), [10, 15, 20, 30].map((n) => radio('dur', n, c.dureeQcm, `${n} s`, 'dureeQcm')))),
+    h('fieldset', {}, h('legend', {}, 'Temps pour répondre'), h('div', { class: 'row' }, h('span', {}, 'Toutes les questions'), [10, 15, 20, 30].map((n) => radio('dur', n, c.dureeQcm, `${n} s`, 'dureeQcm')))),
   ];
 }
 

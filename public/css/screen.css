@@ -253,7 +253,7 @@ figcaption { font-size: 2vh; margin-top: 2.2vh; }
 .explain { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 6vh; }
 .explain .what { display: flex; align-items: center; justify-content: center; gap: 4vh; } .explain .icon { font-size: 17vh; } .explain h1 { font-size: min(12vh, 6.4vw); font-stretch: 120%; }
 .explain ol { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5vh; }
-.explain li { display: grid; justify-items: center; align-content: start; gap: 2vh; text-align: center; animation: rise .7s calc(var(--i) * 1.3s + .9s) backwards cubic-bezier(.16, 1.1, .3, 1); }
+.explain li { display: grid; justify-items: center; align-content: start; gap: 2vh; text-align: center; animation: rise .7s calc(var(--i) * .1s) backwards cubic-bezier(.16, 1.1, .3, 1); }
 .explain li span { width: 19vh; height: 19vh; display: grid; place-items: center; font-size: 11vh; border-radius: 50%; background: linear-gradient(140deg, var(--a), var(--b)); }
 .explain li p { font-size: 5vh; line-height: 1.2; font-weight: 750; text-wrap: balance; }
 .wait { flex: none; align-self: center; width: 78vh; margin-bottom: 1.5vh; text-align: center; transition: opacity .3s; } .wait.off { opacity: 0; } .wait p { display: flex; align-items: center; justify-content: center; gap: 1.6vh; font-size: 3.6vh; font-weight: 700; }

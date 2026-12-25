@@ -143,6 +143,7 @@ function render(old) {
     shown = key;
     clearTimeout(swapTimer);
     const card = !first && stinger(s, old);
+    if (s.phase === 'explain' && !first) play('sting');
     if (card) { runSting(card); swapTimer = setTimeout(() => swap(s), 560); } else if (first || s.phase === 'lobby') swap(s); else dissolve(s);
   }
   music(s);
@@ -209,8 +210,8 @@ function swap(s) {
 function stinger(s, old) {
   if (old?.step === s.step) return null;
   const q = s.question;
-  const opened = ['explain', 'wager'].includes(old?.phase); // le volet du thème est déjà passé
-  if (['explain', 'wager', 'ready'].includes(s.phase) && (!opened || (q?.gold && old.phase === 'explain'))) {
+  const opened = ['explain', 'wager'].includes(old?.phase); // le thème est déjà présenté ; la règle, elle, s'affiche sans volet, en même temps que sur les téléphones
+  if (['wager', 'ready'].includes(s.phase) && (!opened || (q?.gold && old.phase === 'explain'))) {
     if (q?.gold) return { icon: '⭐', title: 'Question en or', sub: `${s.round.theme}, points doublés`, sound: 'gold' };
     const sub = q?.speed ? SPEED[q.speed] : `Question ${s.round.q} sur ${s.round.count}`;
     return { icon: s.round.themeIcon, title: s.round.theme, sub, sound: 'sting' };

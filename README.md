@@ -41,7 +41,9 @@ Par défaut : 5 manches de 15 questions où tous les thèmes se mélangent (voir
 
 Pour une soirée plus courte, réduire le nombre de manches ou de questions dans `/admin`. Les thèmes se décochent au même endroit. On y règle aussi le rythme (tranquille, normal, rapide) et le volume de la musique, de l'ambiance et des effets.
 
-La première fois qu'un jeu apparaît dans une manche, sa règle s'affiche en trois étapes, avec un chrono avant le départ.
+La première fois qu'un jeu apparaît dans une manche, sa règle s'affiche en trois étapes, pendant 10 secondes, sur l'écran et les téléphones en même temps, avec un chrono avant le départ.
+
+Chaque question laisse 20 secondes pour répondre (réglable dans `/admin`), sauf le Traîneau turbo : 10 secondes de course.
 
 Les joueurs peuvent réagir en direct (😂 👏 🔥) et, entre les questions, lancer des boules de neige sur le grand écran.
 

@@ -400,7 +400,7 @@ export class Game {
   makeQuestion(type, def, src, i, count, round, speed) {
     const q = {
       qid: uid(), type, kind: def.kind, round, n: i + 1, count, mult: def.mult ?? 1, info: src.info ?? '',
-      duration: def.duree, text: src.question ?? '', secret: {}, src, acteur: !!def.acteur,
+      duration: def.duree ?? this.settings.dureeQcm, text: src.question ?? '', secret: {}, src, acteur: !!def.acteur,
     };
     // Trois mauvaises réponses prises dans le même thème, donc toujours plausibles.
     const among = (good, all) => {
@@ -408,7 +408,6 @@ export class Game {
       q.secret = { ...q.secret, correct: q.options.indexOf(good), answer: good };
     };
     if (['qcm', 'culture', 'finale'].includes(type)) {
-      q.duration = this.settings.dureeQcm;
       q.options = shuffle([src.bonne, ...src.mauvaises]);
       q.secret = { correct: q.options.indexOf(src.bonne), answer: src.bonne };
     } else if (type === 'vraifaux') {
